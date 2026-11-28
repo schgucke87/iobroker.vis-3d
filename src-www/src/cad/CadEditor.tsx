@@ -4,6 +4,7 @@ import { OrbitControls, TransformControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { CadDoc, CadPrimitive, CadShape } from './types';
 import { useTheme } from '../ui/theme';
+import { AiPanel } from './AiPanel';
 import {
     HOLE_MATERIAL,
     baseGeometry,
@@ -67,10 +68,13 @@ type Mode = 'translate' | 'rotate' | 'scale';
 export interface CadEditorProps {
     /** Asset to edit (with its CAD document), or undefined for a new piece. */
     asset?: AssetMeta;
+    /** Open with the AI panel (create from a description). */
+    ai?: boolean;
     onClose: () => void;
 }
 
-export function CadEditor({ asset, onClose }: CadEditorProps) {
+export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
+    const [aiOpen, setAiOpen] = useState(!!ai);
     const [doc, setDocState] = useState<CadDoc>(() => (asset?.cad ? structuredClone(asset.cad) : { version: 1, shapes: [] }));
     const [selected, setSelected] = useState<string[]>([]);
     const [mode, setMode] = useState<Mode>('translate');
@@ -279,6 +283,11 @@ export function CadEditor({ asset, onClose }: CadEditorProps) {
                             🗑
                         </button>
                     </div>
+                    <div className="group">
+                        <button className={aiOpen ? 'active' : ''} onClick={() => setAiOpen(v => !v)} title="Objekt per KI (ChatGPT oder Gemini) aus einer Beschreibung erzeugen oder ändern">
+                            ✨ KI
+                        </button>
+                    </div>
                     <div className="spacer" />
                     <button onClick={cancel} disabled={busy}>
                         Abbrechen
@@ -309,6 +318,22 @@ export function CadEditor({ asset, onClose }: CadEditorProps) {
                         </div>
                     </aside>
                     <div className="cad-view">
+                        {aiOpen && (
+                            <AiPanel
+                                doc={doc}
+                                onClose={() => setAiOpen(false)}
+                                onResult={(next, design) => {
+                                    setDoc(next);
+                                    setSelected([]);
+                                    // a new piece takes the AI's name and kind; an edited one keeps its own
+                                    if (!asset) {
+                                        setName(design.name);
+                                        setCategory(design.category);
+                                        setMount(design.mount);
+                                    }
+                                }}
+                            />
+                        )}
                         <Canvas shadows camera={{ position: [1.6, 1.3, 2.0], fov: 40, near: 0.01, far: 100 }} onPointerMissed={() => setSelected([])}>
                             <ThemedBackground light="#eef1f5" dark="#1a1d23" />
                             <hemisphereLight args={['#ffffff', '#a59d8e', 1.6]} />

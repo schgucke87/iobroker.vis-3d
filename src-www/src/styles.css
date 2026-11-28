@@ -531,3 +531,36 @@ button.link { border: none; background: none; color: var(--accent); padding: 0 4
 .resizer-right { grid-area: right; justify-self: start; margin-left: -4px; }
 .resizer:hover, .resizer.active { background: var(--accent); opacity: 0.45; }
 @media (max-width: 900px) { .resizer { display: none; } }
+
+/* AI panel in the furniture editor */
+.ai-panel {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: 10px;
+    z-index: 5;
+    max-width: 620px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--overlay);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(4px);
+}
+.ai-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ai-head .ai-close { margin-left: auto; padding: 0 8px; }
+.ai-settings { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.ai-settings .field input { width: 260px; }
+.ai-panel textarea { width: 100%; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; resize: vertical; }
+.ai-examples { display: flex; flex-wrap: wrap; gap: 4px; }
+.ai-examples button { font-size: 11px; padding: 2px 8px; border-radius: 999px; }
+.ai-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ai-actions .spacer { flex: 1; }
+.ai-thumb { display: flex; align-items: center; gap: 4px; }
+.ai-thumb img { width: 36px; height: 36px; object-fit: cover; border-radius: 4px; border: 1px solid var(--border); }
+.ai-busy { font-size: 12px; color: var(--muted); }
+.ai-panel .warn { color: var(--danger); font-size: 12px; }

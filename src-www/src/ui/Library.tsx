@@ -57,7 +57,7 @@ export function LibraryPanel() {
     const [query, setQuery] = useState('');
     const [importing, setImporting] = useState<File[] | null>(null);
     const [dragOver, setDragOver] = useState(false);
-    const [cad, setCad] = useState<{ asset?: AssetMeta } | null>(null);
+    const [cad, setCad] = useState<{ asset?: AssetMeta; ai?: boolean } | null>(null);
 
     const assets = useMemo(() => allAssets(project), [project]);
     const shown = assets.filter(
@@ -91,6 +91,9 @@ export function LibraryPanel() {
                 ⤓ Modell importieren …
             </button>
             <div className="hint-small">GLB, glTF, OBJ (+MTL), FBX, STL oder ein ZIP mit allem – auch per Drag & Drop. Texturen einfach mit auswählen.</div>
+            <button className="import-btn" onClick={() => setCad({ ai: true })} title="ChatGPT oder Gemini baut das Objekt aus einer Beschreibung (oder einem Foto)">
+                ✨ Mit KI erzeugen …
+            </button>
             <button className="import-btn" onClick={() => setCad({})}>
                 🛠 Möbel selbst bauen …
             </button>
@@ -149,7 +152,7 @@ export function LibraryPanel() {
             {importing && <ImportDialog files={importing} onClose={() => setImporting(null)} />}
             {cad && (
                 <Suspense fallback={<div className="modal-backdrop"><div className="modal loading">Lade Möbel-Editor …</div></div>}>
-                    <CadEditor asset={cad.asset} onClose={() => setCad(null)} />
+                    <CadEditor asset={cad.asset} ai={cad.ai} onClose={() => setCad(null)} />
                 </Suspense>
             )}
         </div>

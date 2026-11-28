@@ -136,6 +136,10 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - **Klickfläche** um Objekte einstellbar (Genau / Normal / Groß / Sehr groß), damit kleine Objekte im Grundriss und
   in 3D leicht zu treffen sind; Türen, Fenster und Wände haben im Grundriss Vorrang
 - Objekte mit **+ / −** um 10 % vergrößern/verkleinern (proportional)
+- **Objekte per KI erzeugen** (Bibliothek → „✨ Mit KI erzeugen …“ oder „✨ KI“ im Möbel-Editor): Beschreibung
+  (optional mit Foto oder Skizze) → ChatGPT (OpenAI) oder Gemini (Google) baut das Objekt aus Grundkörpern, Bohrungen
+  und Gruppen; danach ganz normal im Möbel-Editor weiterbearbeiten oder per KI ändern lassen („Beine länger, Platte
+  weiß“). Eigener API-Schlüssel nötig – er wird nur im Browser gespeichert, nicht im Projekt; Modell frei wählbar
 - Modell-Import auch als **ZIP** (z. B. OBJ mit MTL und Texturen in Unterordnern)
 - **Dark Mode**: Automatisch (wie das System), Hell oder Dunkel – Umschalter oben rechts
 

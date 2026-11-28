@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.5.0",
+    "version": "0.6.0",
     "news": {
+      "0.6.0": {
+        "en": "Create and change objects with AI (ChatGPT or Gemini, optionally from a photo/sketch)",
+        "de": "Objekte per KI erzeugen und ändern (ChatGPT oder Gemini, optional mit Foto/Skizze)"
+      },
       "0.5.0": {
         "en": "Resizable side bars, adjustable click area for small objects, resize with +/−, model import from ZIP (OBJ with MTL and textures)",
         "de": "Seitenleisten verstellbar, einstellbare Klickfläche für kleine Objekte, Größe mit +/−, Modell-Import als ZIP (OBJ mit MTL und Texturen)"
