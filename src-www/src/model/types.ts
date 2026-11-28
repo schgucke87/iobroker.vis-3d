@@ -186,6 +186,8 @@ export interface SceneObject {
     scale: [number, number, number];
     /** Mirrored left/right (along the model's own X axis). */
     mirror?: boolean;
+    /** Hidden in the plan and in 3D (e.g. to reach what is behind it); "Alle einblenden" shows it again. */
+    hidden?: boolean;
     behaviors?: Behavior[];
     /** Colour per model material (index in the order the materials appear in the model). */
     materialColors?: Record<string, string>;

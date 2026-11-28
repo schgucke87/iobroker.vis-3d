@@ -9,8 +9,10 @@ import { initBackend, projectStateIds, syncSubscriptions, useConnection } from '
 import { useSaveStatus } from './storage/saveStatus';
 import './styles.css';
 import { initTheme } from './ui/theme';
+import { initPwa } from './pwa';
 
 initTheme();
+initPwa();
 
 const params = new URLSearchParams(location.search);
 const edit = params.has('edit');

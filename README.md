@@ -136,6 +136,11 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - **Klickfläche** um Objekte einstellbar (Genau / Normal / Groß / Sehr groß), damit kleine Objekte im Grundriss und
   in 3D leicht zu treffen sind; Türen, Fenster und Wände haben im Grundriss Vorrang
 - Objekte mit **+ / −** um 10 % vergrößern/verkleinern (proportional), mit **M** oder „⇋ Spiegeln“ spiegeln
+- **Mehrfachauswahl**: Umschalt/Strg+Klick im Grundriss und in 3D; markierte Objekte gemeinsam verschieben (2D ziehen,
+  3D-Pfeile oder frei ziehen), drehen, spiegeln, löschen und **gemeinsam einfärben** (ganzes Objekt oder gemeinsame
+  Materialien wie „Holz“)
+- Objekte **ausblenden** (H) – oben erscheint „N ausgeblendet · Alle einblenden“
+- **Frei ziehen** in 3D (G): Objekte mit der Maus über den Boden schieben, mit Raster (Umschalt: ohne)
 - Möbel-Editor: Teile und Gruppen **spiegeln** (links/rechts mit M, vorne/hinten mit Umschalt+M)
 - **Objekte per KI erzeugen** (Bibliothek → „✨ Mit KI erzeugen …“ oder „✨ KI“ im Möbel-Editor): Beschreibung
   (optional mit Foto oder Skizze) → ChatGPT (OpenAI) oder Gemini (Google) baut das Objekt aus Grundkörpern, Bohrungen
@@ -168,6 +173,17 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Explosionsansicht (Stockwerke auseinandergezogen, das Dach hebt ab und klappt auseinander)
 - Raumbeschriftungen, Fenster und Türen
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`)
+
+## Als Web-App
+
+vis-3d lässt sich wie eine App installieren (eigenes Symbol, Vollbild ohne Browserleiste, schneller Start):
+
+- **Android / Chrome / Edge**: in der Ansicht auf „⤓ Als App installieren“ tippen (oder im Browsermenü „App installieren“)
+- **iPhone / iPad (Safari)**: Teilen → „Zum Home-Bildschirm“
+- **Windows / macOS (Chrome, Edge)**: Installieren-Symbol in der Adressleiste
+
+Die Installation mit Offline-Start setzt voraus, dass der ioBroker-web-Adapter per **HTTPS** erreichbar ist (Browser
+erlauben Service Worker sonst nicht); über HTTP funktioniert „Zum Home-Bildschirm“ als Verknüpfung im Vollbild.
 
 ## Entwicklung
 

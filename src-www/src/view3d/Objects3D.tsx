@@ -39,10 +39,12 @@ export interface ObjectInstanceProps {
     /** Viewer mode: clicks run the object's action instead of selecting it. */
     interactive?: boolean;
     onClick?: (e: ThreeEvent<MouseEvent>) => void;
+    /** Editor, free-move mode: grabbing the object starts dragging it. */
+    onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
     groupRef?: (g: THREE.Group | null) => void;
 }
 
-export function ObjectInstance({ obj, asset, selected, ghost, interactive, onClick, groupRef }: ObjectInstanceProps) {
+export function ObjectInstance({ obj, asset, selected, ghost, interactive, onClick, onPointerDown, groupRef }: ObjectInstanceProps) {
     const proto = useAssetPrototype(asset.id);
     const colorKey = JSON.stringify(obj.materialColors ?? {});
     const instance = useMemo(() => {
@@ -173,6 +175,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
             scale={obj.mirror ? [-obj.scale[0], obj.scale[1], obj.scale[2]] : obj.scale}
             visible={visible}
             onClick={runAction || onClick ? handleClick : undefined}
+            onPointerDown={onPointerDown}
             onPointerOver={runAction ? () => (document.body.style.cursor = 'pointer') : undefined}
             onPointerOut={runAction ? () => (document.body.style.cursor = '') : undefined}
         >
@@ -202,7 +205,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
                     <meshStandardMaterial color="#c8ccd2" transparent opacity={0.5} />
                 </mesh>
             )}
-            {!ghost && (onClick || runAction) && hit.min3d > 0 && (
+            {!ghost && (onClick || runAction || onPointerDown) && hit.min3d > 0 && (
                 // invisible, slightly larger box so small objects are easy to click
                 <mesh position={[0, h / 2, 0]} scale={hitScale}>
                     <boxGeometry args={[1, 1, 1]} />

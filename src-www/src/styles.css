@@ -328,10 +328,9 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 
 .viewer { position: fixed; inset: 0; }
+.viewer-top { position: absolute; left: 10px; top: calc(10px + env(safe-area-inset-top, 0px)); display: flex; gap: 6px; z-index: 5; }
+.viewer-top .install-btn { background: var(--overlay); }
 .viewer .edit-link {
-    position: absolute;
-    left: 10px;
-    top: 10px;
     background: var(--overlay);
     border: 1px solid var(--border);
     border-radius: 6px;

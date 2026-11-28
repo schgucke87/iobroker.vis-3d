@@ -2,6 +2,6 @@
   <polygon points="32,6 56,19 32,32 8,19" fill="#5b8def"/>
   <polygon points="8,19 32,32 32,58 8,45" fill="#3b5fb0"/>
   <polygon points="56,19 32,32 32,58 56,45" fill="#2b4a8f"/>
-  <rect x="16" y="30" width="6" height="8" fill="#ffd27a" transform="skewY(28)"/>
-  <rect x="40" y="18" width="7" height="9" fill="#ffd27a" transform="skewY(-28)"/>
+  <polygon points="13,30 21,34.3 21,43.3 13,39" fill="#ffd27a"/>
+  <polygon points="51,30 43,34.3 43,43.3 51,39" fill="#ffd27a"/>
 </svg>

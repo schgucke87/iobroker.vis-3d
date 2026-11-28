@@ -1,7 +1,8 @@
 import { HIT_AREAS, setHitArea, usePrefs, type HitArea } from './prefs';
 import { detectFromTemplate, useWallProposals } from '../editor2d/wallProposals';
 import { useEffect, useMemo, useState } from 'react';
-import { activeFloor, findAsset, floorElevations, useEditor } from '../model/store';
+import { useShallow } from 'zustand/react/shallow';
+import { activeFloor, findAsset, floorElevations, selectedObjectIds, useEditor } from '../model/store';
 import { MOUNT_LABELS } from './Library';
 import { BehaviorList } from './Behaviors';
 import { StateIdField } from './Datapoints';
@@ -83,6 +84,7 @@ export function FloorPanel() {
 export function PropertiesPanel() {
     const floor = useEditor(activeFloor);
     const selection = useEditor(s => s.selection);
+    const multiCount = useEditor(s => s.multi.length);
     const settings = useEditor(s => s.settings);
     const floorsCount = useEditor(s => s.project.floors.length);
     const s = useEditor.getState;
@@ -253,6 +255,8 @@ export function PropertiesPanel() {
         }
     } else if (selection?.kind === 'roofFeature' && floor.roof?.features?.some(f => f.id === selection.id)) {
         content = <RoofFeatureProps id={selection.id} />;
+    } else if (selection?.kind === 'object' && floor.objects[selection.id] && multiCount > 0) {
+        content = <MultiObjectProps />;
     } else if (selection?.kind === 'object' && floor.objects[selection.id]) {
         content = <ObjectProps id={selection.id} />;
     } else if (selection?.kind === 'background' && floor.background) {
@@ -352,7 +356,6 @@ function HitAreaField() {
 function ObjectProps({ id }: { id: string }) {
     const floor = useEditor(activeFloor);
     const project = useEditor(s => s.project);
-    const gizmo = useEditor(s => s.gizmo);
     const s = useEditor.getState;
     const o = floor.objects[id];
     const asset = findAsset(project, o.assetId);
@@ -430,10 +433,11 @@ function ObjectProps({ id }: { id: string }) {
                     <BehaviorList behaviors={o.behaviors ?? []} onChange={behaviors => up({ behaviors })} />
                 </>
             )}
-            <h3>3D-Gizmo</h3>
+            <GizmoModes />
             <div className="row">
-                <button className={gizmo === 'translate' ? 'active' : ''} onClick={() => s().setGizmo('translate')}>Verschieben</button>
-                <button className={gizmo === 'rotate' ? 'active' : ''} onClick={() => s().setGizmo('rotate')}>Drehen</button>
+                <button onClick={() => s().setObjectsHidden([id], true)} title="Ausblenden (H) – „Alle einblenden“ oben holt es zurück">
+                    👁 Ausblenden
+                </button>
             </div>
             <div className="row">
                 <button onClick={() => s().duplicateObject(id)} title="Strg+D">Duplizieren</button>
@@ -633,6 +637,115 @@ function StairAdd() {
                 {above
                     ? `Führt ins ${above.floor.name}; dort entsteht automatisch die Deckenöffnung. Art, Stufen und Maße in den Eigenschaften der Treppe.`
                     : 'Zuerst ein Stockwerk oder einen Dachboden darüber anlegen.'}
+            </div>
+        </>
+    );
+}
+
+/** How objects are moved in the 3D view. */
+function GizmoModes() {
+    const gizmo = useEditor(st => st.gizmo);
+    const s = useEditor.getState;
+    return (
+        <>
+            <h3>In 3D bewegen</h3>
+            <div className="row">
+                <button className={gizmo === 'translate' ? 'active' : ''} onClick={() => s().setGizmo('translate')} title="Pfeile zum Verschieben (auch in der Höhe)">
+                    ✥ Pfeile
+                </button>
+                <button className={gizmo === 'rotate' ? 'active' : ''} onClick={() => s().setGizmo('rotate')} title="Ring zum Drehen">
+                    ⟳ Drehen
+                </button>
+                <button className={gizmo === 'free' ? 'active' : ''} onClick={() => s().setGizmo('free')} title="Objekte mit der Maus frei über den Boden ziehen (G)">
+                    ✋ Frei ziehen
+                </button>
+            </div>
+            {gizmo === 'free' && <div className="hint-small">Objekt in der 3D-Ansicht anfassen und ziehen – markierte Objekte wandern gemeinsam. Umschalt beim Ziehen: ohne Raster.</div>}
+        </>
+    );
+}
+
+/** Several objects selected (Shift/Ctrl+click): colour, move, hide, delete together. */
+function MultiObjectProps() {
+    const project = useEditor(st => st.project);
+    const floor = useEditor(activeFloor);
+    const ids = useEditor(useShallow(st => selectedObjectIds(st)));
+    const s = useEditor.getState;
+    const objects = ids.map(id => floor.objects[id]).filter(Boolean);
+    const [materials, setMaterials] = useState<Record<string, ModelMaterial[]> | null>(null);
+    const assetKey = [...new Set(objects.map(o => o.assetId))].sort().join('|');
+    useEffect(() => {
+        let alive = true;
+        const assetIds = assetKey.split('|').filter(Boolean);
+        void Promise.all(assetIds.map(a => loadAsset(a).then(p => [a, p ? listMaterials(p) : []] as const))).then(list => alive && setMaterials(Object.fromEntries(list)));
+        return () => {
+            alive = false;
+        };
+    }, [assetKey]);
+
+    // material names shared by the selected objects (e.g. "Holz" of a table and its chairs)
+    const names = new Map<string, number>();
+    for (const o of objects) for (const n of new Set((materials?.[o.assetId] ?? []).map(m => m.name))) names.set(n, (names.get(n) ?? 0) + 1);
+    const paint = (color: string | undefined, onlyName?: string) =>
+        s().editFloor(f => {
+            for (const id of ids) {
+                const o = f.objects[id];
+                const mats = materials?.[o?.assetId ?? ''] ?? [];
+                if (!o) continue;
+                const mc = { ...(o.materialColors ?? {}) };
+                for (const m of mats) {
+                    if (onlyName !== undefined && m.name !== onlyName) continue;
+                    if (color) mc[m.index] = color;
+                    else delete mc[m.index];
+                }
+                o.materialColors = Object.keys(mc).length ? mc : undefined;
+            }
+        });
+    const first = objects[0];
+    const firstColor = (name?: string) => {
+        const m = (materials?.[first?.assetId ?? ''] ?? []).find(x => name === undefined || x.name === name);
+        return m ? (first.materialColors?.[m.index] ?? m.color) : '#cccccc';
+    };
+    return (
+        <>
+            <h3>{objects.length} Objekte ausgewählt</h3>
+            <div className="hint-small">
+                {objects.map(o => o.name ?? findAsset(project, o.assetId)?.name ?? 'Objekt').join(', ')}
+                <br />
+                Umschalt/Strg+Klick fügt hinzu oder entfernt. Ziehen verschiebt alle gemeinsam.
+            </div>
+            <div className="row">
+                <button onClick={() => s().rotateSelection(90)} title="Jedes um 90° drehen (R)">↺ 90°</button>
+                <button onClick={() => s().rotateSelection(-90)}>↻ 90°</button>
+                <button onClick={() => s().editFloor(f => ids.forEach(id => f.objects[id] && (f.objects[id].mirror = !f.objects[id].mirror || undefined)))} title="Jedes spiegeln (M)">
+                    ⇋ Spiegeln
+                </button>
+            </div>
+            <h3>Farbe für alle</h3>
+            {materials ? (
+                <>
+                    <ColorField label="Gesamtes Objekt" value={undefined} fallback={firstColor()} swatches={SWATCHES.floor} onChange={c => paint(c)} />
+                    {[...names]
+                        .filter(([, count]) => count > 1)
+                        .map(([name, count]) => (
+                            <ColorField key={name} label={`${name} (${count}×)`} value={undefined} fallback={firstColor(name)} onChange={c => paint(c, name)} />
+                        ))}
+                    <button className="small" onClick={() => paint(undefined)}>
+                        Farben aller zurücksetzen
+                    </button>
+                </>
+            ) : (
+                <div className="hint-small">Lade Materialien …</div>
+            )}
+            <GizmoModes />
+            <div className="row">
+                <button onClick={() => s().setObjectsHidden(ids, true)} title="Alle ausgewählten ausblenden (H)">
+                    👁 Ausblenden
+                </button>
+                <button onClick={() => s().select(null)}>Auswahl aufheben</button>
+                <button className="danger" onClick={() => s().deleteSelection()}>
+                    Löschen
+                </button>
             </div>
         </>
     );

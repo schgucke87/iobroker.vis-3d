@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { activeFloor, redo, undo, useEditor, type Tool, type ViewMode, emptyProject } from './model/store';
+import { activeFloor, redo, selectedObjectIds, undo, useEditor, type Tool, type ViewMode, emptyProject } from './model/store';
 import { PlanEditor } from './editor2d/PlanEditor';
 import { Scene3D } from './view3d/Scene3D';
 import { FloorPanel, PropertiesPanel } from './ui/Panels';
@@ -13,6 +13,7 @@ import { useSaveStatus } from './storage/saveStatus';
 import { storageLabel } from './storage/local';
 import { useWeather } from './view3d/Weather3D';
 import { Resizer, useSidebarWidths } from './ui/Resizer';
+import { installApp, usePwa } from './pwa';
 import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
 import { weatherSummary } from './model/weather';
@@ -64,17 +65,20 @@ function EditorApp() {
                 if (sel?.kind === 'object') s().duplicateObject(sel.id);
             } else if (!mod && (e.key === '+' || e.key === '-')) {
                 // proportional resize of the selected object in 10 % steps
-                const sel = s().selection;
-                const o = sel?.kind === 'object' ? activeFloor(s()).objects[sel.id] : undefined;
-                if (o && !o.assetId.startsWith('stair:')) {
-                    const f = e.key === '+' ? 1.1 : 1 / 1.1;
-                    s().updateObject(o.id, { scale: o.scale.map(v => v * f) as [number, number, number] });
-                }
+                const f = e.key === '+' ? 1.1 : 1 / 1.1;
+                const ids = selectedObjectIds(s()).filter(id => !activeFloor(s()).objects[id].assetId.startsWith('stair:'));
+                if (ids.length) s().editFloor(fl => ids.forEach(id => (fl.objects[id].scale = fl.objects[id].scale.map(v => v * f) as [number, number, number])));
             } else if (!mod && e.key.toLowerCase() === 'm') {
-                // mirror the selected object left/right
-                const sel = s().selection;
-                const o = sel?.kind === 'object' ? activeFloor(s()).objects[sel.id] : undefined;
-                if (o && !o.assetId.startsWith('stair:')) s().updateObject(o.id, { mirror: !o.mirror || undefined });
+                // mirror the selected objects left/right
+                const ids = selectedObjectIds(s()).filter(id => !activeFloor(s()).objects[id].assetId.startsWith('stair:'));
+                if (ids.length) s().editFloor(f => ids.forEach(id => (f.objects[id].mirror = !f.objects[id].mirror || undefined)));
+            } else if (!mod && e.key.toLowerCase() === 'h') {
+                const ids = selectedObjectIds(s());
+                if (ids.length) s().setObjectsHidden(ids, true);
+            } else if (!mod && e.key.toLowerCase() === 'g') {
+                s().setGizmo(s().gizmo === 'free' ? 'translate' : 'free');
+            } else if (e.key === 'Escape' && s().tool === 'select' && s().selection) {
+                s().select(null);
             } else if (!mod && e.key.toLowerCase() === 'r') {
                 s().rotateSelection(e.shiftKey ? -90 : 90);
             } else if (e.key === 'Escape' && s().tool === 'place') {
@@ -119,6 +123,7 @@ function EditorApp() {
                     </button>
                 </div>
                 <div className="spacer" />
+                <HiddenBadge />
                 <ThemeButton />
                 <StatusBadge />
                 <div className="group">
@@ -161,6 +166,28 @@ function viewerHref() {
     p.delete('edit');
     const q = p.toString();
     return q ? `?${q}` : '?';
+}
+
+/** "Als App installieren", where the browser offers it (Chrome, Edge, Android; on iOS: Teilen → Zum Home-Bildschirm). */
+function InstallButton() {
+    const installable = usePwa(st => st.installable);
+    if (!installable) return null;
+    return (
+        <button className="install-btn" onClick={() => void installApp()} title="vis-3d als eigene App auf diesem Gerät installieren">
+            ⤓ Als App installieren
+        </button>
+    );
+}
+
+/** Shown while objects are hidden: how many, and a button to show them all again. */
+function HiddenBadge() {
+    const count = useEditor(st => st.project.floors.reduce((n, f) => n + Object.values(f.objects).filter(o => o.hidden).length, 0));
+    if (!count) return null;
+    return (
+        <button onClick={() => useEditor.getState().showAllObjects()} title="Ausgeblendete Objekte sind im Grundriss, in 3D und in der Ansicht unsichtbar">
+            👁 {count} ausgeblendet · Alle einblenden
+        </button>
+    );
 }
 
 /** Switches the UI between system, light and dark colours. */
@@ -264,7 +291,10 @@ function ViewerApp() {
         <div className="viewer">
             <Scene3D editable={false} />
             <FloorNav />
-            <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`}>✎ Bearbeiten</a>
+            <div className="viewer-top">
+                <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`}>✎ Bearbeiten</a>
+                <InstallButton />
+            </div>
         </div>
     );
 }

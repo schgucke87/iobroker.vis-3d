@@ -6,6 +6,7 @@ import { findAsset, floorElevations, normalizeAngle, useEditor } from '../model/
 import type { DetectedRoom, Floor, Project, Vec2 } from '../model/types';
 import { FloorModel } from './FloorModel';
 import { Roof3D } from './Roof3D';
+import { FreeDrag, type FreeDragHandle } from './FreeDrag';
 import { roofFrame, roofTop } from '../geometry/roof';
 import { Environment } from './Environment';
 import { useSnowCover } from './useSnowCover';
@@ -162,6 +163,9 @@ export function Scene3D({ editable }: { editable: boolean }) {
 
     const selectedWallId = selection?.kind === 'wall' ? selection.id : undefined;
     const selectedObjectId = selection?.kind === 'object' ? selection.id : undefined;
+    const multi = useEditor(s => s.multi);
+    const selectedIds = selectedObjectId ? [selectedObjectId, ...multi] : [];
+    const freeDrag = useRef<FreeDragHandle>(null);
     const placing = editable && tool === 'place' && !!placeAssetId && focusIndex >= 0;
     const placeAsset = placeAssetId ? findAsset(project, placeAssetId) : undefined;
     const focusFloor = focusIndex >= 0 ? project.floors[focusIndex] : undefined;
@@ -184,11 +188,26 @@ export function Scene3D({ editable }: { editable: boolean }) {
         if (!g || !selectedObjectId) return;
         const grid = settings.snap ? settings.grid : 0;
         const r = (v: number) => (grid ? Math.round(v / grid) * grid : v);
-        useEditor.getState().updateObject(selectedObjectId, {
-            x: r(g.position.x),
-            y: r(g.position.z),
-            elevation: Math.max(0, r(g.position.y)),
-            rotation: normalizeAngle(g.rotation.y),
+        const st = useEditor.getState();
+        const floor = st.project.floors.find(f => f.id === st.activeFloorId);
+        const before = floor?.objects[selectedObjectId];
+        if (!floor || !before) return;
+        const next = { x: r(g.position.x), y: r(g.position.z), elevation: Math.max(0, r(g.position.y)), rotation: normalizeAngle(g.rotation.y) };
+        // the other selected objects move, lift and turn by the same amount
+        const dx = next.x - before.x;
+        const dy = next.y - before.y;
+        const dz = next.elevation - before.elevation;
+        const dr = next.rotation - before.rotation;
+        st.editFloor(f => {
+            Object.assign(f.objects[selectedObjectId], next);
+            for (const id of multi) {
+                const o = f.objects[id];
+                if (!o) continue;
+                o.x += dx;
+                o.y += dy;
+                o.elevation = Math.max(0, o.elevation + dz);
+                o.rotation = normalizeAngle(o.rotation + dr);
+            }
         });
     };
 
@@ -269,8 +288,9 @@ export function Scene3D({ editable }: { editable: boolean }) {
                     >
                         {Object.values(f.objects).map(o => {
                             const asset = findAsset(project, o.assetId);
-                            if (!asset) return null;
-                            const selected = isFocus && o.id === selectedObjectId;
+                            if (!asset || o.hidden) return null;
+                            const selected = isFocus && selectedIds.includes(o.id);
+                            const primary = isFocus && o.id === selectedObjectId;
                             return (
                                 <ObjectInstance
                                     key={o.id}
@@ -278,12 +298,30 @@ export function Scene3D({ editable }: { editable: boolean }) {
                                     asset={asset}
                                     selected={selected}
                                     interactive={!editable}
-                                    groupRef={selected ? setSelectedGroup : undefined}
+                                    groupRef={primary ? setSelectedGroup : undefined}
                                     onClick={
                                         isFocus && editable && !placing
                                             ? e => {
                                                   e.stopPropagation();
-                                                  select({ kind: 'object', id: o.id });
+                                                  if (e.shiftKey || e.ctrlKey || e.metaKey) useEditor.getState().toggleObjectSelection(o.id);
+                                                  else if (gizmo !== 'free' || !selectedIds.includes(o.id)) select({ kind: 'object', id: o.id });
+                                              }
+                                            : undefined
+                                    }
+                                    onPointerDown={
+                                        isFocus && editable && !placing && gizmo === 'free'
+                                            ? e => {
+                                                  if (e.button !== 0 || e.shiftKey || e.ctrlKey || e.metaKey) return;
+                                                  e.stopPropagation();
+                                                  // drag the grabbed object, and the others if it is part of the selection
+                                                  const ids = selectedIds.includes(o.id) ? [o.id, ...selectedIds.filter(x => x !== o.id)] : [o.id];
+                                                  if (!selectedIds.includes(o.id)) select({ kind: 'object', id: o.id });
+                                                  const c = controls.current;
+                                                  if (c) c.enabled = false;
+                                                  const level = elevations[i] + offsets[i] + o.elevation;
+                                                  freeDrag.current?.start(ids, level, e.nativeEvent.clientX, e.nativeEvent.clientY, () => {
+                                                      if (controls.current) controls.current.enabled = true;
+                                                  });
                                               }
                                             : undefined
                                     }
@@ -316,7 +354,8 @@ export function Scene3D({ editable }: { editable: boolean }) {
                 );
             })}
 
-            {editable && selectedObjectId && selectedGroup && tool === 'select' && (
+            {editable && <FreeDrag ref={freeDrag} grid={settings.grid} snap={settings.snap} />}
+            {editable && selectedObjectId && selectedGroup && tool === 'select' && gizmo !== 'free' && (
                 <TransformControls
                     object={selectedGroup}
                     mode={gizmo}

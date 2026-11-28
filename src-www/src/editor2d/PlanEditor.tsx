@@ -4,7 +4,7 @@ import { HIT_AREAS, usePrefs } from '../ui/prefs';
 import { applyProposals, discardProposals, toggleProposal, useWallProposals, type WallProposal } from './wallProposals';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DetectedRoom, Floor, Opening, SceneObject, Vec2 } from '../model/types';
-import { activeFloor, findAsset, floorElevations, useEditor } from '../model/store';
+import { activeFloor, findAsset, floorElevations, selectedObjectIds, useEditor } from '../model/store';
 import { computePlacement, objectAxes, objectFootprint } from '../geometry/placement';
 import { roofCreases, roofFrame, roofOutline } from '../geometry/roof';
 import { featureFootprint } from '../geometry/roofFeatures';
@@ -28,7 +28,7 @@ type Drag =
     | { kind: 'wall'; id: string; start: Vec2; origin: Record<string, Vec2> }
     | { kind: 'opening'; wallId: string; id: string }
     | { kind: 'background'; start: Vec2; origin: Vec2 }
-    | { kind: 'object'; id: string; start: Vec2; origin: Vec2 }
+    | { kind: 'object'; id: string; start: Vec2; origin: Vec2; others: { id: string; origin: Vec2 }[] }
     | { kind: 'roofFeature'; id: string; start: Vec2; origin: Vec2 };
 
 const MOUNT_ORDER = { floor: 0, wall: 1, ceiling: 2 } as const;
@@ -200,6 +200,7 @@ export function PlanEditor() {
     const objectsDrawn = useMemo(
         () =>
             Object.values(floor.objects)
+                .filter(o => !o.hidden)
                 .map(o => ({ o, asset: findAsset(project, o.assetId) }))
                 .filter((x): x is { o: typeof x.o; asset: NonNullable<typeof x.asset> } => !!x.asset)
                 // draw floor objects first, then wall- and ceiling-mounted ones above them
@@ -207,6 +208,8 @@ export function PlanEditor() {
         [floor.objects, project],
     );
     const hitPx = usePrefs(st => HIT_AREAS[st.hitArea].px);
+    const multi = useEditor(st => st.multi);
+    const selectedIds = selection?.kind === 'object' ? [selection.id, ...multi] : [];
     const hitObject = (p: Vec2, withMargin = true): string | null => {
         // topmost first (wall- and ceiling-mounted objects are drawn above floor objects)
         for (let i = objectsDrawn.length - 1; i >= 0; i--) {
@@ -260,6 +263,32 @@ export function PlanEditor() {
     const [hoverPreview, setHoverPreview] = useState<ReturnType<typeof openingPreview>>(null);
 
     // ---------- pointer handling ----------
+    /**
+     * Click on an object: Shift/Ctrl/Cmd adds it to (or removes it from) the selection; a plain click selects it
+     * (keeping a multiple selection it belongs to) and starts dragging all selected objects together.
+     */
+    const grabObject = (id: string, p: Vec2, e: React.PointerEvent) => {
+        if (e.shiftKey || e.ctrlKey || e.metaKey) {
+            api().toggleObjectSelection(id);
+            return;
+        }
+        const current = selectedObjectIds(api());
+        const group = current.includes(id) ? current : [id];
+        if (!current.includes(id)) api().select({ kind: 'object', id });
+        else if (current[0] !== id) {
+            // make the grabbed one primary, keep the others selected
+            useEditor.setState({ selection: { kind: 'object', id }, multi: current.filter(x => x !== id) });
+        }
+        api().beginGesture();
+        drag.current = {
+            kind: 'object',
+            id,
+            start: p,
+            origin: [floor.objects[id].x, floor.objects[id].y],
+            others: group.filter(x => x !== id).map(x => ({ id: x, origin: [floor.objects[x].x, floor.objects[x].y] as Vec2 })),
+        };
+    };
+
     const onPointerDown = (e: React.PointerEvent) => {
         const p = toPlan(e);
         (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -320,9 +349,7 @@ export function PlanEditor() {
         // exactly on an object first; the generous margin only after doors, windows and walls
         const obj = hitObject(p, false);
         if (obj) {
-            api().select({ kind: 'object', id: obj });
-            api().beginGesture();
-            drag.current = { kind: 'object', id: obj, start: p, origin: [floor.objects[obj].x, floor.objects[obj].y] };
+            grabObject(obj, p, e);
             return;
         }
         const rf = roofFeatures.find(x => pointInPolygon(p, x.poly));
@@ -351,9 +378,7 @@ export function PlanEditor() {
         }
         const near = hitObject(p);
         if (near) {
-            api().select({ kind: 'object', id: near });
-            api().beginGesture();
-            drag.current = { kind: 'object', id: near, start: p, origin: [floor.objects[near].x, floor.objects[near].y] };
+            grabObject(near, p, e);
             return;
         }
         drag.current = { kind: 'pan', start: [e.clientX, e.clientY], view, moved: false };
@@ -409,7 +434,24 @@ export function PlanEditor() {
                 grid: settings.grid,
                 snap: settings.snap && !e.shiftKey,
             });
-            api().updateObject(d.id, { x: pl.x, y: pl.y, rotation: pl.rotation, elevation: pl.elevation });
+            if (!d.others.length) {
+                api().updateObject(d.id, { x: pl.x, y: pl.y, rotation: pl.rotation, elevation: pl.elevation });
+                return;
+            }
+            // several objects: all move by the same (snapped) offset and keep their rotation
+            const dx = pl.x - d.origin[0];
+            const dy = pl.y - d.origin[1];
+            api().editFloor(f => {
+                f.objects[d.id].x = pl.x;
+                f.objects[d.id].y = pl.y;
+                for (const other of d.others) {
+                    const q = f.objects[other.id];
+                    if (q) {
+                        q.x = other.origin[0] + dx;
+                        q.y = other.origin[1] + dy;
+                    }
+                }
+            });
             return;
         }
         if (d?.kind === 'roofFeature') {
@@ -670,7 +712,7 @@ export function PlanEditor() {
                         label={o.name ?? asset.name}
                         mount={asset.mount}
                         stair={isStairId(o.assetId)}
-                        selected={sel?.kind === 'object' && sel.id === o.id}
+                        selected={selectedIds.includes(o.id)}
                         mpp={mpp}
                     />
                 ))}

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "news": {
+      "0.8.0": {
+        "en": "Multiple selection (move, colour, rotate together), hide objects, free dragging in 3D, installable as a web app",
+        "de": "Mehrfachauswahl (gemeinsam verschieben, einfärben, drehen), Objekte ausblenden, freies Ziehen in 3D, als Web-App installierbar"
+      },
       "0.7.0": {
         "en": "Mirror objects and parts in the furniture editor, adjustable base light at night, snow no longer glows at night",
         "de": "Objekte und Teile im Möbel-Editor spiegeln, einstellbare Grundbeleuchtung nachts, Schnee leuchtet nachts nicht mehr"

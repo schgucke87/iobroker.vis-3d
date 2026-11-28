@@ -45,14 +45,26 @@ export interface EditorState {
     placeAssetId: string | null;
     placeRotation: number;
     /** Mode of the 3D transform gizmo on the selected object. */
-    gizmo: 'translate' | 'rotate';
-    setGizmo(g: 'translate' | 'rotate'): void;
+    /** 3D: gizmo arrows to move, rotate, or drag objects freely over the floor with the mouse. */
+    gizmo: 'translate' | 'rotate' | 'free';
+    setGizmo(g: 'translate' | 'rotate' | 'free'): void;
+    /** Further selected objects besides the primary selection (multiple selection, Shift/Ctrl+click). */
+    multi: string[];
+    /** Adds or removes an object from the selection (Shift/Ctrl+click). */
+    toggleObjectSelection(id: string): void;
+    /** Moves objects of the active floor by (dx, dy) in the plan. */
+    moveObjects(ids: string[], dx: number, dy: number): void;
+    /** Hides or shows objects (hidden objects are left out in the plan and in 3D). */
+    setObjectsHidden(ids: string[], hidden: boolean): void;
+    /** Shows every hidden object of the project again. */
+    showAllObjects(): void;
 
     setProject(p: Project): void;
     /** Replaces the project content (undoable), keeping view and active floor. */
     replaceProject(p: Project): void;
     setTool(t: Tool): void;
     setView(v: ViewMode): void;
+    /** Selects one thing (clears a multiple selection). */
     select(s: Selection | null): void;
     setFocusFloor(id: string | null): void;
     setExplode(v: boolean): void;
@@ -126,6 +138,13 @@ export function allAssets(p: Project): AssetMeta[] {
     return [...builtinAssets(), ...Object.values(p.assets)];
 }
 
+/** All selected objects: the primary selection first, then the further ones. */
+export function selectedObjectIds(s: Pick<EditorState, 'selection' | 'multi' | 'project' | 'activeFloorId'>): string[] {
+    if (s.selection?.kind !== 'object') return [];
+    const objects = activeFloor(s).objects;
+    return [s.selection.id, ...s.multi].filter(id => objects[id]);
+}
+
 export function findAsset(p: Project, id: string): AssetMeta | undefined {
     if (isStairId(id)) return stairMeta(id);
     return p.assets[id] ?? builtinAssets().find(a => a.id === id);
@@ -154,6 +173,49 @@ export const useEditor = create<EditorState>()(
                 placeRotation: 0,
                 gizmo: 'translate',
                 setGizmo: gizmo => set({ gizmo }),
+                multi: [],
+                toggleObjectSelection: id => {
+                    const { selection: sel, multi } = get();
+                    if (sel?.kind !== 'object') return set({ selection: { kind: 'object', id }, multi: [] });
+                    if (sel.id === id) {
+                        // the primary one is removed: the next one becomes primary
+                        const [next, ...rest] = multi;
+                        return set({ selection: next ? { kind: 'object', id: next } : null, multi: rest });
+                    }
+                    set({ multi: multi.includes(id) ? multi.filter(x => x !== id) : [...multi, id] });
+                },
+                moveObjects: (ids, dx, dy) =>
+                    get().editFloor(f => {
+                        for (const id of ids) {
+                            const o = f.objects[id];
+                            if (o) {
+                                o.x += dx;
+                                o.y += dy;
+                            }
+                        }
+                    }),
+                setObjectsHidden: (ids, hidden) => {
+                    get().editFloor(f => {
+                        for (const id of ids) {
+                            const o = f.objects[id];
+                            if (!o) continue;
+                            if (hidden) o.hidden = true;
+                            else delete o.hidden;
+                        }
+                    });
+                    if (hidden) set({ selection: null, multi: [] });
+                },
+                showAllObjects: () =>
+                    set(s => ({
+                        project: {
+                            ...s.project,
+                            floors: s.project.floors.map(f =>
+                                Object.values(f.objects).some(o => o.hidden)
+                                    ? { ...f, objects: Object.fromEntries(Object.entries(f.objects).map(([k, o]) => [k, o.hidden ? { ...o, hidden: undefined } : o])) }
+                                    : f,
+                            ),
+                        },
+                    })),
 
                 setProject: p => {
                     const project = normalizeProject(p);
@@ -167,12 +229,12 @@ export const useEditor = create<EditorState>()(
                         placeAssetId: tool === 'place' ? get().placeAssetId : null,
                     }),
                 setView: view => set({ view }),
-                select: selection => set({ selection }),
+                select: selection => set({ selection, multi: [] }),
                 setFocusFloor: focusFloorId => set({ focusFloorId }),
                 setExplode: explode => set({ explode }),
                 updateSettings: patch => set(s => ({ settings: { ...s.settings, ...patch } })),
 
-                setActiveFloor: id => set({ activeFloorId: id, selection: null, focusFloorId: id }),
+                setActiveFloor: id => set({ activeFloorId: id, selection: null, multi: [], focusFloorId: id }),
                 addFloor: () => {
                     const s = get();
                     const names = ['Erdgeschoss', 'Obergeschoss', 'Dachgeschoss'];
@@ -321,7 +383,7 @@ export const useEditor = create<EditorState>()(
                                 const w = f.walls[sel.wallId];
                                 if (w) w.openings = w.openings.filter(o => o.id !== sel.id);
                             } else if (sel.kind === 'object') {
-                                delete f.objects[sel.id];
+                                for (const id of [sel.id, ...get().multi]) delete f.objects[id];
                             } else if (sel.kind === 'roofFeature') {
                                 if (f.roof?.features) f.roof.features = f.roof.features.filter(x => x.id !== sel.id);
                             } else if (sel.kind === 'room') {
@@ -331,7 +393,7 @@ export const useEditor = create<EditorState>()(
                             }
                         });
                     }
-                    set({ selection: null });
+                    set({ selection: null, multi: [] });
                 },
                 addOpening: (wallId, type, offset) => {
                     const id = get().editFloor(f => ops.addOpening(f, wallId, { ...ops.OPENING_PRESETS[type], offset }));
@@ -394,10 +456,11 @@ export const useEditor = create<EditorState>()(
                         set(s => ({ placeRotation: normalizeAngle(s.placeRotation + (degrees * Math.PI) / 180) }));
                         return;
                     }
-                    const sel = get().selection;
-                    if (sel?.kind !== 'object') return;
-                    const o = activeFloor(get()).objects[sel.id];
-                    if (o) get().updateObject(sel.id, { rotation: normalizeAngle(o.rotation + (degrees * Math.PI) / 180) });
+                    const ids = selectedObjectIds(get());
+                    if (!ids.length) return;
+                    get().editFloor(f => {
+                        for (const id of ids) if (f.objects[id]) f.objects[id].rotation = normalizeAngle(f.objects[id].rotation + (degrees * Math.PI) / 180);
+                    });
                 },
 
                 beginGesture: () => {
