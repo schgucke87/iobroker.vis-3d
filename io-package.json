@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.9.1",
+    "version": "0.9.2",
     "news": {
+      "0.9.2": {
+        "en": "New logo: house in exploded view (adapter, app icon, favicon)",
+        "de": "Neues Logo: Haus in Explosionsdarstellung (Adapter, App-Symbol, Favicon)"
+      },
       "0.9.1": {
         "en": "Web app installable behind a reverse proxy with authentication (manifest fetched with credentials)",
         "de": "Web-App auch hinter einem Reverse-Proxy mit Anmeldung installierbar (Manifest mit Anmeldedaten)"

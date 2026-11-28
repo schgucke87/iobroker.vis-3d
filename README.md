@@ -203,6 +203,11 @@ location ~ ^/vis-3d/(manifest\.webmanifest|sw\.js|icons/) {
 }
 ```
 
+## Logo
+
+Das Logo (ein Haus in Explosionsdarstellung) wird von `scripts/logo.py` als SVG erzeugt
+(`admin/vis-3d.svg`, `src-www/public/icons/logo*.svg`); die PNG-Symbole der Web-App sind daraus gerendert.
+
 ## Entwicklung
 
 ```bash
