@@ -135,7 +135,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   merkt sich der Browser
 - **Klickfläche** um Objekte einstellbar (Genau / Normal / Groß / Sehr groß), damit kleine Objekte im Grundriss und
   in 3D leicht zu treffen sind; Türen, Fenster und Wände haben im Grundriss Vorrang
-- Objekte mit **+ / −** um 10 % vergrößern/verkleinern (proportional)
+- Objekte mit **+ / −** um 10 % vergrößern/verkleinern (proportional), mit **M** oder „⇋ Spiegeln“ spiegeln
+- Möbel-Editor: Teile und Gruppen **spiegeln** (links/rechts mit M, vorne/hinten mit Umschalt+M)
 - **Objekte per KI erzeugen** (Bibliothek → „✨ Mit KI erzeugen …“ oder „✨ KI“ im Möbel-Editor): Beschreibung
   (optional mit Foto oder Skizze) → ChatGPT (OpenAI) oder Gemini (Google) baut das Objekt aus Grundkörpern, Bohrungen
   und Gruppen; danach ganz normal im Möbel-Editor weiterbearbeiten oder per KI ändern lassen („Beine länger, Platte
@@ -145,7 +146,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 
 **Gestaltung**
 - Himmel: **Tageszeit (live)** – Sonnenstand aus Uhrzeit und Standort (ioBroker-Systemeinstellungen), Licht und Himmel
-  wechseln von Tag über Dämmerung zu Nacht; Nordrichtung des Grundrisses einstellbar – oder fest: einfarbig, Tag, Abendrot, Nacht
+  wechseln von Tag über Dämmerung zu Nacht; einstellbare **Grundbeleuchtung nachts**, damit das Haus nicht im Dunkeln
+  verschwindet (Schnee, Flocken und Wolken passen sich dem Licht an); Nordrichtung des Grundrisses einstellbar – oder fest: einfarbig, Tag, Abendrot, Nacht
 - **Wetter (live)** aus dem Adapter [daswetter](https://github.com/rg-engineering/ioBroker.daswetter): Wolken dimmen die Sonne,
   bei bedecktem Himmel wird er grau; Regen, Schnee (mit Schneedecke), Nebel und Gewitter mit Blitzen, Regen und Schnee
   fallen mit Windrichtung und -stärke schräg. Die Datenquelle (`daswetter.0.location_N.ForecastHourly.Current`, sonst

@@ -269,6 +269,41 @@ export function ungroupShape(g: CadShape): CadShape[] {
     return (g.children ?? []).map(c => setShapeMatrix({ ...c, id: uid('s') }, gm.clone().multiply(shapeMatrix(c))));
 }
 
+/** Mirror axis in the editor: x = left/right, z = front/back, y = upside down. */
+export type MirrorAxis = 'x' | 'y' | 'z';
+
+/** Reflection matrix across the plane through `center` perpendicular to `axis`. */
+function reflection(axis: MirrorAxis, center: THREE.Vector3): THREE.Matrix4 {
+    const s = new THREE.Vector3(axis === 'x' ? -1 : 1, axis === 'y' ? -1 : 1, axis === 'z' ? -1 : 1);
+    return new THREE.Matrix4()
+        .makeTranslation(center.x, center.y, center.z)
+        .multiply(new THREE.Matrix4().makeScale(s.x, s.y, s.z))
+        .multiply(new THREE.Matrix4().makeTranslation(-center.x, -center.y, -center.z));
+}
+
+/** Every primitive is symmetric to its own X axis: a mirrored primitive is the same primitive, turned. */
+const LOCAL_FLIP = new THREE.Matrix4().makeScale(-1, 1, 1);
+
+/** Applies a reflection (world matrix R) to a shape; groups mirror their parts inside. */
+function reflectShape(s: CadShape, R: THREE.Matrix4): CadShape {
+    const M = shapeMatrix(s);
+    if (s.kind !== 'group') return setShapeMatrix(s, R.clone().multiply(M).multiply(LOCAL_FLIP));
+    // R·M = M·L with L = M⁻¹·R·M: the group keeps its place, its parts are mirrored by L
+    const L = M.clone().invert().multiply(R).multiply(M);
+    return { ...s, children: (s.children ?? []).map(c => reflectShape(c, L)) };
+}
+
+/**
+ * Mirrors shapes as a whole (their common centre stays): left/right (x),
+ * front/back (z) or upside down (y).
+ */
+export function mirrorShapes(shapes: CadShape[], axis: MirrorAxis): CadShape[] {
+    const box = new THREE.Box3();
+    shapes.forEach(s => box.union(shapeBox(s)));
+    const R = reflection(axis, box.getCenter(new THREE.Vector3()));
+    return shapes.map(s => reflectShape(s, R));
+}
+
 /** Copies a shape with new ids (also inside groups). */
 export function cloneShape(s: CadShape): CadShape {
     return { ...structuredClone(s), id: uid('s'), children: s.children?.map(cloneShape) };

@@ -394,6 +394,11 @@ function ObjectProps({ id }: { id: string }) {
             <div className="row">
                 <button onClick={() => s().rotateSelection(90)} title="R">↺ 90°</button>
                 <button onClick={() => s().rotateSelection(-90)}>↻ 90°</button>
+                {!isStairId(o.assetId) && (
+                    <button className={o.mirror ? 'active' : ''} onClick={() => up({ mirror: !o.mirror || undefined })} title="Links/rechts spiegeln (M)">
+                        ⇋ Spiegeln
+                    </button>
+                )}
             </div>
             {stair && <StairProps id={id} />}
             <ObjectColors id={id} />

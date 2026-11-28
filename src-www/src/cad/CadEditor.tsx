@@ -12,6 +12,8 @@ import {
     docToObject,
     dropToFloor,
     groupShapes,
+    mirrorShapes,
+    type MirrorAxis,
     newShape,
     setShapeMatrix,
     shapeBox,
@@ -169,6 +171,11 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
         setDoc(d => ({ ...d, shapes: [...d.shapes.filter(s => !groups.some(g => g.id === s.id)), ...parts] }));
         setSelected(parts.map(p => p.id));
     };
+    const mirror = (axis: MirrorAxis) => {
+        if (!sel.length) return;
+        const mirrored = mirrorShapes(sel, axis);
+        setDoc(d => ({ ...d, shapes: d.shapes.map(s => mirrored.find(m => m.id === s.id) ?? s) }));
+    };
     const toggleHole = () => sel.forEach(s => updateShape(s.id, { hole: !s.hole }));
 
     // ---------- keyboard ----------
@@ -182,6 +189,7 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
             else if (mod && k === 'y') redo();
             else if (mod && k === 'g') e.shiftKey ? ungroup() : group();
             else if (mod && k === 'd') duplicate();
+            else if (!mod && k === 'm') mirror(e.shiftKey ? 'z' : 'x');
             else if (mod && k === 'a') setSelected(doc.shapes.map(s => s.id));
             else if (!mod && (e.key === 'Delete' || e.key === 'Backspace')) remove();
             else if (!mod && k === 'h') toggleHole();
@@ -275,6 +283,12 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
                         </button>
                         <button onClick={ungroup} disabled={!sel.some(s => s.kind === 'group')} title="Gruppierung lösen (Strg+Umschalt+G)">
                             ⊟ Lösen
+                        </button>
+                        <button onClick={() => mirror('x')} disabled={!sel.length} title="Spiegeln links/rechts (M)">
+                            ⇋ Spiegeln
+                        </button>
+                        <button onClick={() => mirror('z')} disabled={!sel.length} title="Spiegeln vorne/hinten (Umschalt+M)">
+                            ⇵
                         </button>
                         <button onClick={duplicate} disabled={!sel.length} title="Duplizieren (Strg+D)">
                             ⧉

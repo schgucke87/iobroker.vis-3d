@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.6.0",
+    "version": "0.7.0",
     "news": {
+      "0.7.0": {
+        "en": "Mirror objects and parts in the furniture editor, adjustable base light at night, snow no longer glows at night",
+        "de": "Objekte und Teile im Möbel-Editor spiegeln, einstellbare Grundbeleuchtung nachts, Schnee leuchtet nachts nicht mehr"
+      },
       "0.6.0": {
         "en": "Create and change objects with AI (ChatGPT or Gemini, optionally from a photo/sketch)",
         "de": "Objekte per KI erzeugen und ändern (ChatGPT oder Gemini, optional mit Foto/Skizze)"

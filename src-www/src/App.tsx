@@ -70,6 +70,11 @@ function EditorApp() {
                     const f = e.key === '+' ? 1.1 : 1 / 1.1;
                     s().updateObject(o.id, { scale: o.scale.map(v => v * f) as [number, number, number] });
                 }
+            } else if (!mod && e.key.toLowerCase() === 'm') {
+                // mirror the selected object left/right
+                const sel = s().selection;
+                const o = sel?.kind === 'object' ? activeFloor(s()).objects[sel.id] : undefined;
+                if (o && !o.assetId.startsWith('stair:')) s().updateObject(o.id, { mirror: !o.mirror || undefined });
             } else if (!mod && e.key.toLowerCase() === 'r') {
                 s().rotateSelection(e.shiftKey ? -90 : 90);
             } else if (e.key === 'Escape' && s().tool === 'place') {

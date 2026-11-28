@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { useWeather, WeatherEffects, type Shelter } from './Weather3D';
 import type { Weather } from '../model/weather';
 import type { ProjectStyle } from '../model/types';
-import { applySnowOpacity, snowMaterial, surfaceMaterial } from './textures';
+import { applySnowOpacity, setSnowDaylight, snowMaterial, surfaceMaterial } from './textures';
 import { daylight, DEFAULT_LOCATION, sunDirection, sunPosition, type SunPosition } from '../model/sun';
 import { useConnection } from '../iobroker/connect';
 
@@ -109,6 +109,13 @@ export function Environment({
             hemiSky: mix(l.hemiSky, '#c9cfd6', clouds * 0.7),
         };
     }
+    // base light: fills in as the daylight goes, so the house stays visible at night
+    const darkness = style.sky === 'color' ? 0 : 1 - day;
+    const baseLight = style.nightLight * darkness;
+    /** overall brightness of the scene, for things that are not lit by lights (snowflakes, rain, clouds) */
+    const sceneLight = Math.min(1, day * (1 - 0.3 * clouds) + darkness * (0.1 + 0.6 * style.nightLight));
+    const snowGlow = style.sky === 'color' ? 1 : day * (1 - 0.5 * clouds);
+    useEffect(() => setSnowDaylight(snowGlow), [snowGlow]);
     const overcast = !!weather && style.sky !== 'color' && (clouds > 0.6 || gloom > 0.3);
     const skyColor = overcast ? overcastColor(clouds, gloom, day) : null;
     const fog = weather ? fogSetup(weather, skyColor ?? (style.sky === 'color' ? style.skyColor : '#c8ced6'), day) : null;
@@ -135,7 +142,14 @@ export function Environment({
             ) : (
                 night && !skySun && <fog attach="fog" args={['#0b1020', 60, 220]} />
             )}
-            {weather && <WeatherEffects weather={weather} northAngle={style.northAngle} shelter={shelter} onFlash={v => (flash.current = v)} />}
+            {weather && <WeatherEffects weather={weather} northAngle={style.northAngle} shelter={shelter} light={sceneLight} onFlash={v => (flash.current = v)} />}
+            {baseLight > 0.005 && (
+                // cool, even base light (like moonlight and light from the surroundings)
+                <>
+                    <ambientLight color="#aebbd8" intensity={baseLight * 1.1} />
+                    <hemisphereLight args={['#c4cfe6', '#3a3f4a', baseLight * 0.9]} />
+                </>
+            )}
 
             <hemisphereLight args={[l.hemiSky, l.hemiGround, l.hemi]} />
             <directionalLight

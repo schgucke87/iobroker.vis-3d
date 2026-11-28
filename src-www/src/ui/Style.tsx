@@ -64,8 +64,20 @@ export function StylePanel() {
                 ))}
             </div>
             {style.sky === 'color' && <ColorField label="Farbe" value={project.style?.skyColor} fallback={style.skyColor} swatches={SWATCHES.sky} onChange={skyColor => set({ skyColor })} />}
-            {style.sky === 'night' && <div className="hint-small">Nachts wird die Grundbeleuchtung gedimmt – eingeschaltete Lampen kommen besser zur Geltung.</div>}
+            {style.sky === 'night' && <div className="hint-small">Nachts kommen eingeschaltete Lampen besonders zur Geltung.</div>}
             {style.sky === 'auto' && <LiveSunInfo />}
+            {style.sky !== 'color' && (
+                <>
+                    <label className="field">
+                        <span>Grundbeleuchtung nachts</span>
+                        <span className="input-unit">
+                            <input type="range" min={0} max={100} step={5} value={Math.round(style.nightLight * 100)} onChange={e => set({ nightLight: Number(e.target.value) / 100 })} />
+                            <em>{Math.round(style.nightLight * 100)} %</em>
+                        </span>
+                    </label>
+                    <div className="hint-small">Gleichmäßiges Grundlicht in der Dämmerung und nachts, damit das Haus nicht im Dunkeln verschwindet. Tagsüber wirkt es nicht.</div>
+                </>
+            )}
             <label className="field">
                 <span>Nordrichtung im Plan</span>
                 <span className="input-unit">

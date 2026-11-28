@@ -74,3 +74,33 @@ describe('CAD shapes', () => {
         expect((box.min.z + box.max.z) / 2).toBeCloseTo(0);
     });
 });
+
+describe('mirroring', () => {
+    it('mirrors a wedge left/right around the selection centre and keeps a closed shape', async () => {
+        const { mirrorShapes, newShape, shapeBox } = await import('./csg');
+        const w = newShape('wedge', [0.4, 0.2, 0.3], { position: [0.5, 0.1, 0], rotation: [0, 30, 0] });
+        const b = newShape('box', [0.1, 0.1, 0.1], { position: [-0.5, 0.05, 0] });
+        const box = shapeBox(w).union(shapeBox(b));
+        const c = (box.min.x + box.max.x) / 2;
+        const [w2, b2] = mirrorShapes([w, b], 'x');
+        // positions swap sides around the common centre, sizes and the overall box stay
+        expect(w2.position[0]).toBeCloseTo(2 * c - 0.5, 5);
+        expect(b2.position[0]).toBeCloseTo(2 * c + 0.5, 5);
+        const after = shapeBox(w2).union(shapeBox(b2));
+        expect(after.min.x).toBeCloseTo(box.min.x, 4);
+        expect(after.max.x).toBeCloseTo(box.max.x, 4);
+        expect(w2.size).toEqual(w.size);
+        // the mirrored wedge turns the other way
+        expect(w2.rotation[1]).toBeCloseTo(-30, 4);
+    });
+
+    it('mirrors the parts of a group inside it', async () => {
+        const { mirrorShapes, newShape, groupShapes, shapeBox } = await import('./csg');
+        const g = groupShapes([newShape('box', [0.4, 0.1, 0.1], { position: [0, 0.05, 0] }), newShape('box', [0.1, 0.3, 0.1], { position: [0.15, 0.25, 0] })]);
+        const [m] = mirrorShapes([g], 'x');
+        const post = m.children!.find(c => c.size[1] > 0.2)!;
+        const orig = g.children!.find(c => c.size[1] > 0.2)!;
+        expect(post.position[0]).toBeCloseTo(-orig.position[0], 5);
+        expect(shapeBox(m).getSize(new (await import('three')).Vector3()).x).toBeCloseTo(0.4, 4);
+    });
+});

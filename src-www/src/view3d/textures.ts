@@ -242,7 +242,29 @@ export function surfaceMaterial(pattern: Pattern, color: string, uvMetres = 1, e
 
 /** Snow layer material for ground, garden areas and roofs; its opacity follows the amount of snow. */
 export function snowMaterial(uvMetres = 1): THREE.MeshStandardMaterial {
-    return surfaceMaterial('snow', '#f5f7fa', uvMetres, { roughness: 1, emissive: new THREE.Color('#dde6f0'), emissiveIntensity: 0.22, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const m = surfaceMaterial('snow', '#f5f7fa', uvMetres, {
+        roughness: 1,
+        emissive: new THREE.Color('#dde6f0'),
+        emissiveIntensity: SNOW_GLOW * snowDaylight,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+    });
+    snowMaterials.add(m);
+    m.addEventListener('dispose', () => snowMaterials.delete(m));
+    return m;
+}
+
+/**
+ * Snow is bright because it reflects so much light – a little glow of its own by day. At night there is no
+ * light to reflect, so the glow follows the daylight (0 = night, 1 = day) and snow is lit like everything else.
+ */
+const SNOW_GLOW = 0.22;
+let snowDaylight = 1;
+const snowMaterials = new Set<THREE.MeshStandardMaterial>();
+export function setSnowDaylight(day: number) {
+    snowDaylight = Math.min(1, Math.max(0, day));
+    for (const m of snowMaterials) m.emissiveIntensity = SNOW_GLOW * snowDaylight;
 }
 
 /**

@@ -184,6 +184,8 @@ export interface SceneObject {
     /** Rotation about the vertical axis in radians (counter-clockwise in plan view). */
     rotation: number;
     scale: [number, number, number];
+    /** Mirrored left/right (along the model's own X axis). */
+    mirror?: boolean;
     behaviors?: Behavior[];
     /** Colour per model material (index in the order the materials appear in the model). */
     materialColors?: Record<string, string>;
@@ -283,6 +285,8 @@ export interface ProjectStyle {
     snowStateId?: string;
     /** How opaque lying snow is, 0.2…1 (1: even a thin layer covers the ground completely). */
     snowDensity: number;
+    /** Base light at night (0…1), so the house does not disappear in the dark; fades out by day. */
+    nightLight: number;
 }
 
 export interface Project {

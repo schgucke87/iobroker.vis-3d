@@ -53,7 +53,7 @@ function rand(seed: number) {
 }
 
 /** Falling rain streaks; the density follows the intensity, the slant the wind. */
-function Rain({ intensity, wind, shelter }: { intensity: number; wind: [number, number]; shelter?: Shelter }) {
+function Rain({ intensity, wind, shelter, light }: { intensity: number; wind: [number, number]; shelter?: Shelter; light: number }) {
     const MAX = 9000;
     const { geometry, drops } = useMemo(() => {
         const r = rand(7);
@@ -105,6 +105,7 @@ function Rain({ intensity, wind, shelter }: { intensity: number; wind: [number, 
         geometry.setDrawRange(0, count * 2);
         geometry.attributes.position.needsUpdate = true;
         material.opacity = 0.3 + intensity * 0.35;
+        material.color.setRGB(0.68 * light + 0.12, 0.75 * light + 0.13, 0.82 * light + 0.16);
     });
     return <lineSegments geometry={geometry} material={material} frustumCulled={false} renderOrder={5} />;
 }
@@ -125,7 +126,7 @@ function flakeTexture() {
 }
 
 /** Slowly drifting snowflakes. */
-function Snow({ intensity, wind, shelter }: { intensity: number; wind: [number, number]; shelter?: Shelter }) {
+function Snow({ intensity, wind, shelter, light }: { intensity: number; wind: [number, number]; shelter?: Shelter; light: number }) {
     const MAX = 7000;
     const { geometry, phase } = useMemo(() => {
         const r = rand(11);
@@ -178,6 +179,8 @@ function Snow({ intensity, wind, shelter }: { intensity: number; wind: [number, 
         }
         geometry.setDrawRange(0, count);
         geometry.attributes.position.needsUpdate = true;
+        // flakes are unlit: tint them with the light of the scene, so they do not glow at night
+        material.color.setRGB(0.25 + 0.75 * light, 0.27 + 0.73 * light, 0.32 + 0.68 * light);
     });
     return <points geometry={geometry} material={material} frustumCulled={false} renderOrder={5} />;
 }
@@ -204,7 +207,7 @@ function cloudTexture() {
 }
 
 /** A layer of cloud sprites high above the house, drifting with the wind. */
-function Clouds({ cover, dark, wind }: { cover: number; dark: number; wind: [number, number] }) {
+function Clouds({ cover, dark, wind, light }: { cover: number; dark: number; wind: [number, number]; light: number }) {
     const MAX = 46;
     const RANGE = 240;
     const texture = useMemo(() => cloudTexture(), []);
@@ -242,7 +245,7 @@ function Clouds({ cover, dark, wind }: { cover: number; dark: number; wind: [num
         });
     });
     const count = Math.round(MAX * Math.min(1, cover));
-    const shade = 1 - dark * 0.55;
+    const shade = (1 - dark * 0.55) * (0.12 + 0.88 * light);
     material.color.setRGB(shade, shade, shade * 1.02);
     material.opacity = 0.75 + cover * 0.25;
     return (
@@ -280,20 +283,23 @@ export function WeatherEffects({
     weather,
     northAngle,
     shelter,
+    light = 1,
     onFlash,
 }: {
     weather: Weather;
     northAngle: number;
     shelter?: Shelter;
+    /** How bright the scene is (0 = dark night, 1 = day): tints the unlit rain, snow and clouds. */
+    light?: number;
     onFlash: (v: number) => void;
 }) {
     const wind = useMemo(() => windVector(weather, northAngle), [weather, northAngle]);
     const dark = Math.min(1, weather.rain + weather.snow * 0.5 + (weather.thunder ? 0.5 : 0));
     return (
         <>
-            {weather.clouds > 0.05 && <Clouds cover={weather.clouds} dark={dark} wind={wind} />}
-            {weather.rain > 0 && <Rain intensity={weather.rain} wind={wind} shelter={shelter} />}
-            {weather.snow > 0 && <Snow intensity={weather.snow} wind={wind} shelter={shelter} />}
+            {weather.clouds > 0.05 && <Clouds cover={weather.clouds} dark={dark} wind={wind} light={light} />}
+            {weather.rain > 0 && <Rain intensity={weather.rain} wind={wind} shelter={shelter} light={light} />}
+            {weather.snow > 0 && <Snow intensity={weather.snow} wind={wind} shelter={shelter} light={light} />}
             {weather.thunder && <Lightning onFlash={onFlash} />}
         </>
     );

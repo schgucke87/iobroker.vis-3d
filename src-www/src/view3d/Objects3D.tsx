@@ -32,7 +32,7 @@ export function useAssetPrototype(id: string | null | undefined): THREE.Object3D
 const SELECT_COLOR = '#3b74e8';
 
 export interface ObjectInstanceProps {
-    obj: Pick<SceneObject, 'x' | 'y' | 'elevation' | 'rotation' | 'scale' | 'behaviors' | 'materialColors'>;
+    obj: Pick<SceneObject, 'x' | 'y' | 'elevation' | 'rotation' | 'scale' | 'behaviors' | 'materialColors' | 'mirror'>;
     asset: AssetMeta;
     selected?: boolean;
     ghost?: boolean;
@@ -170,7 +170,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
             ref={groupRef}
             position={[obj.x, obj.elevation, obj.y]}
             rotation={[0, obj.rotation, 0]}
-            scale={obj.scale}
+            scale={obj.mirror ? [-obj.scale[0], obj.scale[1], obj.scale[2]] : obj.scale}
             visible={visible}
             onClick={runAction || onClick ? handleClick : undefined}
             onPointerOver={runAction ? () => (document.body.style.cursor = 'pointer') : undefined}

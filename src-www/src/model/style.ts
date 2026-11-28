@@ -12,6 +12,7 @@ export const DEFAULT_STYLE: ProjectStyle = {
     northAngle: 0,
     weather: 'off',
     snowDensity: 0.9,
+    nightLight: 0.35,
 };
 
 export const projectStyle = (p: Project): ProjectStyle => ({ ...DEFAULT_STYLE, ...p.style });
