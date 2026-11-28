@@ -192,6 +192,17 @@ signiertes Zertifikat muss auf dem Gerät als vertrauenswürdig installiert sein
 `chrome://flags/#unsafely-treat-insecure-origin-as-secure` die ioBroker-Adresse (z. B. `http://192.168.1.10:8082`)
 eintragen und den Browser neu starten. Auf iPhone/iPad klappt „Zum Home-Bildschirm“ auch ohne HTTPS.
 
+**Hinter einem Reverse-Proxy mit Anmeldung (z. B. nginx `auth_basic`)** lädt vis-3d das Manifest mit Anmeldedaten.
+Falls die Installation trotzdem nicht angeboten wird, die App-Dateien von der Anmeldung ausnehmen – sie enthalten keine
+Daten (Pfad und Ziel an die eigene Konfiguration anpassen):
+
+```nginx
+location ~ ^/vis-3d/(manifest\.webmanifest|sw\.js|icons/) {
+    auth_basic off;
+    proxy_pass http://192.168.1.10:8082;
+}
+```
+
 ## Entwicklung
 
 ```bash

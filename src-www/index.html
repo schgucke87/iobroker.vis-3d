@@ -6,7 +6,8 @@
     <title>vis-3d</title>
     <meta name="description" content="Das Haus in 3D mit Live-Datenpunkten aus ioBroker" />
     <!-- web app: installable on phones, tablets and desktops -->
-    <link rel="manifest" href="./manifest.webmanifest" />
+    <!-- use-credentials: behind a reverse proxy with Basic auth the manifest is otherwise fetched without login (401) -->
+    <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials" />
     <meta name="theme-color" content="#3b74e8" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
