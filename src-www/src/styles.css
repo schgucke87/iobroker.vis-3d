@@ -168,7 +168,7 @@ aside.right { grid-area: right; border-left: 1px solid var(--border); }
 .library .search { width: 100%; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chips button { padding: 2px 8px; font-size: 12px; border-radius: 999px; }
-.asset-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; }
 .asset-tile {
     position: relative;
     border: 1px solid var(--border);
@@ -523,3 +523,11 @@ button.link { border: none; background: none; color: var(--accent); padding: 0 4
 .stair-opening polygon, .stair-opening line { fill: none; stroke: var(--line-soft); stroke-width: 1.2; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
 .object.stair polygon, .object.stair.selected polygon { fill: transparent; }
 .object.stair .object-front { display: none; }
+
+/* resizable side bars */
+@media (min-width: 901px) { .app { grid-template-columns: var(--left-w, 220px) 1fr var(--right-w, 260px); } }
+.resizer { position: relative; z-index: 6; width: 7px; cursor: col-resize; touch-action: none; }
+.resizer-left { grid-area: left; justify-self: end; margin-right: -4px; }
+.resizer-right { grid-area: right; justify-self: start; margin-left: -4px; }
+.resizer:hover, .resizer.active { background: var(--accent); opacity: 0.45; }
+@media (max-width: 900px) { .resizer { display: none; } }

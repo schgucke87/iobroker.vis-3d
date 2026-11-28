@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { unzipSync } from 'three/examples/jsm/libs/fflate.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
@@ -8,7 +9,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
 export const MODEL_EXTENSIONS = ['glb', 'gltf', 'obj', 'fbx', 'stl'];
-export const ACCEPT = '.glb,.gltf,.obj,.mtl,.fbx,.stl,.bin,.png,.jpg,.jpeg,.webp,.tga,.bmp';
+export const ACCEPT = '.glb,.gltf,.obj,.mtl,.fbx,.stl,.bin,.png,.jpg,.jpeg,.webp,.tga,.bmp,.zip';
 
 export type Unit = 'auto' | 'm' | 'cm' | 'mm' | 'in';
 export const UNIT_FACTOR: Record<Exclude<Unit, 'auto'>, number> = { m: 1, cm: 0.01, mm: 0.001, in: 0.0254 };
@@ -22,6 +23,33 @@ export interface RawModel {
     triangles: number;
 }
 
+/**
+ * Unpacks ZIP archives among the files (e.g. an OBJ with its MTL and textures,
+ * as many download sites deliver them); folders inside are ignored, files are
+ * matched by name. Other files pass through unchanged.
+ */
+export async function expandZips(files: File[]): Promise<File[]> {
+    const out: File[] = [];
+    for (const f of files) {
+        if (ext(f.name) !== 'zip') {
+            out.push(f);
+            continue;
+        }
+        let entries: Record<string, Uint8Array>;
+        try {
+            entries = unzipSync(new Uint8Array(await f.arrayBuffer()));
+        } catch {
+            throw new Error(`${f.name}: ZIP-Datei kann nicht gelesen werden.`);
+        }
+        for (const [path, data] of Object.entries(entries)) {
+            // skip folders and macOS metadata
+            if (path.endsWith('/') || path.startsWith('__MACOSX/') || path.split('/').pop()!.startsWith('._')) continue;
+            out.push(new File([data as BlobPart], path.split('/').pop()!));
+        }
+    }
+    return out;
+}
+
 const ext = (name: string) => name.split('.').pop()!.toLowerCase();
 const base = (path: string) => decodeURIComponent(path.split(/[\\/]/).pop() ?? path).toLowerCase();
 
@@ -30,8 +58,10 @@ const base = (path: string) => decodeURIComponent(path.split(/[\\/]/).pop() ?? p
  * extension is the model; the others (textures, .bin, .mtl) are resolved by
  * file name when the model references them.
  */
-export async function readModelFiles(files: File[]): Promise<RawModel> {
-    const main = files.find(f => MODEL_EXTENSIONS.includes(ext(f.name)));
+export async function readModelFiles(input: File[]): Promise<RawModel> {
+    const files = await expandZips(input);
+    // with several models (e.g. a ZIP with variants) prefer the formats that carry the most information
+    const main = MODEL_EXTENSIONS.map(e => files.find(f => ext(f.name) === e)).find(Boolean);
     if (!main) throw new Error('Keine Modelldatei gefunden (GLB, glTF, OBJ, FBX oder STL).');
 
     const urls = new Map<string, string>();

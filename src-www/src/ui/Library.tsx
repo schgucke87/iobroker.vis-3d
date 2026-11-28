@@ -90,7 +90,7 @@ export function LibraryPanel() {
             <button className="import-btn" onClick={pickFiles}>
                 ⤓ Modell importieren …
             </button>
-            <div className="hint-small">GLB, glTF, OBJ (+MTL), FBX, STL – auch per Drag & Drop. Texturen einfach mit auswählen.</div>
+            <div className="hint-small">GLB, glTF, OBJ (+MTL), FBX, STL oder ein ZIP mit allem – auch per Drag & Drop. Texturen einfach mit auswählen.</div>
             <button className="import-btn" onClick={() => setCad({})}>
                 🛠 Möbel selbst bauen …
             </button>

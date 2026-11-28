@@ -131,6 +131,12 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   darüber entsteht automatisch die Deckenöffnung (im Grundriss als „Luftraum“ gestrichelt)
 - **Dachbodentreppe** (Bodentreppe mit Luke) vom obersten Stockwerk in den Dachboden
 - Objekte **proportional** vergrößern/verkleinern (Seitenverhältnis gesperrt, Größe in %, ±25/50 %-Knöpfe)
+- Seitenleisten links und rechts in der Breite **verstellbar** (Rand ziehen, Doppelklick = Standard); die Breite
+  merkt sich der Browser
+- **Klickfläche** um Objekte einstellbar (Genau / Normal / Groß / Sehr groß), damit kleine Objekte im Grundriss und
+  in 3D leicht zu treffen sind; Türen, Fenster und Wände haben im Grundriss Vorrang
+- Objekte mit **+ / −** um 10 % vergrößern/verkleinern (proportional)
+- Modell-Import auch als **ZIP** (z. B. OBJ mit MTL und Texturen in Unterordnern)
 - **Dark Mode**: Automatisch (wie das System), Hell oder Dunkel – Umschalter oben rechts
 
 **Gestaltung**

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { redo, undo, useEditor, type Tool, type ViewMode, emptyProject } from './model/store';
+import { activeFloor, redo, undo, useEditor, type Tool, type ViewMode, emptyProject } from './model/store';
 import { PlanEditor } from './editor2d/PlanEditor';
 import { Scene3D } from './view3d/Scene3D';
 import { FloorPanel, PropertiesPanel } from './ui/Panels';
@@ -12,6 +12,7 @@ import { useConnection } from './iobroker/connect';
 import { useSaveStatus } from './storage/saveStatus';
 import { storageLabel } from './storage/local';
 import { useWeather } from './view3d/Weather3D';
+import { Resizer, useSidebarWidths } from './ui/Resizer';
 import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
 import { weatherSummary } from './model/weather';
@@ -35,6 +36,7 @@ export function App({ edit }: { edit: boolean }) {
 }
 
 function EditorApp() {
+    const sidebars = useSidebarWidths();
     const [suggest, setSuggest] = useState(false);
     const tool = useEditor(s => s.tool);
     const view = useEditor(s => s.view);
@@ -60,6 +62,14 @@ function EditorApp() {
                 e.preventDefault();
                 const sel = s().selection;
                 if (sel?.kind === 'object') s().duplicateObject(sel.id);
+            } else if (!mod && (e.key === '+' || e.key === '-')) {
+                // proportional resize of the selected object in 10 % steps
+                const sel = s().selection;
+                const o = sel?.kind === 'object' ? activeFloor(s()).objects[sel.id] : undefined;
+                if (o && !o.assetId.startsWith('stair:')) {
+                    const f = e.key === '+' ? 1.1 : 1 / 1.1;
+                    s().updateObject(o.id, { scale: o.scale.map(v => v * f) as [number, number, number] });
+                }
             } else if (!mod && e.key.toLowerCase() === 'r') {
                 s().rotateSelection(e.shiftKey ? -90 : 90);
             } else if (e.key === 'Escape' && s().tool === 'place') {
@@ -74,7 +84,7 @@ function EditorApp() {
     }, [s]);
 
     return (
-        <div className="app">
+        <div className="app" style={sidebars.style}>
             <header className="toolbar">
                 <div className="brand">vis-3d</div>
                 <div className="group">
@@ -117,6 +127,7 @@ function EditorApp() {
             <aside className="left">
                 <LeftTabs />
             </aside>
+            <Resizer side="left" width={sidebars.widths.left} onResize={px => sidebars.set('left', px)} onReset={() => sidebars.reset('left')} />
             <main className={`main view-${view}`}>
                 {view !== '3d' && (
                     <section className="pane">
@@ -133,6 +144,7 @@ function EditorApp() {
             <aside className="right">
                 <PropertiesPanel />
             </aside>
+            <Resizer side="right" width={sidebars.widths.right} onResize={px => sidebars.set('right', px)} onReset={() => sidebars.reset('right')} />
             {suggest && <SuggestionsDialog onClose={() => setSuggest(false)} />}
         </div>
     );

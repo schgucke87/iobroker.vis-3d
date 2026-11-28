@@ -1,3 +1,4 @@
+import { HIT_AREAS, setHitArea, usePrefs, type HitArea } from './prefs';
 import { detectFromTemplate, useWallProposals } from '../editor2d/wallProposals';
 import { useEffect, useMemo, useState } from 'react';
 import { activeFloor, findAsset, floorElevations, useEditor } from '../model/store';
@@ -320,9 +321,31 @@ export function PropertiesPanel() {
                         <input type="checkbox" checked={settings.snap} onChange={e => s().updateSettings({ snap: e.target.checked })} />
                         <span>Fangen (Shift hält es temporär aus)</span>
                     </label>
+                    <HitAreaField />
                 </>
             )}
         </div>
+    );
+}
+
+/** How big the click area around (small) objects is, in 2D and 3D. */
+function HitAreaField() {
+    const hitArea = usePrefs(st => st.hitArea);
+    return (
+        <>
+            <h3>Bedienung</h3>
+            <label className="field">
+                <span>Klickfläche Objekte</span>
+                <select value={hitArea} onChange={e => setHitArea(e.target.value as HitArea)}>
+                    {(Object.keys(HIT_AREAS) as HitArea[]).map(k => (
+                        <option key={k} value={k}>
+                            {HIT_AREAS[k].label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <div className="hint-small">Vergrößert den Bereich, in dem ein Klick ein Objekt trifft – hilfreich bei kleinen Objekten wie Spots oder Sensoren. Gilt für Grundriss und 3D.</div>
+        </>
     );
 }
 

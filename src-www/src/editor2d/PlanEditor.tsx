@@ -1,5 +1,6 @@
 import { isStairId, stairTreadOutlines } from '../geometry/stairs';
 import { stairOpenings } from '../model/stairOpenings';
+import { HIT_AREAS, usePrefs } from '../ui/prefs';
 import { applyProposals, discardProposals, toggleProposal, useWallProposals, type WallProposal } from './wallProposals';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DetectedRoom, Floor, Opening, SceneObject, Vec2 } from '../model/types';
@@ -205,13 +206,27 @@ export function PlanEditor() {
                 .sort((a, b) => MOUNT_ORDER[a.asset.mount] - MOUNT_ORDER[b.asset.mount]),
         [floor.objects, project],
     );
-    const hitObject = (p: Vec2): string | null => {
+    const hitPx = usePrefs(st => HIT_AREAS[st.hitArea].px);
+    const hitObject = (p: Vec2, withMargin = true): string | null => {
         // topmost first (wall- and ceiling-mounted objects are drawn above floor objects)
         for (let i = objectsDrawn.length - 1; i >= 0; i--) {
             const { o, asset } = objectsDrawn[i];
             if (pointInPolygon(p, objectFootprint(o, asset))) return o.id;
         }
-        return null;
+        // nothing hit exactly: the nearest object within the click margin (small objects)
+        const reach = withMargin ? hitPx * mpp : 0;
+        let best: string | null = null;
+        let bestD = reach;
+        for (let i = objectsDrawn.length - 1; i >= 0 && reach > 0; i--) {
+            const { o, asset } = objectsDrawn[i];
+            const poly = objectFootprint(o, asset);
+            const d = Math.min(...poly.map((a, k) => segmentDistance(p, a, poly[(k + 1) % poly.length])));
+            if (d < bestD) {
+                bestD = d;
+                best = o.id;
+            }
+        }
+        return best;
     };
     const placeAsset = tool === 'place' && placeAssetId ? findAsset(project, placeAssetId) : undefined;
     const placement = (p: Vec2, e: { shiftKey: boolean }) =>
@@ -302,7 +317,8 @@ export function PlanEditor() {
             drag.current = { kind: 'node', id: node };
             return;
         }
-        const obj = hitObject(p);
+        // exactly on an object first; the generous margin only after doors, windows and walls
+        const obj = hitObject(p, false);
         if (obj) {
             api().select({ kind: 'object', id: obj });
             api().beginGesture();
@@ -331,6 +347,13 @@ export function PlanEditor() {
             const origin: Record<string, Vec2> = {};
             for (const id of [w.a, w.b]) origin[id] = [floor.nodes[id].x, floor.nodes[id].y];
             drag.current = { kind: 'wall', id: wallId, start: p, origin };
+            return;
+        }
+        const near = hitObject(p);
+        if (near) {
+            api().select({ kind: 'object', id: near });
+            api().beginGesture();
+            drag.current = { kind: 'object', id: near, start: p, origin: [floor.objects[near].x, floor.objects[near].y] };
             return;
         }
         drag.current = { kind: 'pan', start: [e.clientX, e.clientY], view, moved: false };
@@ -897,6 +920,15 @@ function StairSymbol({ o }: { o: SceneObject }) {
             )}
         </g>
     );
+}
+
+/** Distance from p to the segment a–b. */
+function segmentDistance(p: Vec2, a: Vec2, b: Vec2): number {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const l2 = dx * dx + dy * dy || 1e-12;
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
 
 function ObjectSymbol(props: {

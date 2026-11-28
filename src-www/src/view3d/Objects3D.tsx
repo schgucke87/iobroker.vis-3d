@@ -1,3 +1,4 @@
+import { HIT_AREAS, usePrefs } from '../ui/prefs';
 import { useEffect, useMemo, useState } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -72,6 +73,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
     );
 
     const [w, h, d] = asset.size;
+    const hitArea = usePrefs(st => st.hitArea);
     const outline = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d)), [w, h, d]);
     useEffect(() => () => outline.dispose(), [outline]);
 
@@ -156,6 +158,13 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
         onClick?.(e);
     };
 
+    // hit box in the object's (scaled) frame: at least min3d metres, plus a margin
+    const hit = HIT_AREAS[hitArea];
+    const hitScale: [number, number, number] = [w, h, d].map((v, i) => {
+        const sc = Math.abs(obj.scale[i]) || 1;
+        return Math.max(v * sc + 2 * hit.pad3d, hit.min3d) / sc;
+    }) as [number, number, number];
+
     return (
         <group
             ref={groupRef}
@@ -191,6 +200,13 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
                 <mesh position={[0, h / 2, 0]} raycast={ghost ? () => null : undefined}>
                     <boxGeometry args={[w, h, d]} />
                     <meshStandardMaterial color="#c8ccd2" transparent opacity={0.5} />
+                </mesh>
+            )}
+            {!ghost && (onClick || runAction) && hit.min3d > 0 && (
+                // invisible, slightly larger box so small objects are easy to click
+                <mesh position={[0, h / 2, 0]} scale={hitScale}>
+                    <boxGeometry args={[1, 1, 1]} />
+                    <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
                 </mesh>
             )}
             {(selected || ghost) && (
