@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.8.0",
+    "version": "0.9.0",
     "news": {
+      "0.9.0": {
+        "en": "Storeys and rooms fitted to the screen from above, more generous explosion view, app button with install help",
+        "de": "Stockwerke und Räume von oben formatfüllend eingepasst, großzügigere Explosionsansicht, App-Knopf mit Installationshilfe"
+      },
       "0.8.0": {
         "en": "Multiple selection (move, colour, rotate together), hide objects, free dragging in 3D, installable as a web app",
         "de": "Mehrfachauswahl (gemeinsam verschieben, einfärben, drehen), Objekte ausblenden, freies Ziehen in 3D, als Web-App installierbar"

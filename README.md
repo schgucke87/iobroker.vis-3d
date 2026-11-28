@@ -169,8 +169,10 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Objekte: Farbe pro Material des Modells (z. B. Bezug, Kissen und Füße eines Sofas), auch bei importierten Modellen
 
 **3D-Ansicht**
-- Gesamtes Gebäude → Stockwerk → Raum: Kamera fliegt jeweils weich auf das Ziel, obere Stockwerke werden ausgeblendet
-- Explosionsansicht (Stockwerke auseinandergezogen, das Dach hebt ab und klappt auseinander)
+- Gesamtes Gebäude → Stockwerk → Raum: Kamera fliegt jeweils weich auf das Ziel, obere Stockwerke werden ausgeblendet;
+  Stockwerke und Räume nahezu von oben, gerade ausgerichtet und formatfüllend ins Display eingepasst
+- Explosionsansicht (Stockwerke so weit auseinandergezogen, dass jedes Stockwerk ganz einsehbar ist; das Dach hebt ab
+  und klappt auseinander)
 - Raumbeschriftungen, Fenster und Türen
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`)
 
@@ -178,12 +180,17 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 
 vis-3d lässt sich wie eine App installieren (eigenes Symbol, Vollbild ohne Browserleiste, schneller Start):
 
-- **Android / Chrome / Edge**: in der Ansicht auf „⤓ Als App installieren“ tippen (oder im Browsermenü „App installieren“)
+- In der Ansicht oben links auf **„📱 App“** tippen: installiert direkt, wo der Browser es anbietet, und erklärt sonst
+  den Weg für das jeweilige Gerät
+- **Android / Chrome / Edge**: „📱 Als App installieren“ (oder im Browsermenü „App installieren“)
 - **iPhone / iPad (Safari)**: Teilen → „Zum Home-Bildschirm“
 - **Windows / macOS (Chrome, Edge)**: Installieren-Symbol in der Adressleiste
 
-Die Installation mit Offline-Start setzt voraus, dass der ioBroker-web-Adapter per **HTTPS** erreichbar ist (Browser
-erlauben Service Worker sonst nicht); über HTTP funktioniert „Zum Home-Bildschirm“ als Verknüpfung im Vollbild.
+Chrome und Edge installieren Web-Apps nur von **HTTPS**-Adressen (oder `localhost`). Läuft der ioBroker-web-Adapter
+über HTTP, gibt es zwei Wege: das Zertifikat einrichten (z. B. ACME-Adapter/Let’s Encrypt oder Reverse-Proxy; ein selbst
+signiertes Zertifikat muss auf dem Gerät als vertrauenswürdig installiert sein) – oder auf dem einzelnen Gerät unter
+`chrome://flags/#unsafely-treat-insecure-origin-as-secure` die ioBroker-Adresse (z. B. `http://192.168.1.10:8082`)
+eintragen und den Browser neu starten. Auf iPhone/iPad klappt „Zum Home-Bildschirm“ auch ohne HTTPS.
 
 ## Entwicklung
 

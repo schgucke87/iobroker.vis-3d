@@ -13,7 +13,7 @@ import { useSaveStatus } from './storage/saveStatus';
 import { storageLabel } from './storage/local';
 import { useWeather } from './view3d/Weather3D';
 import { Resizer, useSidebarWidths } from './ui/Resizer';
-import { installApp, usePwa } from './pwa';
+import { InstallButton } from './ui/InstallHelp';
 import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
 import { weatherSummary } from './model/weather';
@@ -166,17 +166,6 @@ function viewerHref() {
     p.delete('edit');
     const q = p.toString();
     return q ? `?${q}` : '?';
-}
-
-/** "Als App installieren", where the browser offers it (Chrome, Edge, Android; on iOS: Teilen → Zum Home-Bildschirm). */
-function InstallButton() {
-    const installable = usePwa(st => st.installable);
-    if (!installable) return null;
-    return (
-        <button className="install-btn" onClick={() => void installApp()} title="vis-3d als eigene App auf diesem Gerät installieren">
-            ⤓ Als App installieren
-        </button>
-    );
 }
 
 /** Shown while objects are hidden: how many, and a button to show them all again. */

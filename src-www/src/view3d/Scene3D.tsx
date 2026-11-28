@@ -16,12 +16,31 @@ import { projectStyle } from '../model/style';
 import { ObjectInstance } from './Objects3D';
 import { computePlacement } from '../geometry/placement';
 
-const EXPLODE_GAP = 3.5;
+/** Smallest air gap between storeys in the explosion view (m). */
+const EXPLODE_GAP = 5;
 /** In the explosion view a roof also lifts off its storey by this much. */
 const ROOF_GAP = 2.2;
 const POLAR_BUILDING = THREE.MathUtils.degToRad(62);
-const POLAR_FLOOR = THREE.MathUtils.degToRad(38);
-const POLAR_ROOM = THREE.MathUtils.degToRad(42);
+const POLAR_EXPLODE = THREE.MathUtils.degToRad(58);
+/** A storey is shown nearly from above (a little tilt keeps the walls readable). */
+const POLAR_FLOOR = THREE.MathUtils.degToRad(18);
+const POLAR_ROOM = THREE.MathUtils.degToRad(28);
+
+/**
+ * Air between the storeys in the explosion view: so much that, seen from the
+ * explosion camera, a storey does not cover the one below it (a storey of
+ * depth D appears D·cos θ high, the gap g·sin θ: g ≥ D·cot θ), so every room
+ * of every storey can be seen.
+ */
+function explodeGap(project: Project): number {
+    let w = 0;
+    for (const f of project.floors) {
+        const xs = Object.values(f.nodes).map(n => n.x);
+        const zs = Object.values(f.nodes).map(n => n.y);
+        if (xs.length) w = Math.max(w, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
+    }
+    return Math.min(14, Math.max(EXPLODE_GAP, (w * 0.95) / Math.tan(POLAR_EXPLODE)));
+}
 
 function floorBox(floor: Floor, y0: number, y1: number, pad = 0.5): THREE.Box3 | null {
     const nodes = Object.values(floor.nodes);
@@ -51,20 +70,79 @@ function buildingBox(project: Project, offsets: number[], elevations: number[], 
 }
 
 /**
- * Smoothly moves the camera so the box fills the view, looking at it from the
- * given polar angle while keeping the current azimuth. (camera-controls'
- * fitToBox would snap the view to an axis-aligned angle.)
+ * Smoothly moves the camera so the box fills the view as well as possible:
+ * looking from the given polar angle and azimuth, at the distance where all
+ * eight corners just fit (with a margin), centred on what is seen. (A
+ * bounding sphere would waste much of the screen on flat storeys.)
  */
-function flyTo(c: CameraControls, box: THREE.Box3, polar: number, margin: number) {
-    const cam = c.camera as THREE.PerspectiveCamera;
-    const center = box.getCenter(new THREE.Vector3());
-    const radius = box.getBoundingSphere(new THREE.Sphere()).radius;
-    const vHalf = THREE.MathUtils.degToRad(cam.fov / 2);
-    const hHalf = Math.atan(Math.tan(vHalf) * cam.aspect);
-    const distance = (radius * margin) / Math.sin(Math.min(vHalf, hHalf));
-    const offset = new THREE.Vector3().setFromSphericalCoords(distance, polar, c.azimuthAngle);
-    const pos = center.clone().add(offset);
-    void c.setLookAt(pos.x, pos.y, pos.z, center.x, center.y, center.z, true);
+function flyTo(c: CameraControls, box: THREE.Box3, polar: number, azimuth: number, margin: number) {
+    const cam = (c.camera as THREE.PerspectiveCamera).clone();
+    cam.updateProjectionMatrix();
+    const corners = [0, 1, 2, 3, 4, 5, 6, 7].map(
+        i => new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z),
+    );
+    const limit = 1 / margin;
+    const target = box.getCenter(new THREE.Vector3());
+    const place = (t: THREE.Vector3, d: number) => {
+        cam.position.copy(t).add(new THREE.Vector3().setFromSphericalCoords(d, polar, azimuth));
+        cam.lookAt(t);
+        cam.updateMatrixWorld(true);
+    };
+    const extent = (t: THREE.Vector3, d: number) => {
+        place(t, d);
+        let x0 = Infinity;
+        let x1 = -Infinity;
+        let y0 = Infinity;
+        let y1 = -Infinity;
+        for (const p of corners) {
+            const v = p.clone().project(cam);
+            if (v.z > 1) return null; // behind the camera
+            x0 = Math.min(x0, v.x);
+            x1 = Math.max(x1, v.x);
+            y0 = Math.min(y0, v.y);
+            y1 = Math.max(y1, v.y);
+        }
+        return { x0, x1, y0, y1 };
+    };
+    let d = 10;
+    for (let pass = 0; pass < 3; pass++) {
+        // the closest distance where everything fits
+        let lo = 0.5;
+        let hi = 400;
+        for (let i = 0; i < 40; i++) {
+            const mid = (lo + hi) / 2;
+            const e = extent(target, mid);
+            if (e && Math.max(-e.x0, e.x1, -e.y0, e.y1) <= limit) hi = mid;
+            else lo = mid;
+        }
+        d = hi;
+        // centre the picture: shift the target by the off-centre part of the projected box
+        const e = extent(target, d)!;
+        const cx = (e.x0 + e.x1) / 2;
+        const cy = (e.y0 + e.y1) / 2;
+        const halfH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * d;
+        const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0);
+        const up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+        target.addScaledVector(right, cx * halfH * cam.aspect).addScaledVector(up, cy * halfH);
+    }
+    place(target, d);
+    void c.setLookAt(cam.position.x, cam.position.y, cam.position.z, target.x, target.y, target.z, true);
+}
+
+/**
+ * Of the four straight views (0°, 90°, 180°, 270°), the one closest to the
+ * current direction in which the box's long side lies along the screen's
+ * long side.
+ */
+function alignedAzimuth(current: number, box: THREE.Box3, aspect: number): number {
+    const size = box.getSize(new THREE.Vector3());
+    // azimuth 0 / π: screen x = world x; ±π/2: screen x = world z
+    const wantXAcross = size.x >= size.z === aspect >= 1;
+    const options = wantXAcross ? [0, Math.PI] : [Math.PI / 2, -Math.PI / 2];
+    const dist = (a: number) => Math.abs(Math.atan2(Math.sin(a - current), Math.cos(a - current)));
+    const best = options.reduce((x, y) => (dist(y) < dist(x) ? y : x));
+    // keep the number of turns of the current azimuth, so the camera turns the short way
+    return current + Math.atan2(Math.sin(best - current), Math.cos(best - current));
 }
 
 export function Scene3D({ editable }: { editable: boolean }) {
@@ -101,11 +179,12 @@ export function Scene3D({ editable }: { editable: boolean }) {
     // a roof lifts off its storey too, and the storeys above make room for it
     const exploding = explode && focusIndex < 0;
     const roofLift = project.floors.map(f => (exploding && f.roof && f.kind !== 'outdoor' ? ROOF_GAP : 0));
+    const gap = useMemo(() => explodeGap(project), [project]);
     const offsets = (() => {
         let extra = 0;
         return project.floors.map((f, i) => {
             if (!exploding || f.kind === 'outdoor') return 0;
-            const o = storeyRank[i] * EXPLODE_GAP + extra;
+            const o = storeyRank[i] * gap + extra;
             extra += roofLift[i];
             return o;
         });
@@ -141,7 +220,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
         let polar: number;
         if (idx < 0) {
             box = buildingBox(p, offsets, elevations, roofLift);
-            polar = POLAR_BUILDING;
+            polar = explode ? POLAR_EXPLODE : POLAR_BUILDING;
         } else if (focusRoom) {
             const e = elevations[idx];
             const xs = focusRoom.polygon.map(q => q[0]);
@@ -157,7 +236,10 @@ export function Scene3D({ editable }: { editable: boolean }) {
             polar = POLAR_FLOOR;
         }
         if (!box) return;
-        flyTo(c, box, polar, idx < 0 ? 1.15 : 1.0);
+        const aspect = (c.camera as THREE.PerspectiveCamera).aspect || 1;
+        // storeys and rooms: straight from above-ish, turned so they fill the screen best
+        const azimuth = idx < 0 ? c.azimuthAngle : alignedAzimuth(c.azimuthAngle, box, aspect);
+        flyTo(c, box, polar, azimuth, idx < 0 ? 1.12 : 1.06);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navKey]);
 
