@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.17.0",
+    "version": "0.17.1",
     "news": {
+      "0.17.1": {
+        "en": "Favourites at the top left below the quick switches in the viewer, more compact tiles on phones",
+        "de": "Favoriten in der Ansicht oben links unter den Schnellschaltern, kompaktere Kacheln auf dem Handy"
+      },
       "0.17.0": {
         "en": "Library: duplicate, rename and export objects (vis-3d object or GLB), import vis-3d objects again",
         "de": "Bibliothek: Objekte duplizieren, umbenennen und exportieren (vis-3d-Objekt oder GLB), vis-3d-Objekte wieder importieren"
@@ -78,10 +82,6 @@
       "0.2.0": {
         "en": "Detect walls from the floor plan template (with windows and doors)",
         "de": "Wände automatisch aus der Grundriss-Vorlage erkennen (mit Fenstern und Türen)"
-      },
-      "0.1.1": {
-        "en": "Floor plan template stays visible when rooms are closed",
-        "de": "Grundriss-Vorlage bleibt sichtbar, wenn Räume geschlossen sind"
       }
     },
     "titleLang": {

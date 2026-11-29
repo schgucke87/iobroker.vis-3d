@@ -103,7 +103,7 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,
   Abschließen/Aufschließen und Türöffner (Taster); über der Tür zeigt 🔒/🔓 den Schlosszustand (im Label-Filter ausblendbar)
 - **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
-  3D-Ansicht immer unten links steht und sich einklappen lässt
+  Ansicht immer oben links unter den Schnellschaltern steht (im Editor unten links) und sich einklappen lässt
 - **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei
   vergeben, z. B. Heizung, Strom), außerdem Raumbeschriftungen und die PV-Leistung; gilt pro Gerät
   - *Klick-Aktion*: in der Ansicht antippen → umschalten, Wert setzen oder erhöhen

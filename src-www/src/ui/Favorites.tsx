@@ -24,7 +24,7 @@ function save(key: string, v: unknown) {
 // ---------- favourites ----------
 
 /** Favourites menu in the 3D view: always there, folds down to its title bar. */
-export function FavoritesPanel() {
+export function FavoritesPanel({ inline = false }: { inline?: boolean }) {
     const fav = useEditor(s => s.project.style?.favorites);
     const [open, setOpen] = useState(() => load('vis3d.favOpen', true));
     if (!fav || fav.hidden || !fav.items.length) return null;
@@ -33,7 +33,7 @@ export function FavoritesPanel() {
         setOpen(!open);
     };
     return (
-        <div className={`favorites ${open ? 'open' : ''}`}>
+        <div className={`favorites ${open ? 'open' : ''} ${inline ? 'inline' : ''}`}>
             <button className="fav-head" onClick={toggle} title={open ? 'Einklappen' : 'Aufklappen'}>
                 <span className="chev">{open ? '▾' : '▸'}</span> ⭐ {fav.title || 'Favoriten'}
             </button>

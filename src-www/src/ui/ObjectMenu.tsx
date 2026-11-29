@@ -154,7 +154,8 @@ export function MenuGrid({ menu, live, children }: { menu: MenuDef; live: boolea
         <div
             className="menu-grid"
             style={{
-                gridTemplateColumns: `repeat(${menu.cols}, ${MENU_CELL.w}px)`,
+                // narrower cells on phones (see --menu-cell-w in the styles)
+                gridTemplateColumns: `repeat(${menu.cols}, var(--menu-cell-w, ${MENU_CELL.w}px))`,
                 gridAutoRows: `${MENU_CELL.h}px`,
                 gap: MENU_CELL.gap,
             }}

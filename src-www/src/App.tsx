@@ -361,11 +361,14 @@ function ViewerApp() {
         <div className="viewer">
             <Scene3D editable={false} />
             <FloorNav />
-            <FavoritesPanel />
-            <div className="viewer-top">
-                <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`}>✎ Bearbeiten</a>
-                <ViewerQuick />
-                <InstallButton />
+            {/* top left: the quick switches, the favourites below them */}
+            <div className="viewer-left">
+                <div className="viewer-top">
+                    <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`}>✎ Bearbeiten</a>
+                    <ViewerQuick />
+                    <InstallButton />
+                </div>
+                <FavoritesPanel inline />
             </div>
             <ObjectMenuPopup />
         </div>
