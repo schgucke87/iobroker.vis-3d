@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { create } from 'zustand';
-import type { Behavior, MenuDef, MenuItem } from '../model/types';
+import type { Behavior, MenuDef, MenuItem, Opening } from '../model/types';
 import { formatMeasurement, menuButtonValue, parseConfiguredValue } from '../model/behaviors';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { normalizeValue } from '../iobroker/backend';
@@ -9,10 +9,51 @@ import { useEditor } from '../model/store';
 export type MenuBehavior = Extract<Behavior, { type: 'menu' }>;
 
 /** The object menu that is open in the viewer, and where it was opened (screen point). */
-export const useObjectMenu = create<{ open: { objectId: string; behaviorId: string; x: number; y: number } | null }>(() => ({ open: null }));
+export const useObjectMenu = create<{ open: { objectId?: string; behaviorId?: string; menu?: MenuDef; x: number; y: number } | null }>(() => ({ open: null }));
 
 export function openObjectMenu(objectId: string, behaviorId: string, x: number, y: number) {
     useObjectMenu.setState({ open: { objectId, behaviorId, x, y } });
+}
+
+/** Opens a menu that is not stored at an object (e.g. the shutter menu of a window). */
+export function openMenuAt(menu: MenuDef, x: number, y: number) {
+    useObjectMenu.setState({ open: { menu, x, y } });
+}
+
+/** Shutter values: fully open / closed in the datapoint's terms. */
+export function blindValues(o: Opening): { open: number; closed: number; max: number } {
+    const max = o.blindMax || 100;
+    return o.blindInvert ? { open: 0, closed: max, max } : { open: max, closed: 0, max };
+}
+
+/** The menu of a window's roller shutter: up, (stop,) down, half and the position. */
+export function blindMenu(o: Opening): MenuDef {
+    const v = blindValues(o);
+    const id = o.blindId!;
+    const items: MenuItem[] = [
+        { id: 'up', kind: 'button', label: 'Auf', icon: '▲', stateId: id, mode: 'set', value: String(v.open), x: 0, y: 0, w: 1, h: 1 },
+        ...(o.blindStopId
+            ? [{ id: 'stop', kind: 'button' as const, label: 'Stopp', icon: '■', stateId: o.blindStopId, mode: 'set' as const, value: 'true', x: 1, y: 0, w: 1, h: 1 }]
+            : [{ id: 'half', kind: 'button' as const, label: 'Halb', icon: '◧', stateId: id, mode: 'set' as const, value: String(v.max / 2), x: 1, y: 0, w: 1, h: 1 }]),
+        { id: 'down', kind: 'button', label: 'Zu', icon: '▼', stateId: id, mode: 'set', value: String(v.closed), x: 2, y: 0, w: 1, h: 1 },
+        {
+            id: 'pos',
+            kind: 'slider',
+            label: o.blindInvert ? 'Geschlossen' : 'Offen',
+            icon: '🪟',
+            stateId: id,
+            min: 0,
+            max: v.max,
+            step: v.max / 20,
+            unit: v.max === 100 ? '%' : '',
+            decimals: 0,
+            x: 0,
+            y: 1,
+            w: 3,
+            h: 1,
+        },
+    ];
+    return { title: 'Rollladen', cols: 3, items };
 }
 
 export const MENU_CELL = { w: 96, h: 72, gap: 8 };
@@ -27,9 +68,11 @@ export function ObjectMenuPopup() {
     const open = useObjectMenu(s => s.open);
     const menu = useEditor(s => {
         if (!open) return null;
+        if (open.menu) return open.menu;
+        if (!open.objectId) return null;
         for (const f of s.project.floors) {
             const o = f.objects[open.objectId];
-            const b = o?.behaviors?.find(x => x.id === open.behaviorId);
+            const b = o?.behaviors?.find((x: Behavior) => x.id === open.behaviorId);
             if (b?.type === 'menu') return b;
         }
         return null;

@@ -47,6 +47,10 @@ export interface Opening {
     blindInvert?: boolean;
     /** Value for "fully open" (default 100). */
     blindMax?: number;
+    /** Optional stop datapoint of the shutter (written true). */
+    blindStopId?: string;
+    /** Tapping the window in the view: open the shutter menu (default) or toggle open/closed directly. */
+    blindTap?: 'menu' | 'toggle';
 }
 
 export interface Wall {

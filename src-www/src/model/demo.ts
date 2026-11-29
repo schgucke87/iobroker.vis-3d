@@ -22,7 +22,7 @@ let bind = false;
 const dp = (id: string) => (bind ? `demo.0.${id}` : undefined);
 
 /** Places an opening on the wall that passes through point p. */
-function opening(f: Floor, type: 'door' | 'window', p: Vec2, width?: number, contact?: string) {
+function opening(f: Floor, type: 'door' | 'window', p: Vec2, width?: number, contact?: string, blind?: string) {
     for (const w of Object.values(f.walls)) {
         const a = f.nodes[w.a];
         const b = f.nodes[w.b];
@@ -34,6 +34,7 @@ function opening(f: Floor, type: 'door' | 'window', p: Vec2, width?: number, con
                 ...(width ? { width } : {}),
                 offset: pr.t * l,
                 ...(contact && dp(contact) ? { stateId: dp(contact) } : {}),
+                ...(blind && dp(blind) ? { blindId: dp(blind) } : {}),
             });
             return;
         }
@@ -89,7 +90,7 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     wall(eg, [6, 4], [11, 4]);
     wall(eg, [8.5, 4], [8.5, 9]);
     opening(eg, 'door', [3, 9], 1.01, 'tuer.haustuer');
-    opening(eg, 'window', [3, 0], 2.0);
+    opening(eg, 'window', [3, 0], 2.0, undefined, 'rollladen.wohnzimmer');
     opening(eg, 'window', [0, 2.5], 1.5, 'fenster.wohnzimmer_west');
     opening(eg, 'window', [8.5, 0], 1.76, 'fenster.kueche');
     opening(eg, 'window', [11, 2], 1.26);
@@ -156,7 +157,7 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     wall(og, [5, 0], [5, 9], di);
     wall(og, [5, 4.5], [11, 4.5], di);
     wall(og, [0, 6], [5, 6], di);
-    opening(og, 'window', [2.5, 0], 1.5, 'fenster.schlafzimmer');
+    opening(og, 'window', [2.5, 0], 1.5, 'fenster.schlafzimmer', 'rollladen.schlafzimmer');
     opening(og, 'window', [8, 0], 1.5);
     opening(og, 'window', [11, 6.7], 1.26);
     opening(og, 'window', [2.5, 9], 1.0);

@@ -181,6 +181,18 @@ export function PropertiesPanel() {
                                     <span>Umkehren (100 = geschlossen)</span>
                                 </label>
                             )}
+                            {o.blindId && (
+                                <>
+                                    <StateIdField label="Stopp (optional)" value={o.blindStopId} roleHint="button.stop" onChange={blindStopId => up({ blindStopId: blindStopId || undefined })} />
+                                    <label className="field">
+                                        <span>Antippen in der Ansicht</span>
+                                        <select value={o.blindTap ?? 'menu'} onChange={e => up({ blindTap: e.target.value === 'toggle' ? 'toggle' : undefined })}>
+                                            <option value="menu">Menü (Auf/Zu/Position)</option>
+                                            <option value="toggle">Direkt auf/zu</option>
+                                        </select>
+                                    </label>
+                                </>
+                            )}
                         </>
                     )}
                     <button className="danger" onClick={() => s().deleteSelection()}>Löschen</button>

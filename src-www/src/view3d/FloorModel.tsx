@@ -11,10 +11,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { applySnowOpacity, snowMaterial, surfaceMaterial } from './textures';
 import { roofFrame, roofHeightAt, wallTopProfile } from '../geometry/roof';
 import { DEFAULT_STYLE } from '../model/style';
-import { useStateValue } from '../iobroker/connect';
+import { setStateValue, useStateValue } from '../iobroker/connect';
 import { formatValue, normalizeValue } from '../iobroker/backend';
 import { contactLevel, temperatureColor } from '../model/behaviors';
 import { ROOM_LABELS, useLabelShown } from '../ui/Favorites';
+import { blindMenu, blindValues, openMenuAt } from '../ui/ObjectMenu';
 
 export interface FloorModelProps {
     floor: Floor;
@@ -37,6 +38,8 @@ export interface FloorModelProps {
     onRoomClick?: (room: DetectedRoom, e: ThreeEvent<MouseEvent>) => void;
     onRoomHover?: (index: number | null) => void;
     onWallClick?: (wallId: string, e: ThreeEvent<MouseEvent>) => void;
+    /** Viewer: tapping a window with a shutter opens its menu (or toggles it). */
+    interactive?: boolean;
     /** Placed objects etc., rendered in the storey's coordinate frame and faded with it. */
     children?: ReactNode;
 }
@@ -251,7 +254,7 @@ export function FloorModel(props: FloorModelProps) {
             ))}
             {floor.kind === 'outdoor' && (props.snow ?? 0) > 0 && <AreaSnow geometries={roomGeos} amount={props.snow!} opacity={opacity} />}
             {Object.values(geometry.frames).flatMap(fr =>
-                fr.wall.openings.map(o => <OpeningModel key={o.id} frame={fr} opening={o} mats={mats} />),
+                fr.wall.openings.map(o => <OpeningModel key={o.id} frame={fr} opening={o} mats={mats} interactive={props.interactive} />),
             )}
             <group ref={objects}>{props.children}</group>
             {showLabels &&
@@ -314,7 +317,7 @@ interface OpeningMats {
     shutter: THREE.Material;
 }
 
-function OpeningModel({ frame, opening, mats }: { frame: WallFrame; opening: Opening; mats: OpeningMats }) {
+function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame; opening: Opening; mats: OpeningMats; interactive?: boolean }) {
     const o = clampOpening(opening, frame);
     const [x, z] = pointOnWall(frame, o.offset);
     const yaw = yawFor(frame.dir);
@@ -354,6 +357,24 @@ function OpeningModel({ frame, opening, mats }: { frame: WallFrame; opening: Ope
             {o.type === 'window' && shutterH > 0.005 && (
                 <mesh position={[0, h - p - shutterH / 2, shutterZ]} material={mats.shutter} castShadow>
                     <boxGeometry args={[w, shutterH, 0.025]} />
+                </mesh>
+            )}
+            {interactive && o.type === 'window' && opening.blindId && (
+                // the whole window (and its shutter) answers a tap
+                <mesh
+                    position={[0, h / 2, 0]}
+                    onClick={e => {
+                        e.stopPropagation();
+                        if (opening.blindTap === 'toggle') {
+                            const v = blindValues(opening);
+                            setStateValue(opening.blindId!, blindOpen > 0.5 ? v.closed : v.open);
+                        } else openMenuAt(blindMenu(opening), e.nativeEvent.clientX, e.nativeEvent.clientY);
+                    }}
+                    onPointerOver={() => (document.body.style.cursor = 'pointer')}
+                    onPointerOut={() => (document.body.style.cursor = '')}
+                >
+                    <boxGeometry args={[w + 0.1, h + 0.1, frame.wall.thickness + 0.12]} />
+                    <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
                 </mesh>
             )}
             {o.type === 'door' &&

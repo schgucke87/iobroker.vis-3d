@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.14.0",
+    "version": "0.15.0",
     "news": {
+      "0.15.0": {
+        "en": "Operate roller shutters by tapping the window (menu with up/down/stop/position or direct toggle)",
+        "de": "Rollläden durch Antippen des Fensters bedienen (Menü mit Auf/Zu/Stopp/Position oder direkt auf/zu)"
+      },
       "0.14.0": {
         "en": "Favourites menu (always visible, collapsible), hide labels by category",
         "de": "Favoriten-Menü (immer sichtbar, einklappbar), Labels nach Kategorie ausblenden"

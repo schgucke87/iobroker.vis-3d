@@ -342,6 +342,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                         offset={offsets[i]}
                         opacity={hidden ? 0 : 1}
                         showLabels={isFocus}
+                        interactive={!editable && !hidden}
                         style={style}
                         heatmap={heatmap}
                         snow={snow}
