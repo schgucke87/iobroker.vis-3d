@@ -14,8 +14,8 @@ import { DEFAULT_STYLE } from '../model/style';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { formatValue, normalizeValue } from '../iobroker/backend';
 import { contactLevel, temperatureColor } from '../model/behaviors';
-import { ROOM_LABELS, useLabelShown } from '../ui/Favorites';
-import { blindMenu, blindValues, openMenuAt } from '../ui/ObjectMenu';
+import { LOCK_LABELS, ROOM_LABELS, useLabelShown } from '../ui/Favorites';
+import { blindMenu, blindValues, doorMenu, isLocked, openMenuAt } from '../ui/ObjectMenu';
 
 export interface FloorModelProps {
     floor: Floor;
@@ -343,6 +343,9 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
               return opening.blindInvert ? 1 - v : v;
           })()
         : 1;
+    const lockVal = useStateValue(opening.lockId);
+    const locked = opening.lockId ? isLocked(opening, lockVal) : undefined;
+    const lockShown = useLabelShown(LOCK_LABELS);
     // the shutter comes down from the lintel on the wall's right side
     const shutterH = (h - p) * (1 - blindOpen);
     const shutterZ = -Math.min(frame.wall.thickness / 2 - 0.01, 0.08);
@@ -358,6 +361,27 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
                 <mesh position={[0, h - p - shutterH / 2, shutterZ]} material={mats.shutter} castShadow>
                     <boxGeometry args={[w, shutterH, 0.025]} />
                 </mesh>
+            )}
+            {interactive && o.type === 'door' && (opening.lockId || opening.openerId) && (
+                <mesh
+                    position={[0, h / 2, 0]}
+                    onClick={e => {
+                        e.stopPropagation();
+                        openMenuAt(doorMenu(opening), e.nativeEvent.clientX, e.nativeEvent.clientY);
+                    }}
+                    onPointerOver={() => (document.body.style.cursor = 'pointer')}
+                    onPointerOut={() => (document.body.style.cursor = '')}
+                >
+                    <boxGeometry args={[w + 0.1, h + 0.1, frame.wall.thickness + 0.12]} />
+                    <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+                </mesh>
+            )}
+            {o.type === 'door' && opening.lockId && lockShown && locked !== undefined && (
+                <Html position={[0, h + 0.18, 0]} center zIndexRange={[15, 0]} style={{ pointerEvents: 'none' }}>
+                    <div className={`lock-badge ${locked ? 'locked' : 'unlocked'}`} title={locked ? 'abgeschlossen' : 'aufgeschlossen'}>
+                        {locked ? '🔒' : '🔓'}
+                    </div>
+                </Html>
             )}
             {interactive && o.type === 'window' && opening.blindId && (
                 // the whole window (and its shutter) answers a tap

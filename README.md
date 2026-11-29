@@ -97,6 +97,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
     „⭐ Zu Favoriten“ übernimmt ein Element ins Favoriten-Menü
 - **Rollläden per Fenster**: Fenster mit Rollladen-Datenpunkt antippen → Menü mit Auf, Halb (oder Stopp, wenn ein
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
+- **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,
+  Abschließen/Aufschließen und Türöffner (Taster); über der Tür zeigt 🔒/🔓 den Schlosszustand (im Label-Filter ausblendbar)
 - **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
   3D-Ansicht immer unten links steht und sich einklappen lässt
 - **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei

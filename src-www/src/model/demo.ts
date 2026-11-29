@@ -1,4 +1,4 @@
-import type { Behavior, Floor, Project, Vec2 } from './types';
+import type { Behavior, Floor, Opening, Project, Vec2 } from './types';
 import { DEFAULT_ROOF } from '../geometry/roof';
 import { newBehavior } from './behaviors';
 import * as ops from './ops';
@@ -22,7 +22,7 @@ let bind = false;
 const dp = (id: string) => (bind ? `demo.0.${id}` : undefined);
 
 /** Places an opening on the wall that passes through point p. */
-function opening(f: Floor, type: 'door' | 'window', p: Vec2, width?: number, contact?: string, blind?: string) {
+function opening(f: Floor, type: 'door' | 'window', p: Vec2, width?: number, contact?: string, blind?: string, extra: Partial<Opening> = {}) {
     for (const w of Object.values(f.walls)) {
         const a = f.nodes[w.a];
         const b = f.nodes[w.b];
@@ -35,6 +35,7 @@ function opening(f: Floor, type: 'door' | 'window', p: Vec2, width?: number, con
                 offset: pr.t * l,
                 ...(contact && dp(contact) ? { stateId: dp(contact) } : {}),
                 ...(blind && dp(blind) ? { blindId: dp(blind) } : {}),
+                ...(bind ? extra : {}),
             });
             return;
         }
@@ -89,7 +90,7 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     wall(eg, [0, 5], [6, 5]);
     wall(eg, [6, 4], [11, 4]);
     wall(eg, [8.5, 4], [8.5, 9]);
-    opening(eg, 'door', [3, 9], 1.01, 'tuer.haustuer');
+    opening(eg, 'door', [3, 9], 1.01, 'tuer.haustuer', undefined, { lockId: 'demo.0.tuer.haustuer_schloss', openerId: 'demo.0.tuer.haustuer_oeffner' });
     opening(eg, 'window', [3, 0], 2.0, undefined, 'rollladen.wohnzimmer');
     opening(eg, 'window', [0, 2.5], 1.5, 'fenster.wohnzimmer_west');
     opening(eg, 'window', [8.5, 0], 1.76, 'fenster.kueche');

@@ -816,3 +816,7 @@ button.menu-item:active { transform: scale(0.97); }
 .label-filter-menu .field.check { justify-content: flex-start; font-size: 13px; }
 .label-filter-menu .row { display: flex; gap: 6px; margin-top: 4px; }
 .floor-nav .label-filter-menu button { min-width: 0; }
+
+.lock-badge { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.lock-badge.locked { background: rgba(192, 57, 43, 0.92); }
+.lock-badge.unlocked { background: rgba(46, 139, 87, 0.92); }

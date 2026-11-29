@@ -171,6 +171,23 @@ export function PropertiesPanel() {
                             <span>Umkehren (wahr = geschlossen)</span>
                         </label>
                     )}
+                    {o.type === 'door' && (
+                        <>
+                            <h3>Schloss &amp; Türöffner</h3>
+                            <StateIdField label="Schloss" value={o.lockId} roleHint="switch.lock" onChange={lockId => up({ lockId: lockId || undefined })} />
+                            {o.lockId && (
+                                <label className="field check">
+                                    <input type="checkbox" checked={!!o.lockInvert} onChange={e => up({ lockInvert: e.target.checked })} />
+                                    <span>Umkehren (wahr = abgeschlossen)</span>
+                                </label>
+                            )}
+                            <StateIdField label="Türöffner" value={o.openerId} roleHint="button" onChange={openerId => up({ openerId: openerId || undefined })} />
+                            <div className="hint-small">
+                                Schloss nach ioBroker-Standard (switch.lock): wahr = aufgeschlossen. Der Türöffner wird beim Drücken auf wahr und beim Loslassen auf falsch gesetzt.
+                                In der Ansicht öffnet Antippen der Tür ein Menü mit Status, Abschließen/Aufschließen und Türöffner.
+                            </div>
+                        </>
+                    )}
                     {o.type === 'window' && (
                         <>
                             <h3>Rollladen</h3>

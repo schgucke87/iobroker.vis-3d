@@ -81,6 +81,7 @@ export function FavoritesSettings() {
 /** Built-in label groups next to the categories of the measurement labels. */
 export const ROOM_LABELS = '__rooms';
 export const PV_LABELS = '__pv';
+export const LOCK_LABELS = '__locks';
 export const NO_CATEGORY = '';
 
 export const useLabelFilter = create<{ hidden: string[] }>(() => ({ hidden: load<string[]>('vis3d.hiddenLabels', []) }));
@@ -116,10 +117,12 @@ export function LabelFilterButton() {
         return () => window.removeEventListener('pointerdown', close);
     }, [open]);
     const hasPv = project.floors.some(f => f.roof?.features?.some(x => x.type === 'pv'));
+    const hasLocks = project.floors.some(f => Object.values(f.walls).some(w => w.openings.some(o => o.lockId)));
     const groups: [string, string][] = [
         [ROOM_LABELS, 'Räume (Name, Temperatur)'],
         ...labelCategories(project).map(c => [c, c || 'Ohne Kategorie'] as [string, string]),
         ...(hasPv ? [[PV_LABELS, 'PV-Leistung am Dach'] as [string, string]] : []),
+        ...(hasLocks ? [[LOCK_LABELS, 'Türschlösser 🔒'] as [string, string]] : []),
     ];
     const off = groups.filter(([c]) => hidden.includes(c)).length;
     return (

@@ -26,6 +26,36 @@ export function blindValues(o: Opening): { open: number; closed: number; max: nu
     return o.blindInvert ? { open: 0, closed: max, max } : { open: max, closed: 0, max };
 }
 
+/** Lock values: [locked, unlocked] in the datapoint's terms. */
+export const lockValues = (o: Opening): [boolean, boolean] => (o.lockInvert ? [true, false] : [false, true]);
+
+/** Is the door locked (undefined while unknown)? */
+export function isLocked(o: Opening, v: unknown): boolean | undefined {
+    if (v === undefined || v === null) return undefined;
+    const truthy = typeof v === 'string' ? v === 'true' || v === '1' : !!v;
+    return o.lockInvert ? truthy : !truthy;
+}
+
+/** The menu of a door: its state, the lock and the door opener. */
+export function doorMenu(o: Opening): MenuDef {
+    const items: MenuItem[] = [];
+    let y = 0;
+    const [locked, unlocked] = lockValues(o);
+    const status: MenuItem[] = [];
+    if (o.stateId) status.push({ id: 'state', kind: 'value', label: 'Tür', icon: '🚪', stateId: o.stateId, textTrue: o.invert ? 'zu' : 'offen', textFalse: o.invert ? 'offen' : 'zu', decimals: 0, x: 0, y, w: 1, h: 1 });
+    if (o.lockId)
+        status.push({ id: 'lockstate', kind: 'value', label: 'Schloss', icon: '🔑', stateId: o.lockId, textTrue: o.lockInvert ? 'abgeschlossen' : 'offen', textFalse: o.lockInvert ? 'offen' : 'abgeschlossen', decimals: 0, x: 0, y, w: 1, h: 1 });
+    status.forEach((it, i) => items.push({ ...it, x: status.length === 1 ? 0 : i, w: status.length === 1 ? 2 : 1 }));
+    if (status.length) y++;
+    if (o.lockId) {
+        items.push({ id: 'lock', kind: 'button', label: 'Abschließen', icon: '🔒', stateId: o.lockId, mode: 'set', value: String(locked), x: 0, y, w: 1, h: 1, color: '#c0392b' });
+        items.push({ id: 'unlock', kind: 'button', label: 'Aufschließen', icon: '🔓', stateId: o.lockId, mode: 'set', value: String(unlocked), x: 1, y, w: 1, h: 1, color: '#2e8b57' });
+        y++;
+    }
+    if (o.openerId) items.push({ id: 'open', kind: 'push', label: 'Türöffner (halten)', icon: '🚪', stateId: o.openerId, x: 0, y, w: 2, h: 1 });
+    return { title: 'Tür', cols: 2, items };
+}
+
 /** The menu of a window's roller shutter: up, (stop,) down, half and the position. */
 export function blindMenu(o: Opening): MenuDef {
     const v = blindValues(o);
@@ -88,7 +118,8 @@ export function ObjectMenuPopup() {
     // keep the card on screen, centred on the tap where possible
     useEffect(() => {
         if (!open || !ref.current) return;
-        const r = ref.current.getBoundingClientRect();
+        // offset sizes: the card is still scaled down by its fly-in animation
+        const r = { width: ref.current.offsetWidth, height: ref.current.offsetHeight };
         const m = 10;
         setPos({
             left: Math.min(Math.max(m, open.x - r.width / 2), window.innerWidth - r.width - m),

@@ -138,6 +138,8 @@ export function projectStateIds(p: Project): Set<string> {
             for (const o of w.openings) {
                 if (o.stateId) ids.add(o.stateId);
                 if (o.blindId) ids.add(o.blindId);
+                if (o.lockId) ids.add(o.lockId);
+                if (o.openerId) ids.add(o.openerId);
             }
         }
         for (const rf of f.roof?.features ?? []) if (rf.stateId) ids.add(rf.stateId);

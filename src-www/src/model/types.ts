@@ -51,6 +51,12 @@ export interface Opening {
     blindStopId?: string;
     /** Tapping the window in the view: open the shutter menu (default) or toggle open/closed directly. */
     blindTap?: 'menu' | 'toggle';
+    /** Door lock datapoint (ioBroker switch.lock: true = unlocked). */
+    lockId?: string;
+    /** The lock datapoint is true when locked. */
+    lockInvert?: boolean;
+    /** Door opener / buzzer: written true while pressed, false when released. */
+    openerId?: string;
 }
 
 export interface Wall {

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.15.0",
+    "version": "0.16.0",
     "news": {
+      "0.16.0": {
+        "en": "Doors with lock and opener: tapping opens a menu, lock state shown above the door; menus stay fully on screen",
+        "de": "Türen mit Schloss und Türöffner: Antippen öffnet ein Menü, Schlosszustand über der Tür; Menüs bleiben vollständig im Bild"
+      },
       "0.15.0": {
         "en": "Operate roller shutters by tapping the window (menu with up/down/stop/position or direct toggle)",
         "de": "Rollläden durch Antippen des Fensters bedienen (Menü mit Auf/Zu/Stopp/Position oder direkt auf/zu)"
