@@ -203,6 +203,9 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   Stockwerke und Räume nahezu von oben, gerade ausgerichtet und formatfüllend ins Display eingepasst
 - Explosionsansicht (Stockwerke so weit auseinandergezogen, dass jedes Stockwerk ganz einsehbar ist; das Dach hebt
   im selben Abstand wie die Stockwerke ab und klappt auseinander)
+- **Lampen bleiben in ihrem Stockwerk**: Licht von Leuchten im Haus scheint nicht durch Decken ins nächste Geschoss
+  und nicht durch die Außenwände auf Fassade, Rasen oder Terrasse; Gartenleuchten scheinen nicht ins Haus
+  (Grundlage sind die geschlossenen Räume eines Geschosses)
 - **Sonne und Mond** am Himmel: bei „Tageszeit (live)“ an ihrer echten Position, der Mond in der aktuellen **Mondphase**
   (Sichel, Halbmond, Vollmond – auch bei Tag/Abendrot/Nacht); Wolken und Nebel verdecken sie, nachts kommt das Licht vom Mond
 - **Energiefluss** (Gestaltung → Energie): PV-Leistung, Hausverbrauch, Speicher (Ladestand, laden/entladen) und Netz

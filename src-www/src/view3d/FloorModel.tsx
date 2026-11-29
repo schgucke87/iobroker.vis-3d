@@ -226,7 +226,7 @@ export function FloorModel(props: FloorModelProps) {
     });
 
     return (
-        <group ref={group} position={[0, elevation + offset, 0]} onClick={props.onFloorClick}>
+        <group ref={group} position={[0, elevation + offset, 0]} onClick={props.onFloorClick} userData={{ v3floor: floor.id }}>
             {wallGeos.map(w => (
                 <mesh
                     key={w.id}

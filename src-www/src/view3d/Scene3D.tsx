@@ -6,6 +6,9 @@ import { findAsset, floorElevations, normalizeAngle, useEditor } from '../model/
 import type { DetectedRoom, Floor, Project, Vec2 } from '../model/types';
 import { FloorModel } from './FloorModel';
 import { Roof3D } from './Roof3D';
+import { LightCulling } from './LightCulling';
+import { detectRooms } from '../geometry/rooms';
+import { pointInPolygon } from '../geometry/vec';
 import { FreeDrag, type FreeDragHandle } from './FreeDrag';
 import { TransformBox } from './TransformBox';
 import { roofFrame, roofTop } from '../geometry/roof';
@@ -304,6 +307,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                 <span />
             </Html>
             {/* the ground hides the basement: fade it out while a basement is selected */}
+            {!NO_LIGHT_CULL && <LightCulling project={project} />}
             <Environment style={style} groundOpacity={focusKind === 'basement' ? 0.12 : 1} shelter={shelter} snowCover={snow} />
 
             {project.floors.map((f, i) => {
@@ -389,6 +393,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                                     asset={asset}
                                     selected={selected}
                                     interactive={!editable}
+                                    lightOutside={isOutdoorSpot(f, o.x, o.y)}
                                     groupRef={primary ? setSelectedGroup : undefined}
                                     onClick={
                                         isFocus && editable && !placing
@@ -527,7 +532,41 @@ function DebugHandle() {
     useEffect(() => {
         if (!new URLSearchParams(location.search).has('debug')) return;
         const w = window as unknown as { __vis3d?: Record<string, unknown> };
-        w.__vis3d = { ...w.__vis3d, camera, scene, controls, canvas: gl.domElement };
+        w.__vis3d = { ...w.__vis3d, camera, scene, controls, gl, canvas: gl.domElement };
     }, [camera, gl, scene, controls]);
     return null;
 }
+
+const roomCache = new WeakMap<Floor, { rooms: Vec2[][]; box: [number, number, number, number] }>();
+/**
+ * Is a lamp at this plan position outside the house? Garden lamps are; on a storey, a lamp outside all
+ * rooms and not well inside the walls' outline (e.g. a wall light on the facade). A lamp in an area that
+ * is not a closed room counts as inside.
+ */
+function isOutdoorSpot(f: Floor, x: number, y: number): boolean {
+    if (f.kind === 'outdoor') return true;
+    let c = roomCache.get(f);
+    if (!c) {
+        const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const w of Object.values(f.walls)) {
+            if (w.boundary) continue;
+            for (const id of [w.a, w.b]) {
+                const n = f.nodes[id];
+                if (!n) continue;
+                box[0] = Math.min(box[0], n.x);
+                box[1] = Math.min(box[1], n.y);
+                box[2] = Math.max(box[2], n.x);
+                box[3] = Math.max(box[3], n.y);
+            }
+        }
+        c = { rooms: detectRooms(f).map(r => r.polygon), box };
+        roomCache.set(f, c);
+    }
+    if (!c.rooms.length || c.rooms.some(p => pointInPolygon([x, y], p))) return false;
+    const m = 0.15; // the outline runs along the walls' centre lines: a facade light sits outside it
+    const [x0, y0, x1, y1] = c.box;
+    return !(x > x0 + m && x < x1 - m && y > y0 + m && y < y1 - m);
+}
+
+/** ?nolightcull: lamps shine through walls again (for comparing). */
+const NO_LIGHT_CULL = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nolightcull');

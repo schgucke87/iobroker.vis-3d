@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.17.1",
+    "version": "0.18.0",
     "news": {
+      "0.18.0": {
+        "en": "Lamp light stays on its own storey and no longer shines through ceilings and outer walls",
+        "de": "Licht von Lampen bleibt im eigenen Stockwerk und scheint nicht mehr durch Decken und Außenwände"
+      },
       "0.17.1": {
         "en": "Favourites at the top left below the quick switches in the viewer, more compact tiles on phones",
         "de": "Favoriten in der Ansicht oben links unter den Schnellschaltern, kompaktere Kacheln auf dem Handy"
@@ -78,10 +82,6 @@
       "0.3.0": {
         "en": "Double windows, double doors, opening direction, dark mode, many new objects (plants, garden, furniture, lights)",
         "de": "Doppelfenster, zweiflügelige Türen, Öffnungsrichtung, Dark Mode, viele neue Objekte (Pflanzen, Garten, Möbel, Leuchten)"
-      },
-      "0.2.0": {
-        "en": "Detect walls from the floor plan template (with windows and doors)",
-        "de": "Wände automatisch aus der Grundriss-Vorlage erkennen (mit Fenstern und Türen)"
       }
     },
     "titleLang": {

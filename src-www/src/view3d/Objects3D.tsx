@@ -10,6 +10,7 @@ import { setStateValue, useConnection } from '../iobroker/connect';
 import { isTruthy, normalizeValue, type StateValue } from '../iobroker/backend';
 import { actionValue, formatMeasurement, lightColor, lightLevel } from '../model/behaviors';
 import { openObjectMenu } from '../ui/ObjectMenu';
+import { INDOOR_DECAY, OUTDOOR_DECAY } from './LightCulling';
 import { useLabelFilter } from '../ui/Favorites';
 
 /** Loads an asset prototype; re-loads when the asset store changes. */
@@ -40,13 +41,15 @@ export interface ObjectInstanceProps {
     ghost?: boolean;
     /** Viewer mode: clicks run the object's action instead of selecting it. */
     interactive?: boolean;
+    /** The object's lamps are outside the house (they must not shine into the rooms, see LightCulling). */
+    lightOutside?: boolean;
     onClick?: (e: ThreeEvent<MouseEvent>) => void;
     /** Editor, free-move mode: grabbing the object starts dragging it. */
     onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
     groupRef?: (g: THREE.Group | null) => void;
 }
 
-export function ObjectInstance({ obj, asset, selected, ghost, interactive, onClick, onPointerDown, groupRef }: ObjectInstanceProps) {
+export function ObjectInstance({ obj, asset, selected, ghost, interactive, lightOutside, onClick, onPointerDown, groupRef }: ObjectInstanceProps) {
     const proto = useAssetPrototype(asset.id);
     const colorKey = JSON.stringify(obj.materialColors ?? {});
     const instance = useMemo(() => {
@@ -200,7 +203,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
                     color={l.color}
                     intensity={l.intensity}
                     distance={l.range}
-                    decay={2}
+                    decay={lightOutside ? OUTDOOR_DECAY : INDOOR_DECAY}
                 />
             ))}
             {openMenu && labels.length === 0 && (
