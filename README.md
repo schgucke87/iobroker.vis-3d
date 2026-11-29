@@ -123,6 +123,9 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 **Möbel selbst bauen** (Bibliothek → „Möbel selbst bauen“)
 - Einfacher CAD-Editor nach dem Baukastenprinzip: Quader, Platte, Brett, Kantholz, Zylinder, Rundstab, Kugel, Kegel, Keil, Halbzylinder
 - Jede Form ist **Körper** oder **Bohrung**; beim **Gruppieren** werden Körper vereint und Bohrungen herausgeschnitten
+- **Mehrfachauswahl und Gruppen wie ein Objekt**: Breite, Höhe, Tiefe, Position, Drehung, Farbe und Körper/Bohrung
+  beziehen sich auf den gemeinsamen Umriss; die Box mit Griffen umfasst alle ausgewählten Teile; eine Gruppe lässt sich
+  direkt umfärben (ohne sie zu lösen)
   (z. B. Kabeldurchlass in einer Tischplatte); Gruppen sind ein Objekt (keine Baumstruktur) und lassen sich wieder lösen
 - Maße, Position und Drehung in cm/° oder direkt mit dem Gizmo (Raster 1 cm, 15°-Schritte), Farbe und Bezeichnung pro Teil
 - Speichern legt das Möbel in die Bibliothek; es bleibt bearbeitbar (✎ auf der Kachel), platzierte Exemplare aktualisieren sich

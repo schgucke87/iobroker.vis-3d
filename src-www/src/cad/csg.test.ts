@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { docToObject, dropToFloor, fuseShapes, groupShapes, newShape, shapeBox, ungroupShape } from './csg';
+import { docToObject, dropToFloor, fuseShapes, groupShapes, newShape, recolorShape, rotateShapes, scaleShapes, selectionBox, shapeBox, shapeColors, ungroupShape } from './csg';
 
 const volumeOf = (g: THREE.BufferGeometry) => {
     // signed volume of a closed triangle mesh
@@ -102,5 +102,39 @@ describe('mirroring', () => {
         const orig = g.children!.find(c => c.size[1] > 0.2)!;
         expect(post.position[0]).toBeCloseTo(-orig.position[0], 5);
         expect(shapeBox(m).getSize(new (await import('three')).Vector3()).x).toBeCloseTo(0.4, 4);
+    });
+});
+
+describe('several parts as one', () => {
+    const a = newShape('box', [0.2, 0.4, 0.2], { position: [0, 0.2, 0], color: '#ff0000' });
+    const b = newShape('box', [0.2, 0.4, 0.2], { position: [0.6, 0.2, 0], color: '#00ff00' });
+    it('scales the selection around its box', () => {
+        const box = selectionBox([a, b]);
+        expect(box.getSize(new THREE.Vector3()).x).toBeCloseTo(0.8);
+        const c = box.getCenter(new THREE.Vector3());
+        const out = scaleShapes([a, b], c, c, [2, 1, 1]);
+        expect(selectionBox(out).getSize(new THREE.Vector3()).x).toBeCloseTo(1.6);
+        expect(out[0].size[0]).toBeCloseTo(0.4);
+        expect(out[0].size[1]).toBeCloseTo(0.4);
+    });
+    it('stretches turned parts along the world axis', () => {
+        const t = { ...a, rotation: [0, 90, 0] as [number, number, number], size: [0.2, 0.4, 0.6] as [number, number, number] };
+        const [s] = scaleShapes([t], new THREE.Vector3(), new THREE.Vector3(), [2, 1, 1]);
+        // turned by 90°, its depth lies along x
+        expect(s.size[2]).toBeCloseTo(1.2);
+        expect(s.size[0]).toBeCloseTo(0.2);
+    });
+    it('turns the selection around its centre', () => {
+        const box = selectionBox([a, b]);
+        const out = rotateShapes([a, b], box.getCenter(new THREE.Vector3()), 90);
+        const s = selectionBox(out).getSize(new THREE.Vector3());
+        expect(s.x).toBeCloseTo(0.2);
+        expect(s.z).toBeCloseTo(0.8);
+    });
+    it('recolours groups down to their parts, but not holes', () => {
+        const hole = newShape('cylinder', [0.1, 0.5, 0.1], { hole: true, position: [0, 0.25, 0] });
+        const g = recolorShape(groupShapes([a, b, hole]), '#123456');
+        expect(shapeColors([g])).toEqual(['#123456']);
+        expect(g.children!.find(c => c.hole)!.color).toBe(hole.color);
     });
 });

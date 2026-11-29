@@ -338,3 +338,60 @@ export function docToObject(doc: CadDoc): THREE.Group | null {
     group.add(mesh);
     return group;
 }
+
+// ---------- several parts as one ----------
+
+/** Common bounding box of several parts. */
+export function selectionBox(shapes: CadShape[]): THREE.Box3 {
+    const box = new THREE.Box3();
+    shapes.forEach(s => box.union(shapeBox(s)));
+    return box;
+}
+
+const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
+
+/**
+ * Scales and moves parts as one: every part's centre moves with the scale around `from` and is then
+ * shifted to `to`; its size grows by how much the scale stretches its own axes (exact for parts turned by
+ * multiples of 90°, close for others).
+ */
+export function scaleShapes(shapes: CadShape[], from: THREE.Vector3, to: THREE.Vector3, k: [number, number, number]): CadShape[] {
+    return shapes.map(s => {
+        const position = [0, 1, 2].map(i => r6(to.getComponent(i) + (s.position[i] - from.getComponent(i)) * k[i])) as [number, number, number];
+        const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(s.rotation[0] * D2R, s.rotation[1] * D2R, s.rotation[2] * D2R));
+        const size = [0, 1, 2].map(i => {
+            const axis = new THREE.Vector3(i === 0 ? 1 : 0, i === 1 ? 1 : 0, i === 2 ? 1 : 0).applyQuaternion(q);
+            const f = Math.hypot(axis.x * k[0], axis.y * k[1], axis.z * k[2]);
+            return r6(Math.max(0.001, s.size[i] * f));
+        }) as [number, number, number];
+        return { ...s, position, size };
+    });
+}
+
+/** Turns parts as one around the vertical axis through `center`. */
+export function rotateShapes(shapes: CadShape[], center: THREE.Vector3, degY: number): CadShape[] {
+    const R = new THREE.Matrix4()
+        .makeTranslation(center.x, center.y, center.z)
+        .multiply(new THREE.Matrix4().makeRotationY(degY * D2R))
+        .multiply(new THREE.Matrix4().makeTranslation(-center.x, -center.y, -center.z));
+    return shapes.map(s => setShapeMatrix(s, R.clone().multiply(shapeMatrix(s))));
+}
+
+/** Gives a part – and every solid part inside a group – a colour. */
+export function recolorShape(s: CadShape, color: string): CadShape {
+    if (s.hole) return s;
+    if (s.kind !== 'group') return { ...s, color };
+    return { ...s, color, children: (s.children ?? []).map(c => recolorShape(c, color)) };
+}
+
+/** The colours of the solid parts (a group's parts included), each once. */
+export function shapeColors(shapes: CadShape[]): string[] {
+    const out = new Set<string>();
+    const walk = (s: CadShape) => {
+        if (s.hole) return;
+        if (s.kind === 'group') (s.children ?? []).forEach(walk);
+        else out.add(s.color.toLowerCase());
+    };
+    shapes.forEach(walk);
+    return [...out];
+}

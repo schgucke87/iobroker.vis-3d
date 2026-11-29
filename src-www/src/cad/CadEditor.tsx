@@ -17,8 +17,13 @@ import {
     mirrorShapes,
     type MirrorAxis,
     newShape,
+    recolorShape,
+    rotateShapes,
+    scaleShapes,
+    selectionBox,
     setShapeMatrix,
     shapeBox,
+    shapeColors,
     shapeLabel,
     ungroupShape,
 } from './csg';
@@ -532,6 +537,15 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
                                         onTransformEnd={m => updateShape(s.id, cur => setShapeMatrix(cur, m))}
                                     />
                                 ))}
+                            {sel.length > 1 && sel.every(x => !x.hidden) && (mode === 'none' || mode === 'free') && (
+                                <SelectionBox
+                                    shapes={sel}
+                                    proportional={proportional}
+                                    onStart={beginLive}
+                                    onChange={changed => setDocState(d => ({ ...d, shapes: d.shapes.map(x => changed.find(c => c.id === x.id) ?? x) }))}
+                                    onEnd={endLive}
+                                />
+                            )}
                             {single && !single.hidden && (mode === 'none' || mode === 'free') && (
                                 <ShapeBox shape={single} proportional={proportional} onStart={beginLive} onChange={patch => liveShape(single.id, patch)} onEnd={endLive} />
                             )}
@@ -575,11 +589,11 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
                         {single ? (
                             <ShapeProps shape={single} onChange={(patch, step = true) => (step ? updateShape(single.id, patch) : setDocState(d => ({ ...d, shapes: d.shapes.map(s => (s.id === single.id ? { ...s, ...patch } : s)) })))} />
                         ) : sel.length > 1 ? (
-                            <>
-                                <h3>{sel.length} Teile ausgewählt</h3>
-                                <button onClick={group}>⊞ Gruppieren</button>
-                                <button onClick={toggleHole}>Körper ↔ Bohrung</button>
-                            </>
+                            <SelectionProps
+                                shapes={sel}
+                                onChange={changed => setDoc(d => ({ ...d, shapes: d.shapes.map(x => changed.find(c => c.id === x.id) ?? x) }))}
+                                onGroup={group}
+                            />
                         ) : (
                             <div className="hint-small">Nichts ausgewählt.</div>
                         )}
@@ -719,6 +733,141 @@ function ShapeBox(props: { shape: CadShape; proportional: boolean; onStart: () =
     );
 }
 
+/** Colour of a group or a selection: shows the common colour; picking one colours all solid parts. */
+function GroupColor({ shapes, onChange }: { shapes: CadShape[]; onChange: (color: string) => void }) {
+    const colors = shapeColors(shapes);
+    if (!colors.length) return null;
+    return (
+        <>
+            <ColorField label={colors.length > 1 ? `Farbe (${colors.length} verschiedene)` : 'Farbe'} value={colors.length === 1 ? colors[0] : undefined} fallback={colors[0]} swatches={PART_COLORS} onChange={c => c && onChange(c)} />
+            {colors.length > 1 && <div className="hint-small">Eine Farbe wählen färbt alle Teile gleich.</div>}
+        </>
+    );
+}
+
+/** Box handles around several parts: they scale and move together, like one object. */
+function SelectionBox(props: { shapes: CadShape[]; proportional: boolean; onStart: () => void; onChange: (shapes: CadShape[]) => void; onEnd: () => void }) {
+    const box = selectionBox(props.shapes);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    // while dragging, the box keeps the size it started with; the drag's scale applies to the parts as they were
+    const drag = useRef<{ shapes: CadShape[]; center: THREE.Vector3; size: THREE.Vector3; k: [number, number, number]; pos: THREE.Vector3 } | null>(null);
+    const [, rerender] = useState(0);
+    const d = drag.current;
+    const base = d ? d.size : size;
+    const half = [base.x / 2, base.y / 2, base.z / 2] as [number, number, number];
+    const identity = useMemo(() => new THREE.Quaternion(), []);
+    return (
+        <TransformBox
+            position={(d ? d.pos : center).toArray() as [number, number, number]}
+            quaternion={identity}
+            scale={d ? d.k : [1, 1, 1]}
+            min={[-half[0], -half[1], -half[2]]}
+            max={half}
+            grid={0.01}
+            proportional={props.proportional}
+            onStart={() => {
+                drag.current = { shapes: props.shapes, center, size, k: [1, 1, 1], pos: center.clone() };
+                props.onStart();
+            }}
+            onChange={t => {
+                const g = drag.current;
+                if (!g) return;
+                g.k = t.scale.map(v => Math.max(0.01, v)) as [number, number, number];
+                g.pos = new THREE.Vector3(...t.position);
+                props.onChange(scaleShapes(g.shapes, g.center, g.pos, g.k));
+                rerender(n => n + 1);
+            }}
+            onEnd={() => {
+                drag.current = null;
+                rerender(n => n + 1);
+                props.onEnd();
+            }}
+        />
+    );
+}
+
+/** Several parts selected: size, position, turn and colour of the whole, as if they were one object. */
+function SelectionProps({ shapes, onChange, onGroup }: { shapes: CadShape[]; onChange: (shapes: CadShape[]) => void; onGroup: () => void }) {
+    const box = selectionBox(shapes);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const [turn, setTurn] = useState(90);
+    const num = (label: string, value: number, set: (v: number) => void, unit: string, step = 1) => (
+        <label className="field compact">
+            <span>{label}</span>
+            <span className="input-unit">
+                <input
+                    type="number"
+                    step={step}
+                    value={Math.round(value * 10) / 10}
+                    onChange={e => {
+                        const v = parseFloat(e.target.value);
+                        if (Number.isFinite(v)) set(v);
+                    }}
+                />
+                <em>{unit}</em>
+            </span>
+        </label>
+    );
+    /** New size on one axis; the bottom stays where it is, the rest around the centre. */
+    const resize = (axis: 0 | 1 | 2, cmValue: number) => {
+        const v = Math.max(0.1, cmValue) / 100;
+        const cur = size.getComponent(axis);
+        if (cur <= 0) return;
+        const k: [number, number, number] = [1, 1, 1];
+        k[axis] = v / cur;
+        const to = center.clone();
+        if (axis === 1) to.y = box.min.y + v / 2;
+        onChange(scaleShapes(shapes, center, to, k));
+    };
+    const move = (axis: 0 | 1 | 2, delta: number) => {
+        const to = center.clone();
+        to.setComponent(axis, to.getComponent(axis) + delta);
+        onChange(scaleShapes(shapes, center, to, [1, 1, 1]));
+    };
+    const allHoles = shapes.every(s => s.hole);
+    const noHoles = shapes.every(s => !s.hole);
+    return (
+        <>
+            <h3>{shapes.length} Teile ausgewählt</h3>
+            <div className="hint-small">Wird wie ein einzelnes Objekt bearbeitet – Maße und Position beziehen sich auf den gemeinsamen Umriss.</div>
+            <div className="row">
+                <button className={noHoles ? 'active' : ''} onClick={() => onChange(shapes.map(s => ({ ...s, hole: false })))}>
+                    Körper
+                </button>
+                <button className={allHoles ? 'active' : ''} onClick={() => onChange(shapes.map(s => ({ ...s, hole: true })))} title="H">
+                    Bohrung
+                </button>
+            </div>
+            {!allHoles && <GroupColor shapes={shapes} onChange={c => onChange(shapes.map(s => recolorShape(s, c)))} />}
+            <h3>Größe</h3>
+            {num('Breite', size.x * 100, v => resize(0, v), 'cm')}
+            {num('Höhe', size.y * 100, v => resize(1, v), 'cm')}
+            {num('Tiefe', size.z * 100, v => resize(2, v), 'cm')}
+            <h3>Position</h3>
+            {num('X (links/rechts)', center.x * 100, v => move(0, v / 100 - center.x), 'cm')}
+            {num('Über Boden', box.min.y * 100, v => move(1, v / 100 - box.min.y), 'cm')}
+            {num('Z (vorne/hinten)', center.z * 100, v => move(2, v / 100 - center.z), 'cm')}
+            <button onClick={() => move(1, -box.min.y)}>Auf Arbeitsfläche legen</button>
+            <h3>Drehung</h3>
+            <div className="row">
+                <button onClick={() => onChange(rotateShapes(shapes, center, turn))} title="Gegen den Uhrzeigersinn (von oben)">
+                    ↺
+                </button>
+                <span className="input-unit">
+                    <input type="number" step={15} value={turn} style={{ width: 60 }} onChange={e => setTurn(Number(e.target.value) || 0)} />
+                    <em>°</em>
+                </span>
+                <button onClick={() => onChange(rotateShapes(shapes, center, -turn))} title="Im Uhrzeigersinn (von oben)">
+                    ↻
+                </button>
+            </div>
+            <button onClick={onGroup}>⊞ Gruppieren</button>
+        </>
+    );
+}
+
 /** All parts, with an eye to hide them while working (StackCAD's object list). */
 function PartList(props: { shapes: CadShape[]; selected: string[]; onSelect: (id: string, add: boolean) => void; onHide: (ids: string[], hidden: boolean) => void }) {
     if (!props.shapes.length) return null;
@@ -787,7 +936,7 @@ function ShapeProps({ shape: s, onChange }: { shape: CadShape; onChange: (patch:
                 </button>
             </div>
             {!s.hole && s.kind !== 'group' && <ColorField label="Farbe" value={s.color} fallback={s.color} swatches={PART_COLORS} onChange={c => c && onChange({ color: c })} />}
-            {s.kind === 'group' && !s.hole && <div className="hint-small">Farben einer Gruppe: Gruppierung lösen, Teile färben, neu gruppieren.</div>}
+            {s.kind === 'group' && !s.hole && <GroupColor shapes={[s]} onChange={c => onChange(recolorShape(s, c))} />}
             <h3>Größe</h3>
             {num('Breite', s.size[0] * 100, v => onChange({ size: vec(s.size, 0, Math.max(0.001, v / 100)) }), 'cm')}
             {num('Höhe', s.size[1] * 100, v => onChange({ size: vec(s.size, 1, Math.max(0.001, v / 100)) }), 'cm')}
