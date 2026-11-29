@@ -151,5 +151,7 @@ export function projectStateIds(p: Project): Set<string> {
     if (p.style?.weather === 'live' && p.style.weatherChannel) weatherIds(p.style.weatherChannel).forEach(id => ids.add(id));
     if (p.style?.weather === 'live' && p.style.snowStateId) ids.add(p.style.snowStateId);
     energyStateIds(p.style?.energy).forEach(id => ids.add(id));
+    // the favourites menu is always on screen: its buttons show the current state
+    for (const i of p.style?.favorites?.items ?? []) if (i.stateId) ids.add(i.stateId);
     return ids;
 }

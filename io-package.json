@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.16.0",
+    "version": "0.16.1",
     "news": {
+      "0.16.1": {
+        "en": "Favourites show the current state in the viewer (datapoints were not subscribed)",
+        "de": "Favoriten zeigen in der Ansicht den aktuellen Zustand (Datenpunkte wurden nicht abonniert)"
+      },
       "0.16.0": {
         "en": "Doors with lock and opener: tapping opens a menu, lock state shown above the door; menus stay fully on screen",
         "de": "Türen mit Schloss und Türöffner: Antippen öffnet ein Menü, Schlosszustand über der Tür; Menüs bleiben vollständig im Bild"
@@ -78,10 +82,6 @@
       "0.1.0": {
         "en": "3D view with roofs, dormers, basement, garden, live weather (daswetter) and snow cover, CAD furniture editor, suggestions incl. Hue, colours and daylight",
         "de": "3D-Ansicht mit Dächern, Gauben, Keller, Garten, Live-Wetter (daswetter) und Schneedecke, CAD-Möbeleditor, Vorschläge inkl. Hue, Farben und Tageslicht"
-      },
-      "0.0.1": {
-        "en": "Initial version: wall editor, room detection, 3D building view",
-        "de": "Erste Version: Wand-Editor, Raumerkennung, 3D-Gebäudeansicht"
       }
     },
     "titleLang": {
