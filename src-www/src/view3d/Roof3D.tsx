@@ -6,6 +6,7 @@ import { roofFrame, roofPlanes, ROOF_THICKNESS } from '../geometry/roof';
 import { buildRoofGeometry } from '../geometry/mesh';
 import { applySnowOpacity, snowMaterial, surfaceMaterial } from './textures';
 import { RoofFeatures3D, type FeatureMaterials } from './RoofFeatures3D';
+import { useEditor } from '../model/store';
 
 /**
  * The roof of a storey. `state`: closed (on the house), open (lifted off and
@@ -26,6 +27,7 @@ export function Roof3D(props: {
 }) {
     const { floor } = props;
     const frame = useMemo(() => roofFrame(floor), [floor]);
+    const energy = useEditor(s => s.project.style?.energy);
     // one mesh per roof plane, so the slopes can fold apart in the explosion view
     const parts = useMemo(() => {
         if (!frame) return null;
@@ -103,7 +105,7 @@ export function Roof3D(props: {
                 </mesh>
             ))}
             {frame && floor.roof?.features?.length ? (
-                <RoofFeatures3D frame={frame} features={floor.roof.features} mats={{ roof: material, ...extra }} spread={spread} spreadBy={SPREAD} />
+                <RoofFeatures3D frame={frame} features={floor.roof.features} mats={{ roof: material, ...extra }} spread={spread} spreadBy={SPREAD} energy={energy} />
             ) : null}
         </group>
     );

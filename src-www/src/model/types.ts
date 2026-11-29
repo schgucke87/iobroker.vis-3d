@@ -216,26 +216,57 @@ export interface Roof {
 }
 
 /**
- * A roof window or dormer, placed by a plan position on the roof: it sits on
- * the roof plane found there and faces down the slope.
+ * A roof window, dormer or PV array, placed by a plan position on the roof:
+ * it sits on the roof plane found there and faces down the slope.
  */
 export interface RoofFeature {
     id: string;
-    type: 'window' | 'dormer';
+    type: 'window' | 'dormer' | 'pv';
     /** Plan position: the window's centre, or the middle of the dormer's front wall. */
     x: number;
     y: number;
     /** Width along the eaves, metres. */
     width: number;
-    /** Roof window: length up the slope, metres. */
+    /** Roof window / PV array: length up the slope, metres. */
     length?: number;
     /** Dormer: height of the front wall above the roof surface, metres. */
     frontHeight?: number;
     /** Dormer roof: shed (Schleppgaube) or gable (Satteldachgaube). */
     dormerRoof?: 'shed' | 'gable';
-    /** Window contact datapoint (open/tilted shown like windows). */
+    /** Window contact datapoint (open/tilted shown like windows); PV array: its power (W). */
     stateId?: string;
     invert?: boolean;
+    /** PV: modules lie landscape (long side along the eaves). */
+    landscape?: boolean;
+    /** PV: peak power of one module, watts. */
+    panelWp?: number;
+}
+
+/**
+ * Datapoints of the house's energy system, shown as an energy-flow card and
+ * at the PV arrays. Powers in W (or kW with `inKw`).
+ */
+export interface EnergyConfig {
+    /** PV production. */
+    pvPower?: string;
+    /** House consumption. */
+    housePower?: string;
+    /** Battery state of charge, %. */
+    batterySoc?: string;
+    /** Battery power: positive = charging. */
+    batteryPower?: string;
+    /** Grid power: positive = drawing from the grid. */
+    gridPower?: string;
+    /** PV energy produced today, kWh. */
+    pvToday?: string;
+    /** The battery datapoint counts discharging as positive. */
+    invertBattery?: boolean;
+    /** The grid datapoint counts feeding in as positive. */
+    invertGrid?: boolean;
+    /** Power values are in kW. */
+    inKw?: boolean;
+    /** Hide the energy card in the 3D view. */
+    hideCard?: boolean;
 }
 
 /**
@@ -267,6 +298,8 @@ export type SkyMode = 'auto' | 'color' | 'day' | 'sunset' | 'night';
 
 /** Look of the whole project; every field has a default (see projectStyle()). */
 export interface ProjectStyle {
+    /** Energy system (PV, battery, grid); not merged from defaults. */
+    energy?: EnergyConfig;
     wallInterior: string;
     wallExterior: string;
     floorColor: string;

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.11.0",
+    "version": "0.12.0",
     "news": {
+      "0.12.0": {
+        "en": "Visible sun and moon with moon phase, PV array on the roof with energy flow (PV, consumption, battery, grid), roof lifted higher in the explosion view, live weather selectable again in the viewer",
+        "de": "Sonne und Mond mit Mondphase am Himmel, PV-Anlage auf dem Dach mit Energiefluss (PV, Verbrauch, Speicher, Netz), Dach in der Explosionsansicht höher, Live-Wetter in der Ansicht wieder wählbar"
+      },
       "0.11.0": {
         "en": "Touch: placing with a finger, two-finger zoom, side bars as sheets on phone/tablet; collapsible side bars; time of day and weather switchable in the viewer",
         "de": "Touch: Platzieren mit dem Finger, Zwei-Finger-Zoom, Seitenleisten als Blatt auf Handy/Tablet; Seitenleisten einklappbar; Tageszeit und Wetter in der Ansicht umschaltbar"

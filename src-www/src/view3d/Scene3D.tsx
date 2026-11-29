@@ -179,8 +179,9 @@ export function Scene3D({ editable }: { editable: boolean }) {
     })();
     // a roof lifts off its storey too, and the storeys above make room for it
     const exploding = explode && focusIndex < 0;
-    const roofLift = project.floors.map(f => (exploding && f.roof && f.kind !== 'outdoor' ? ROOF_GAP : 0));
     const gap = useMemo(() => explodeGap(project), [project]);
+    // the roof floats as far above its storey as the storeys are apart
+    const roofLift = project.floors.map(f => (exploding && f.roof && f.kind !== 'outdoor' ? Math.max(ROOF_GAP, gap) : 0));
     const offsets = (() => {
         let extra = 0;
         return project.floors.map((f, i) => {
@@ -517,10 +518,11 @@ function DebugHandle() {
     const camera = useThree(s => s.camera);
     const gl = useThree(s => s.gl);
     const scene = useThree(s => s.scene);
+    const controls = useThree(s => s.controls);
     useEffect(() => {
         if (!new URLSearchParams(location.search).has('debug')) return;
         const w = window as unknown as { __vis3d?: Record<string, unknown> };
-        w.__vis3d = { ...w.__vis3d, camera, scene, canvas: gl.domElement };
-    }, [camera, gl, scene]);
+        w.__vis3d = { ...w.__vis3d, camera, scene, controls, canvas: gl.domElement };
+    }, [camera, gl, scene, controls]);
     return null;
 }

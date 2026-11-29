@@ -17,6 +17,7 @@ import { InstallButton } from './ui/InstallHelp';
 import { ViewerQuick } from './ui/ViewerQuick';
 import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
+import { EnergyCard } from './ui/Energy';
 import { weatherSummary } from './model/weather';
 
 const TOOLS: { id: Tool; label: string; key: string; icon: string }[] = [
@@ -321,6 +322,7 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
                 🌡 Heatmap
             </button>
             <WeatherChip />
+            <EnergyCard />
         </nav>
     );
 }

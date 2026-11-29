@@ -516,7 +516,9 @@ button.link { border: none; background: none; color: var(--accent); padding: 0 4
 .boundary.preview { opacity: 0.7; pointer-events: none; }
 .roof-feature polygon { fill: rgba(181, 83, 58, 0.12); stroke: #b5533a; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .roof-feature.window polygon { fill: rgba(156, 199, 230, 0.45); }
+.roof-feature.pv polygon { fill: rgba(29, 43, 79, 0.45); stroke: #1d2b4f; }
 .roof-feature text { fill: #8a3f2c; pointer-events: none; }
+.roof-feature.pv text { fill: #ffffff; font-weight: 600; }
 .roof-feature.selected polygon { stroke: var(--accent); stroke-width: 2.5; }
 
 .weather-chip {
@@ -528,6 +530,36 @@ button.link { border: none; background: none; color: var(--accent); padding: 0 4
     padding: 5px 8px;
     font-size: 12px;
 }
+.energy-chip { margin-top: 6px; font-size: 12px; text-align: left; }
+.energy-card {
+    margin-top: 6px;
+    background: var(--overlay);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 2px 6px;
+    cursor: pointer;
+    width: 224px;
+}
+.energy-flow { display: block; }
+.energy-flow .flow { stroke: var(--border); stroke-width: 2; }
+.energy-flow .flow.active { stroke-width: 2.5; stroke-dasharray: 3 6; stroke-linecap: round; animation: energy-dash 1s linear infinite; }
+@keyframes energy-dash { to { stroke-dashoffset: -18; } }
+.energy-flow .hub { fill: var(--muted, #8a94a6); }
+.energy-flow .node { fill: var(--panel, #fff); stroke-width: 2; stroke-opacity: 0.35; }
+.energy-flow .soc { fill: none; stroke-width: 3; }
+.energy-flow .icon { font-size: 15px; }
+.energy-flow .value { font-size: 11.5px; font-weight: 600; fill: var(--text, #222); }
+.energy-flow .sub { font-size: 10px; fill: var(--muted, #6b7280); }
+.energy-today { font-size: 11px; text-align: center; color: var(--muted, #6b7280); }
+.pv-label {
+    background: rgba(20, 32, 64, 0.82);
+    color: #fff;
+    font: 600 12px system-ui, sans-serif;
+    padding: 3px 7px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+.pv-label.on { background: rgba(214, 150, 0, 0.9); }
 .panel .sub-head { margin: 10px 0 0; font-size: 12px; font-weight: 600; }
 
 /* with a floor plan template, room fills stay see-through so the template remains visible while drawing */

@@ -15,8 +15,9 @@ function eclipticLongitude(M: number) {
     const P = RAD * 102.9372; // perihelion of the Earth
     return M + C + P + Math.PI;
 }
-const declination = (l: number) => Math.asin(Math.sin(OBLIQUITY) * Math.sin(l));
-const rightAscension = (l: number) => Math.atan2(Math.sin(l) * Math.cos(OBLIQUITY), Math.cos(l));
+/** Equatorial coordinates of an ecliptic longitude l and latitude b. */
+const declination = (l: number, b = 0) => Math.asin(Math.sin(b) * Math.cos(OBLIQUITY) + Math.cos(b) * Math.sin(OBLIQUITY) * Math.sin(l));
+const rightAscension = (l: number, b = 0) => Math.atan2(Math.sin(l) * Math.cos(OBLIQUITY) - Math.tan(b) * Math.sin(OBLIQUITY), Math.cos(l));
 const siderealTime = (d: number, lw: number) => RAD * (280.16 + 360.9856235 * d) - lw;
 
 export interface SunPosition {
@@ -26,18 +27,69 @@ export interface SunPosition {
     azimuth: number;
 }
 
-export function sunPosition(date: Date, latitude: number, longitude: number): SunPosition {
+function horizontal(d: number, latitude: number, longitude: number, ra: number, dec: number): SunPosition {
     const lw = RAD * -longitude;
     const phi = RAD * latitude;
-    const d = toDays(date);
-    const L = eclipticLongitude(meanAnomaly(d));
-    const dec = declination(L);
-    const H = siderealTime(d, lw) - rightAscension(L);
+    const H = siderealTime(d, lw) - ra;
     const altitude = Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H));
     // SunCalc's azimuth is measured from south, turn it into a compass bearing from north
     const fromSouth = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(phi) - Math.tan(dec) * Math.cos(phi));
     const azimuth = (fromSouth + Math.PI + 2 * Math.PI) % (2 * Math.PI);
     return { altitude, azimuth };
+}
+
+function sunCoords(d: number) {
+    const L = eclipticLongitude(meanAnomaly(d));
+    return { dec: declination(L), ra: rightAscension(L) };
+}
+
+export function sunPosition(date: Date, latitude: number, longitude: number): SunPosition {
+    const d = toDays(date);
+    const c = sunCoords(d);
+    return horizontal(d, latitude, longitude, c.ra, c.dec);
+}
+
+/** Geocentric position of the moon (km for the distance). */
+function moonCoords(d: number) {
+    const L = RAD * (218.316 + 13.176396 * d); // mean longitude
+    const M = RAD * (134.963 + 13.064993 * d); // mean anomaly
+    const F = RAD * (93.272 + 13.22935 * d); // mean distance from the ascending node
+    const l = L + RAD * 6.289 * Math.sin(M);
+    const b = RAD * 5.128 * Math.sin(F);
+    return { ra: rightAscension(l, b), dec: declination(l, b), dist: 385001 - 20905 * Math.cos(M) };
+}
+
+export function moonPosition(date: Date, latitude: number, longitude: number): SunPosition {
+    const d = toDays(date);
+    const c = moonCoords(d);
+    return horizontal(d, latitude, longitude, c.ra, c.dec);
+}
+
+export interface MoonPhase {
+    /** Lit part of the disc, 0 (new moon) … 1 (full moon). */
+    fraction: number;
+    /** 0 = new moon, 0.25 first quarter, 0.5 full moon, 0.75 last quarter. */
+    phase: number;
+    /** Angle between sun and moon as seen from the earth (elongation), radians. */
+    elongation: number;
+    waxing: boolean;
+}
+
+export function moonPhase(date: Date): MoonPhase {
+    const d = toDays(date);
+    const s = sunCoords(d);
+    const m = moonCoords(d);
+    const SUN_DIST = 149598000;
+    const phi = Math.acos(Math.sin(s.dec) * Math.sin(m.dec) + Math.cos(s.dec) * Math.cos(m.dec) * Math.cos(s.ra - m.ra));
+    const inc = Math.atan2(SUN_DIST * Math.sin(phi), m.dist - SUN_DIST * Math.cos(phi));
+    const angle = Math.atan2(Math.cos(s.dec) * Math.sin(s.ra - m.ra), Math.sin(s.dec) * Math.cos(m.dec) - Math.cos(s.dec) * Math.sin(m.dec) * Math.cos(s.ra - m.ra));
+    const sign = angle < 0 ? -1 : 1;
+    return { fraction: (1 + Math.cos(inc)) / 2, phase: 0.5 + (0.5 * inc * sign) / Math.PI, elongation: phi, waxing: angle < 0 };
+}
+
+const PHASE_NAMES = ['Neumond', 'Zunehmende Sichel', 'Erstes Viertel', 'Zunehmender Mond', 'Vollmond', 'Abnehmender Mond', 'Letztes Viertel', 'Abnehmende Sichel'];
+export function moonPhaseName(p: MoonPhase): string {
+    return PHASE_NAMES[Math.round(p.phase * 8) % 8];
 }
 
 /**
@@ -95,3 +147,8 @@ export function daylight(altitude: number): DaylightSetup {
 
 /** Somewhere in the middle of Germany, if ioBroker has no location configured. */
 export const DEFAULT_LOCATION = { latitude: 51.0, longitude: 10.0 };
+
+const PHASE_ICONS = ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'];
+export function moonPhaseIcon(p: MoonPhase): string {
+    return PHASE_ICONS[Math.round(p.phase * 8) % 8];
+}

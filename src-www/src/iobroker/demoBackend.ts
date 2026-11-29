@@ -74,6 +74,13 @@ const POINTS: DemoPoint[] = [
     // Hue lamps, structured like the ioBroker Hue adapter creates them
     ...hueLamp('hue.nachttisch', 'Hue Nachttischlampe', 'Schlafzimmer', { on: true, level: 70, hue: 280, sat: 85, ct: 2700 }),
     ...hueLamp('hue.arbeitszimmer', 'Hue Ambiance Arbeitszimmer', 'Arbeitszimmer', { on: true, level: 90, ct: 5000 }),
+    // energy system: PV, battery and grid meter (the battery and grid follow from PV and consumption)
+    P('energie.pv_leistung', 'PV-Leistung', 'value.power', 'number', 4200, '', 'Energie', { unit: 'W', write: false }),
+    P('energie.hausverbrauch', 'Hausverbrauch', 'value.power.consumption', 'number', 850, '', 'Energie', { unit: 'W', write: false }),
+    P('energie.batterie_soc', 'Speicher Ladestand', 'value.battery', 'number', 78, '', 'Energie', { unit: '%', write: false }),
+    P('energie.batterie_leistung', 'Speicher Leistung', 'value.power', 'number', 1800, '', 'Energie', { unit: 'W', write: false }),
+    P('energie.netz', 'Netz Bezug/Einspeisung', 'value.power', 'number', -1550, '', 'Energie', { unit: 'W', write: false }),
+    P('energie.pv_heute', 'PV-Ertrag heute', 'value.energy', 'number', 18.4, '', 'Energie', { unit: 'kWh', write: false }),
     // the current hour of the daswetter adapter (weather simulation); writable here to try out weather
     ...weatherHour('daswetter.0.location_1.ForecastHourly.Current'),
 ];
@@ -127,7 +134,30 @@ export class DemoBackend implements Backend {
         for (const sub of this.subs) if (sub.ids.has(id)) sub.cb(id, s);
     }
 
+    private set(id: string, val: StateValue) {
+        this.states.set(id, { val, ack: true, ts: Date.now() });
+        this.emit(id);
+    }
+
+    /** PV and consumption wander; the battery takes the surplus (up to 3 kW), the grid the rest. */
+    private energy() {
+        const get = (k: string) => this.states.get(`demo.0.energie.${k}`)?.val as number;
+        const pv = Math.round(Math.max(0, Math.min(9000, get('pv_leistung') + (Math.random() - 0.5) * 500 + (4200 - get('pv_leistung')) * 0.1)));
+        const house = Math.round(Math.max(250, get('hausverbrauch') + (Math.random() - 0.5) * 300 + (850 - get('hausverbrauch')) * 0.1));
+        let soc = get('batterie_soc');
+        let battery = Math.max(-3000, Math.min(3000, pv - house));
+        if ((soc >= 100 && battery > 0) || (soc <= 5 && battery < 0)) battery = 0;
+        soc = Math.round(Math.min(100, Math.max(5, soc + battery / 4000)) * 10) / 10;
+        this.set('demo.0.energie.pv_leistung', pv);
+        this.set('demo.0.energie.hausverbrauch', house);
+        this.set('demo.0.energie.batterie_leistung', battery);
+        this.set('demo.0.energie.batterie_soc', soc);
+        this.set('demo.0.energie.netz', house + battery - pv);
+        this.set('demo.0.energie.pv_heute', Math.round((get('pv_heute') + pv / 900000) * 100) / 100);
+    }
+
     private drift() {
+        this.energy();
         for (const p of POINTS) {
             if (p.role !== 'value.temperature') continue;
             const cur = this.states.get(p.id)!.val as number;

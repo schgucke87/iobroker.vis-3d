@@ -13,9 +13,10 @@ import { listMaterials, loadAsset, type ModelMaterial } from '../assets/assetSto
 import { pointInPolygon } from '../geometry/vec';
 import { computeWallGeometry } from '../geometry/walls';
 import { readImageFile } from '../storage/local';
-import type { FloorMaterial, GroundMaterial, Opening, Roof, RoofType } from '../model/types';
+import type { FloorMaterial, GroundMaterial, Opening, Roof, RoofFeature, RoofType } from '../model/types';
 import { defaultStair, defaultSteps, parseStairId, RAILINGS, STAIR_TYPES, stairAssetId, isStairId, type Railing, type StairParams, type StairType } from '../geometry/stairs';
 import { DEFAULT_ROOF, ROOF_TYPES, roofFrame, roofTop } from '../geometry/roof';
+import { pvLayout, PV_DEFAULT_WP, PV_MODULE } from '../geometry/roofFeatures';
 
 function NumberField(props: { label: string; value: number; step?: number; min?: number; unit?: string; onChange: (v: number) => void }) {
     return (
@@ -875,15 +876,18 @@ function RoofProps() {
                         </label>
                     )}
                     <ColorField label="Farbe" value={roof.color} fallback={roof.color} swatches={ROOF_COLORS} onChange={c => c && set({ color: c })} />
-                    {roof.type !== 'flat' && (
-                        <div className="row">
-                            <button onClick={() => s().addRoofFeature('window')}>+ Dachfenster</button>
-                            <button onClick={() => s().addRoofFeature('dormer')}>+ Gaube</button>
-                        </div>
-                    )}
+                    <div className="row wrap">
+                        {roof.type !== 'flat' && (
+                            <>
+                                <button onClick={() => s().addRoofFeature('window')}>+ Dachfenster</button>
+                                <button onClick={() => s().addRoofFeature('dormer')}>+ Gaube</button>
+                            </>
+                        )}
+                        <button onClick={() => s().addRoofFeature('pv')}>+ PV-Anlage</button>
+                    </div>
                     {(roof.features?.length ?? 0) > 0 && (
                         <div className="hint-small">
-                            {roof.features!.length} Dachfenster/Gauben – im Grundriss anklicken zum Bearbeiten, ziehen zum Verschieben.
+                            {roof.features!.length} Dachfenster/Gauben/PV-Felder – im Grundriss anklicken zum Bearbeiten, ziehen zum Verschieben.
                         </div>
                     )}
                     {frame && (
@@ -900,13 +904,61 @@ function RoofProps() {
     );
 }
 
-/** A roof window or dormer. */
+/** A PV array: its field on the roof, the modules in it and an optional power datapoint. */
+function PvProps({ f, up }: { f: RoofFeature; up: (patch: Partial<RoofFeature>) => void }) {
+    const s = useEditor.getState;
+    const layout = pvLayout(f);
+    const g = PV_MODULE.gap;
+    // resize the field to a number of modules
+    const fit = (cols: number, rows: number) =>
+        up({ width: Math.round((Math.max(1, cols) * (layout.mw + g) + 0.01) * 100) / 100, length: Math.round((Math.max(1, rows) * (layout.ml + g) + 0.01) * 100) / 100 });
+    return (
+        <>
+            <h3>PV-Anlage</h3>
+            <div className="info">
+                {layout.count} Module ({layout.cols} × {layout.rows}) · {layout.kwp.toFixed(2).replace('.', ',')} kWp
+            </div>
+            <NumberField label="Module nebeneinander" step={1} min={1} value={layout.cols} onChange={v => fit(Math.round(v), layout.rows)} />
+            <NumberField label="Reihen" step={1} min={1} value={layout.rows} onChange={v => fit(layout.cols, Math.round(v))} />
+            <label className="field">
+                <span>Ausrichtung</span>
+                <select
+                    value={f.landscape ? 'landscape' : 'portrait'}
+                    onChange={e => {
+                        const landscape = e.target.value === 'landscape';
+                        // keep the number of modules, swap their size
+                        const mw = landscape ? PV_MODULE.long : PV_MODULE.short;
+                        const ml = landscape ? PV_MODULE.short : PV_MODULE.long;
+                        up({ landscape, width: Math.round((layout.cols * (mw + g) + 0.01) * 100) / 100, length: Math.round((layout.rows * (ml + g) + 0.01) * 100) / 100 });
+                    }}
+                >
+                    <option value="portrait">Hochformat</option>
+                    <option value="landscape">Querformat</option>
+                </select>
+            </label>
+            <NumberField label="Leistung je Modul" unit="Wp" step={5} min={50} value={f.panelWp ?? PV_DEFAULT_WP} onChange={v => up({ panelWp: Math.max(50, Math.round(v)) })} />
+            <NumberField label="X" unit="m" value={f.x} onChange={v => up({ x: v })} />
+            <NumberField label="Y" unit="m" value={f.y} onChange={v => up({ y: v })} />
+            <h3>Leistung</h3>
+            <StateIdField label="Leistung dieses Feldes (W)" value={f.stateId} roleHint="value.power" onChange={stateId => up({ stateId: stateId || undefined })} />
+            <div className="hint-small">
+                Optional, z. B. ein String des Wechselrichters. Ohne Datenpunkt zeigt das erste PV-Feld die Gesamtleistung aus Gestaltung → Energie.
+            </div>
+            <button className="danger" onClick={() => s().deleteSelection()}>
+                Löschen
+            </button>
+        </>
+    );
+}
+
+/** A roof window, dormer or PV array. */
 function RoofFeatureProps({ id }: { id: string }) {
     const floor = useEditor(activeFloor);
     const s = useEditor.getState;
     const f = floor.roof?.features?.find(x => x.id === id);
     if (!f) return null;
     const up = (patch: Parameters<ReturnType<typeof s>['updateRoofFeature']>[1]) => s().updateRoofFeature(id, patch);
+    if (f.type === 'pv') return <PvProps f={f} up={up} />;
     return (
         <>
             <h3>{f.type === 'window' ? 'Dachfenster' : 'Gaube'}</h3>

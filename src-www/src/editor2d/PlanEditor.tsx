@@ -7,7 +7,7 @@ import type { DetectedRoom, Floor, Opening, SceneObject, Vec2 } from '../model/t
 import { activeFloor, findAsset, floorElevations, selectedObjectIds, useEditor } from '../model/store';
 import { computePlacement, objectAxes, objectFootprint } from '../geometry/placement';
 import { roofCreases, roofFrame, roofOutline } from '../geometry/roof';
-import { featureFootprint } from '../geometry/roofFeatures';
+import { featureFootprint, pvLayout } from '../geometry/roofFeatures';
 import * as ops from '../model/ops';
 import { computeWallGeometry, clampOpening, openingRange, pointOnWall, type WallFrame } from '../geometry/walls';
 import { detectRooms } from '../geometry/rooms';
@@ -776,7 +776,7 @@ export function PlanEditor() {
                     <g key={f.id} className={`roof-feature ${f.type} ${sel?.kind === 'roofFeature' && sel.id === f.id ? 'selected' : ''}`}>
                         <polygon points={ptsAttr(poly)} />
                         <text x={f.x} y={f.y} fontSize={10 * mpp} textAnchor="middle" dominantBaseline="central">
-                            {f.type === 'window' ? 'Dachfenster' : 'Gaube'}
+                            {f.type === 'window' ? 'Dachfenster' : f.type === 'pv' ? `PV · ${pvLayout(f).count} Module` : 'Gaube'}
                         </text>
                     </g>
                 ))}

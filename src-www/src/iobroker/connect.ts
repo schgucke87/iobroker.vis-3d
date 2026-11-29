@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { energyStateIds, energyValues, type EnergyValues } from '../model/energy';
+import type { EnergyConfig } from '../model/types';
 import type { Backend, StateInfo, StateValue } from './backend';
 import { DemoBackend } from './demoBackend';
 import type { Project } from '../model/types';
@@ -73,6 +75,13 @@ export function useStateValue(id: string | undefined): StateValue | undefined {
     return useConnection(s => (id ? s.values[id]?.val : undefined));
 }
 
+/** Current energy values of the project's energy system. */
+export function useEnergy(c: EnergyConfig | undefined): EnergyValues | null {
+    const values = useConnection(s => s.values);
+    if (!c) return null;
+    return energyValues(c, id => (id ? values[id]?.val : undefined));
+}
+
 export function setStateValue(id: string, val: StateValue) {
     const b = getBackend();
     if (b && id) void b.setState(id, val);
@@ -139,5 +148,6 @@ export function projectStateIds(p: Project): Set<string> {
     }
     if (p.style?.weather === 'live' && p.style.weatherChannel) weatherIds(p.style.weatherChannel).forEach(id => ids.add(id));
     if (p.style?.weather === 'live' && p.style.snowStateId) ids.add(p.style.snowStateId);
+    energyStateIds(p.style?.energy).forEach(id => ids.add(id));
     return ids;
 }

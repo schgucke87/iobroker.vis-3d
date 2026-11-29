@@ -141,9 +141,9 @@ export function featureFootprint(f: RoofFrame, feat: RoofFeature): Vec2[] {
     const half = feat.width / 2;
     let back: number;
     let front: number;
-    if (feat.type === 'window') {
+    if (feat.type === 'window' || feat.type === 'pv') {
         // the window's length lies on the slope: its plan extent is shorter
-        const l = (feat.length ?? 1.2) / Math.sqrt(1 + rp.tan * rp.tan);
+        const l = (feat.length ?? (feat.type === 'pv' ? 3.5 : 1.2)) / Math.sqrt(1 + rp.tan * rp.tan);
         back = l / 2;
         front = l / 2;
     } else {
@@ -156,6 +156,7 @@ export function featureFootprint(f: RoofFrame, feat: RoofFeature): Vec2[] {
 
 /** A new roof window or dormer on the roof plane facing the plan's "down" side (or the first one). */
 export function newRoofFeature(f: RoofFrame, roof: Roof, type: RoofFeature['type']): RoofFeature {
+    if (type === 'pv') return newPvArray(f, roof);
     const width = type === 'window' ? 0.78 : 1.6;
     // line up next to the features already on this side: right of the rightmost one, else from the left
     const side = (feat: RoofFeature) => (f.alongX ? feat.y : feat.x) > (f.v0 + f.v1) / 2;
@@ -168,4 +169,49 @@ export function newRoofFeature(f: RoofFrame, roof: Roof, type: RoofFeature['type
     return type === 'window'
         ? { id: uid('rf'), type, x, y, width, length: 1.18 }
         : { id: uid('rf'), type, x, y, width, frontHeight: 1.3, dormerRoof: 'shed' };
+}
+
+/** Size of a PV module (portrait: width along the eaves, length up the slope), metres. */
+export const PV_MODULE = { short: 1.134, long: 1.722, gap: 0.02 };
+export const PV_DEFAULT_WP = 430;
+
+export interface PvLayout {
+    cols: number;
+    rows: number;
+    /** Module size along the eaves / up the slope. */
+    mw: number;
+    ml: number;
+    count: number;
+    /** Peak power, kWp. */
+    kwp: number;
+}
+
+/** How many modules fit into a PV array's field (a grid, centred in it). */
+export function pvLayout(feat: RoofFeature): PvLayout {
+    const mw = feat.landscape ? PV_MODULE.long : PV_MODULE.short;
+    const ml = feat.landscape ? PV_MODULE.short : PV_MODULE.long;
+    const cols = Math.max(1, Math.floor((feat.width + PV_MODULE.gap) / (mw + PV_MODULE.gap)));
+    const rows = Math.max(1, Math.floor(((feat.length ?? 3.5) + PV_MODULE.gap) / (ml + PV_MODULE.gap)));
+    const count = cols * rows;
+    return { cols, rows, mw, ml, count, kwp: (count * (feat.panelWp ?? PV_DEFAULT_WP)) / 1000 };
+}
+
+/**
+ * A new PV array filling a good part of the roof plane on the plan's "down"
+ * side (the larger v), between the eaves and the ridge.
+ */
+function newPvArray(f: RoofFrame, roof: Roof): RoofFeature {
+    const flat = roof.type === 'flat';
+    // gable/hip: the plane between the ridge (middle) and the eaves at v1; shed and flat: the whole roof
+    const half = roof.type === 'shed' || flat ? f.v1 - f.v0 : (f.v1 - f.v0) / 2;
+    const vMid = flat ? (f.v0 + f.v1) / 2 : f.v1 - half / 2;
+    const rp = roofPointAt(f, f.alongX ? [(f.u0 + f.u1) / 2, vMid] : [vMid, (f.u0 + f.u1) / 2]);
+    const slope = (half - (flat ? 1 : 0.6)) * Math.sqrt(1 + rp.tan * rp.tan); // along the slope, leaving the edges free
+    const rows = Math.max(1, Math.min(3, Math.floor(slope / (PV_MODULE.long + PV_MODULE.gap))));
+    const along = f.u1 - f.u0 - (roof.type === 'hip' || roof.type === 'pyramid' ? half * 2 : 1.4);
+    const cols = Math.max(1, Math.min(10, Math.floor(along / (PV_MODULE.short + PV_MODULE.gap))));
+    const width = Math.round((cols * (PV_MODULE.short + PV_MODULE.gap) + 0.01) * 100) / 100;
+    const length = Math.round((rows * (PV_MODULE.long + PV_MODULE.gap) + 0.01) * 100) / 100;
+    const [x, y] = f.alongX ? [(f.u0 + f.u1) / 2, vMid] : [vMid, (f.u0 + f.u1) / 2];
+    return { id: uid('rf'), type: 'pv', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, width, length, panelWp: PV_DEFAULT_WP };
 }

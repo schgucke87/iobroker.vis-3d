@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useEditor } from '../model/store';
 import { projectStyle, SKY_MODES } from '../model/style';
-import { WEATHER_MODES, type WeatherMode } from '../model/weather';
+import { findWeatherChannels, WEATHER_MODES, type WeatherMode } from '../model/weather';
+import { useConnection } from '../iobroker/connect';
 import type { SkyMode } from '../model/types';
+import { moonPhase, moonPhaseIcon, moonPhaseName } from '../model/sun';
 
 const SKY_ICONS: Record<SkyMode, string> = { auto: '🕐', day: '☀', sunset: '🌇', night: '🌙', color: '◻' };
 const WEATHER_ICONS: Record<WeatherMode, string> = {
@@ -34,11 +36,32 @@ export function ViewerQuick() {
         return () => window.removeEventListener('pointerdown', close);
     }, [open]);
     const set = useEditor.getState().updateStyle;
-    const weathers = (Object.keys(WEATHER_MODES) as WeatherMode[]).filter(m => m !== 'live' || !!style.weatherChannel);
+    const phase = moonPhase(new Date());
+    const skyIcon = (m: SkyMode) => (m === 'night' ? moonPhaseIcon(phase) : SKY_ICONS[m]);
+    const backend = useConnection(s => s.backend);
+    const [noChannel, setNoChannel] = useState(false);
+    // live weather needs a daswetter channel: find one when none is stored yet
+    useEffect(() => {
+        if (style.weather !== 'live' || style.weatherChannel || !backend) return;
+        let alive = true;
+        void backend
+            .listDatapoints()
+            .then(list => {
+                if (!alive) return;
+                const found = findWeatherChannels(list.map(d => d.id));
+                if (found.length) set({ weatherChannel: found[0] });
+                else setNoChannel(true);
+            })
+            .catch(() => alive && setNoChannel(true));
+        return () => {
+            alive = false;
+        };
+    }, [style.weather, style.weatherChannel, backend, set]);
+    const weathers = Object.keys(WEATHER_MODES) as WeatherMode[];
     return (
         <div className="viewer-quick" ref={ref}>
             <button className={open === 'sky' ? 'active' : ''} onClick={() => setOpen(open === 'sky' ? null : 'sky')} title="Tageszeit / Himmel">
-                {SKY_ICONS[style.sky]} <span className="label">{SKY_MODES[style.sky]}</span>
+                {skyIcon(style.sky)} <span className="label">{SKY_MODES[style.sky]}</span>
             </button>
             <button className={open === 'weather' ? 'active' : ''} onClick={() => setOpen(open === 'weather' ? null : 'weather')} title="Wetter">
                 {WEATHER_ICONS[style.weather]} <span className="label">{style.weather === 'off' ? 'Wetter' : WEATHER_MODES[style.weather]}</span>
@@ -55,7 +78,7 @@ export function ViewerQuick() {
                                       setOpen(null);
                                   }}
                               >
-                                  {SKY_ICONS[m]} {SKY_MODES[m]}
+                                  {skyIcon(m)} {SKY_MODES[m]}
                               </button>
                           ))
                         : weathers.map(m => (
@@ -70,6 +93,12 @@ export function ViewerQuick() {
                                   {WEATHER_ICONS[m]} {WEATHER_MODES[m]}
                               </button>
                           ))}
+                    {open === 'sky' && (
+                        <div className="hint-small">
+                            Mond heute: {moonPhaseName(phase)} ({Math.round(phase.fraction * 100)} %)
+                        </div>
+                    )}
+                    {open === 'weather' && noChannel && style.weather === 'live' && <div className="warn">Kein daswetter-Kanal gefunden.</div>}
                     <div className="hint-small">Nur für diese Ansicht – dauerhaft unter Bearbeiten → Gestaltung.</div>
                 </div>
             )}

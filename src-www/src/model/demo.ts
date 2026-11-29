@@ -1,4 +1,5 @@
 import type { Behavior, Floor, Project, Vec2 } from './types';
+import { DEFAULT_ROOF } from '../geometry/roof';
 import { newBehavior } from './behaviors';
 import * as ops from './ops';
 import { newFloor } from './store';
@@ -154,5 +155,19 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     put(og, 'bed', 9.5, 1.9, W);
     put(og, 'ceilingLamp', 2.5, 3, S, undefined, lamp('licht.schlafzimmer'));
 
-    return { version: 1, name: 'Beispielhaus', floors: [eg, og], assets: {} };
+    // gable roof with a PV array on the plan's lower slope
+    og.roof = { ...DEFAULT_ROOF, pitch: 35 };
+    og.roof.features = [{ id: 'rf_pv', type: 'pv', x: 5.5, y: 6.8, width: 8.16, length: 3.5, panelWp: 430 }];
+    const energy = bind
+        ? {
+              pvPower: 'demo.0.energie.pv_leistung',
+              housePower: 'demo.0.energie.hausverbrauch',
+              batterySoc: 'demo.0.energie.batterie_soc',
+              batteryPower: 'demo.0.energie.batterie_leistung',
+              gridPower: 'demo.0.energie.netz',
+              pvToday: 'demo.0.energie.pv_heute',
+          }
+        : undefined;
+
+    return { version: 1, name: 'Beispielhaus', floors: [eg, og], assets: {}, ...(energy ? { style: { energy } } : {}) };
 }

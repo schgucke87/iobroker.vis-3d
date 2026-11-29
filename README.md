@@ -60,6 +60,9 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Wird das Geschoss ausgewählt, hebt sich das Dach ab und blendet aus; in der Gebäudeansicht ist es geschlossen
 - **Dachfenster** und **Gauben** (Schleppgaube, Satteldachgaube) – im Dach-Abschnitt hinzufügen, im Grundriss verschieben;
   sie sitzen automatisch auf der Dachschräge. Mit Fensterkontakt-Datenpunkt zeigen sie offen/gekippt an
+- **PV-Anlage** („+ PV-Anlage“, auch auf Flachdächern aufgeständert): Module nebeneinander/Reihen, Hoch- oder Querformat
+  und Modulleistung einstellbar, kWp wird berechnet; über der Anlage schwebt die aktuelle PV-Leistung
+  (Gesamtleistung oder ein eigener Datenpunkt je Feld, z. B. ein String)
 - Im 2D-Plan zeigen gestrichelte Linien Dachrand und First/Grate
 
 **Keller & Garten**
@@ -181,8 +184,13 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 **3D-Ansicht**
 - Gesamtes Gebäude → Stockwerk → Raum: Kamera fliegt jeweils weich auf das Ziel, obere Stockwerke werden ausgeblendet;
   Stockwerke und Räume nahezu von oben, gerade ausgerichtet und formatfüllend ins Display eingepasst
-- Explosionsansicht (Stockwerke so weit auseinandergezogen, dass jedes Stockwerk ganz einsehbar ist; das Dach hebt ab
-  und klappt auseinander)
+- Explosionsansicht (Stockwerke so weit auseinandergezogen, dass jedes Stockwerk ganz einsehbar ist; das Dach hebt
+  im selben Abstand wie die Stockwerke ab und klappt auseinander)
+- **Sonne und Mond** am Himmel: bei „Tageszeit (live)“ an ihrer echten Position, der Mond in der aktuellen **Mondphase**
+  (Sichel, Halbmond, Vollmond – auch bei Tag/Abendrot/Nacht); Wolken und Nebel verdecken sie, nachts kommt das Licht vom Mond
+- **Energiefluss** (Gestaltung → Energie): PV-Leistung, Hausverbrauch, Speicher (Ladestand, laden/entladen) und Netz
+  (Bezug/Einspeisung) als animierte Karte in der 3D-Ansicht, antippen zum Einklappen; fehlende Werte werden aus den
+  anderen berechnet
 - Raumbeschriftungen, Fenster und Türen
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); in der Ansicht lassen sich **Tageszeit
   und Wetter** direkt umschalten (nur für diesen Bildschirm); die Ansicht startet mit dem ganzen Gebäude
@@ -293,6 +301,7 @@ Wände werden parametrisch als Graph gespeichert (Knoten + Wände mit Stärke, H
 - [x] Live-Wetter (daswetter), Dach in der Explosionsansicht
 - [x] Schneedecke (Datenpunkt / Open-Meteo)
 - [x] Wände aus der Grundriss-Vorlage erkennen
+- [x] Sonne, Mond mit Mondphase, PV-Anlage und Energiefluss
 - [ ] Dächer für L-/U-förmige Grundrisse (bisher: Rechteck um die Außenwände)
 - [ ] Weitere Gerätetypen in den Vorschlägen (Bewegungsmelder, Steckdosen, Medien)
 - [ ] vis-2-Widget zum Einbetten der 3D-Ansicht

@@ -2,12 +2,14 @@ import { useEditor } from '../model/store';
 import { FLOOR_DEFAULT_COLOR, FLOOR_MATERIALS, GROUND_DEFAULT_COLOR, GROUND_MATERIALS, projectStyle, SKY_MODES, SWATCHES } from '../model/style';
 import type { FloorMaterial, GroundMaterial, SkyMode } from '../model/types';
 import { useLiveSun } from '../view3d/Environment';
+import { moonPhaseName } from '../model/sun';
 import { useEffect, useState } from 'react';
 import { findWeatherChannels, WEATHER_MODES, weatherSummary, type WeatherMode } from '../model/weather';
 import { useWeather } from '../view3d/Weather3D';
 import { useConnection } from '../iobroker/connect';
 import { useSnowCover } from '../view3d/useSnowCover';
 import { StateIdField } from './Datapoints';
+import { EnergySettings } from './Energy';
 
 /** Colour picker with a row of suggested colours and an optional "default" reset. */
 export function ColorField(props: {
@@ -96,6 +98,7 @@ export function StylePanel() {
             <div className="hint-small">0° = Norden zeigt im Grundriss nach oben, 90° = nach rechts. Bestimmt, von wo die Sonne scheint.</div>
 
             <WeatherSettings />
+            <EnergySettings />
 
             <h3>Grundstück</h3>
             <label className="field">
@@ -154,6 +157,9 @@ function LiveSunInfo() {
         <div className="hint-small">
             {live.now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr · Sonne{' '}
             {alt > 0 ? `${alt.toFixed(0)}° hoch im ${dir}` : `${(-alt).toFixed(0)}° unter dem Horizont`}
+            <br />
+            Mond: {moonPhaseName(live.phase)} ({Math.round(live.phase.fraction * 100)} % beleuchtet),{' '}
+            {live.moon.altitude > 0 ? `${((live.moon.altitude * 180) / Math.PI).toFixed(0)}° hoch im ${dirs[Math.round((live.moon.azimuth * 180) / Math.PI / 45) % 8]}` : 'unter dem Horizont'}
             <br />
             Standort {live.location.latitude.toFixed(2)}° N, {live.location.longitude.toFixed(2)}° O{' '}
             {live.fromIoBroker ? '(aus den ioBroker-Systemeinstellungen)' : '(Standard – in den ioBroker-Systemeinstellungen keiner hinterlegt)'}

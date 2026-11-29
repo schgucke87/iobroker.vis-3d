@@ -6,7 +6,8 @@ import { useWeather, WeatherEffects, type Shelter } from './Weather3D';
 import type { Weather } from '../model/weather';
 import type { ProjectStyle } from '../model/types';
 import { applySnowOpacity, setSnowDaylight, snowMaterial, surfaceMaterial } from './textures';
-import { daylight, DEFAULT_LOCATION, sunDirection, sunPosition, type SunPosition } from '../model/sun';
+import { daylight, DEFAULT_LOCATION, moonPhase, moonPosition, sunDirection, sunPosition, type MoonPhase, type SunPosition } from '../model/sun';
+import { litFromForPhase, SkyBodies } from './SkyBodies';
 import { useConnection } from '../iobroker/connect';
 
 interface LightSetup {
@@ -27,7 +28,14 @@ const LIGHTS: Record<Exclude<ProjectStyle['sky'], 'auto'>, LightSetup> = {
 };
 
 /** Location from ioBroker's system settings (or a default), and the sun position, updated every minute. */
-export function useLiveSun(enabled: boolean): { sun: SunPosition; location: { latitude: number; longitude: number }; fromIoBroker: boolean; now: Date } {
+export function useLiveSun(enabled: boolean): {
+    sun: SunPosition;
+    moon: SunPosition;
+    phase: MoonPhase;
+    location: { latitude: number; longitude: number };
+    fromIoBroker: boolean;
+    now: Date;
+} {
     const backend = useConnection(s => s.backend);
     const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
     const [now, setNow] = useState(() => new Date());
@@ -45,7 +53,14 @@ export function useLiveSun(enabled: boolean): { sun: SunPosition; location: { la
         return () => clearInterval(t);
     }, [enabled]);
     const loc = location ?? DEFAULT_LOCATION;
-    return { sun: sunPosition(now, loc.latitude, loc.longitude), location: loc, fromIoBroker: !!location, now };
+    return {
+        sun: sunPosition(now, loc.latitude, loc.longitude),
+        moon: moonPosition(now, loc.latitude, loc.longitude),
+        phase: moonPhase(now),
+        location: loc,
+        fromIoBroker: !!location,
+        now,
+    };
 }
 
 /** Sky, ground and the global lights, following the project style (or the real time of day). */
@@ -61,7 +76,8 @@ export function Environment({
     /** Opacity of the lying snow, 0 = none (see useSnowCover / snowOpacity). */
     snowCover?: number;
 }) {
-    const live = useLiveSun(style.sky === 'auto');
+    // the moon phase is always the real one, also for the fixed sky presets
+    const live = useLiveSun(true);
     const ground = useMemo(
         // the ground disc has UVs 0…1 over its 160 m diameter
         () => surfaceMaterial(style.groundMaterial, style.groundColor, 160, { roughness: 1 }),
@@ -79,21 +95,42 @@ export function Environment({
     let skySun: [number, number, number] | null = null;
     let night = false;
     let day = 1;
+    let sunDisc: [number, number, number] | null = null;
+    let moonDisc: [number, number, number] | null = null;
+    let moonLitFrom: [number, number, number];
+    const phase = live.phase;
     if (style.sky === 'auto') {
         const d = daylight(live.sun.altitude);
         const dir = sunDirection(live.sun, style.northAngle);
-        // below the horizon the directional light is moonlight from above
-        const lightDir: [number, number, number] = live.sun.altitude > 0.02 ? dir : [-0.3, 1, -0.5];
+        const moonDir = sunDirection(live.moon, style.northAngle);
+        const moonUp = live.moon.altitude > 0.02;
+        // below the horizon the directional light is moonlight (from the moon, if it is up)
+        const lightDir: [number, number, number] = live.sun.altitude > 0.02 ? dir : moonUp ? moonDir : [-0.3, 1, -0.5];
         l = { ...d, sunPos: [lightDir[0] * 40, lightDir[1] * 40, lightDir[2] * 40] };
+        if (live.sun.altitude <= 0.02 && moonUp) {
+            l.sun = Math.max(l.sun, 0.12 + 0.35 * phase.fraction);
+            l.sunColor = '#a9bcff';
+        }
         if (d.day > 0.05) skySun = [dir[0] * 100, Math.max(dir[1], -0.05) * 100, dir[2] * 100];
         night = d.day < 0.5;
         day = d.day;
+        if (live.sun.altitude > -0.015) sunDisc = dir;
+        if (live.moon.altitude > -0.015 && phase.fraction > 0.02) moonDisc = moonDir;
+        moonLitFrom = dir;
     } else {
         l = LIGHTS[style.sky];
         if (style.sky === 'day') skySun = [15, 25, 10];
         if (style.sky === 'sunset') skySun = [30, 2, 8];
         night = style.sky === 'night';
         day = style.sky === 'night' ? 0 : style.sky === 'sunset' ? 0.6 : 1;
+        if (skySun) sunDisc = norm(skySun);
+        // fixed skies: the moon low above the house (seen from the usual camera), in the real phase
+        const presetMoon = style.sky === 'night' ? norm([-0.62, 0.2, -0.76]) : style.sky === 'sunset' ? norm([-0.75, 0.16, -0.45]) : null;
+        if (presetMoon && phase.fraction > 0.02) {
+            moonDisc = presetMoon;
+            if (style.sky === 'night') l = { ...l, sunPos: [presetMoon[0] * 40, presetMoon[1] * 40, presetMoon[2] * 40], sun: 0.1 + 0.3 * phase.fraction };
+        }
+        moonLitFrom = moonDisc ? litFromForPhase(moonDisc, phase.elongation, phase.waxing, style.northAngle) : [1, 0, 0];
     }
 
     // weather: clouds swallow the sun, an overcast sky turns grey, fog closes in
@@ -120,6 +157,8 @@ export function Environment({
     const skyColor = overcast ? overcastColor(clouds, gloom, day) : null;
     const fog = weather ? fogSetup(weather, skyColor ?? (style.sky === 'color' ? style.skyColor : '#c8ced6'), day) : null;
     const showStars = night && clouds < 0.5;
+    const fogDensity = weather ? Math.max(weather.fog, weather.rain * 0.5, weather.snow * 0.6) : 0;
+    const bodiesVisible = style.sky === 'color' ? 0 : Math.max(0, 1 - Math.pow(clouds, 1.4) * 1.1) * (1 - fogDensity) * (overcast ? 0 : 1);
 
     return (
         <>
@@ -136,6 +175,7 @@ export function Environment({
                     mieDirectionalG={0.85}
                 />
             )}
+            {bodiesVisible > 0.02 && <SkyBodies sun={sunDisc} moon={moonDisc} moonLitFrom={moonLitFrom} day={day} visibility={Math.min(1, bodiesVisible)} />}
             {showStars && <Stars radius={250} depth={60} count={3000} factor={6} fade speed={0.3} />}
             {fog ? (
                 <fog attach="fog" args={[fog.color, fog.near, fog.far]} />
@@ -171,6 +211,11 @@ export function Environment({
             {snowCover > 0 && groundOpacity >= 1 && <SnowCover opacity={snowCover} />}
         </>
     );
+}
+
+function norm(v: [number, number, number]): [number, number, number] {
+    const n = Math.hypot(...v) || 1;
+    return [v[0] / n, v[1] / n, v[2] / n];
 }
 
 const mix = (a: string, b: string, t: number) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), Math.min(1, Math.max(0, t))).getHexString();
