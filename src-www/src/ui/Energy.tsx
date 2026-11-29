@@ -82,14 +82,17 @@ export function EnergyCard() {
     };
     if (!open)
         return (
-            <button className="energy-chip" onClick={toggle} title="Energiefluss zeigen">
-                ⚡ {v.pv !== undefined && <>☀ {formatPower(v.pv)}</>}
+            <button className="energy-chip" onClick={toggle} title="Energiefluss aufklappen">
+                <span className="chev">▸</span> {v.pv !== undefined && <>☀ {formatPower(v.pv)}</>}
                 {v.soc !== undefined && <> · 🔋 {Math.round(v.soc)} %</>}
                 {v.pv === undefined && v.soc === undefined && v.house !== undefined && <>🏠 {formatPower(v.house)}</>}
             </button>
         );
     return (
-        <div className="energy-card" onClick={toggle} title="Einklappen">
+        <div className="energy-card">
+            <button className="energy-head" onClick={toggle} title="Einklappen">
+                <span className="chev">▾</span> ⚡ Energie
+            </button>
             <EnergyFlow v={v} />
             {v.today !== undefined && <div className="energy-today">Heute {v.today.toFixed(1).replace('.', ',')} kWh PV-Ertrag</div>}
         </div>

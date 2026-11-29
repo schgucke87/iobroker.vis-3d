@@ -18,6 +18,7 @@ import { ViewerQuick } from './ui/ViewerQuick';
 import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
 import { EnergyCard } from './ui/Energy';
+import { ObjectMenuPopup } from './ui/ObjectMenu';
 import { weatherSummary } from './model/weather';
 
 const TOOLS: { id: Tool; label: string; key: string; icon: string }[] = [
@@ -362,6 +363,7 @@ function ViewerApp() {
                 <ViewerQuick />
                 <InstallButton />
             </div>
+            <ObjectMenuPopup />
         </div>
     );
 }

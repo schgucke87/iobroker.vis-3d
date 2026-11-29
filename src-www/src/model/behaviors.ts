@@ -1,4 +1,4 @@
-import type { Behavior, BehaviorType, LightColorMode } from './types';
+import type { Behavior, BehaviorType, LightColorMode, MenuItem } from './types';
 import { normalizeValue, type StateValue } from '../iobroker/backend';
 import { uid } from './ops';
 
@@ -9,6 +9,7 @@ export const BEHAVIOR_LABELS: Record<BehaviorType, string> = {
     transform: 'Bewegen / Drehen',
     label: 'Wert anzeigen',
     action: 'Klick-Aktion',
+    menu: 'Menü beim Antippen',
 };
 
 export const BEHAVIOR_HINTS: Record<BehaviorType, string> = {
@@ -18,6 +19,7 @@ export const BEHAVIOR_HINTS: Record<BehaviorType, string> = {
     transform: 'Drehen oder Verschieben abhängig vom Wert, z. B. Garagentor, Rollladen',
     label: 'Aktuellen Wert über dem Objekt anzeigen',
     action: 'Beim Antippen in der Ansicht schalten oder einen Wert setzen',
+    menu: 'Beim Antippen öffnet sich ein Menü mit Schaltern, Tastern, Reglern und Messwerten',
 };
 
 export function newBehavior(type: BehaviorType, stateId = ''): Behavior {
@@ -35,7 +37,42 @@ export function newBehavior(type: BehaviorType, stateId = ''): Behavior {
             return { id, type, stateId, unit: '', decimals: 1, prefix: '' };
         case 'action':
             return { id, type, stateId, mode: 'toggle', value: '' };
+        case 'menu':
+            return {
+                id,
+                type,
+                stateId: '',
+                title: 'Menü',
+                cols: 3,
+                items: stateId ? [{ id: uid('mi'), kind: 'button', label: 'Ein/Aus', stateId, mode: 'toggle', x: 0, y: 0, w: 1, h: 1, icon: '⏻' }] : [],
+            };
     }
+}
+
+/** A value as text: booleans as on/off texts, numbers with decimals, then the unit. */
+export function formatMeasurement(val: StateValue | undefined, o: { decimals?: number; unit?: string; textTrue?: string; textFalse?: string }): string {
+    if (val === null || val === undefined) return '–';
+    if (typeof val === 'boolean') return val ? o.textTrue || 'an' : o.textFalse || 'aus';
+    const unit = o.unit ? ` ${o.unit}` : '';
+    if (typeof val === 'number') {
+        const d = o.decimals ?? 1;
+        return val.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d }) + unit;
+    }
+    return String(val) + unit;
+}
+
+/** Free cell for a new menu item of size w×h (row by row). */
+export function freeMenuCell(items: MenuItem[], cols: number, w = 1, h = 1): { x: number; y: number } {
+    const taken = (x: number, y: number) => items.some(i => x < i.x + i.w && x + w > i.x && y < i.y + i.h && y + h > i.y);
+    for (let y = 0; y < 50; y++) for (let x = 0; x + w <= cols; x++) if (!taken(x, y)) return { x, y };
+    return { x: 0, y: 0 };
+}
+
+/** The value a menu button writes. */
+export function menuButtonValue(item: MenuItem, current: StateValue | undefined): StateValue {
+    if (item.mode === 'set') return parseConfiguredValue(item.value ?? '');
+    if (typeof current === 'number') return current > 0 ? 0 : 100;
+    return !(normalizeValue(current) > 0);
 }
 
 /** 0…1 brightness of a light: booleans on/off, numbers relative to `max`. */
@@ -225,6 +262,7 @@ export function lightColor(mode: LightColorMode | undefined, vals: (StateValue |
 /** All datapoint ids a behaviour reads. */
 export function behaviorStateIds(b: Behavior): string[] {
     const ids = [b.stateId];
+    if (b.type === 'menu') ids.push(...b.items.map(i => i.stateId ?? ''));
     if (b.type === 'light') {
         if (b.onId) ids.push(b.onId);
         ids.push(...(b.colorIds ?? []));

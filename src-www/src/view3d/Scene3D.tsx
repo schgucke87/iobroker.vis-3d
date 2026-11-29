@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { CameraControls, TransformControls } from '@react-three/drei';
+import { CameraControls, TransformControls, Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { findAsset, floorElevations, normalizeAngle, useEditor } from '../model/store';
 import type { DetectedRoom, Floor, Project, Vec2 } from '../model/types';
@@ -299,6 +299,10 @@ export function Scene3D({ editable }: { editable: boolean }) {
 
     return (
         <Canvas shadows camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}>
+            {/* the first <Html> overlay mounted in the scene stays empty (drei + React 19): this one takes that place */}
+            <Html position={[0, -1000, 0]} style={{ display: 'none' }}>
+                <span />
+            </Html>
             {/* the ground hides the basement: fade it out while a basement is selected */}
             <Environment style={style} groundOpacity={focusKind === 'basement' ? 0.12 : 1} shelter={shelter} snowCover={snow} />
 

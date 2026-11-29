@@ -2,6 +2,10 @@ import type { Behavior, BehaviorType } from '../model/types';
 import { BEHAVIOR_HINTS, BEHAVIOR_LABELS, COLOR_ID_LABELS, COLOR_MODE_LABELS, newBehavior } from '../model/behaviors';
 import type { LightColorMode } from '../model/types';
 import { StateIdField, TestToggle } from './Datapoints';
+import { useState } from 'react';
+import { formatMeasurement } from '../model/behaviors';
+import { useStateValue } from '../iobroker/connect';
+import { MenuDesigner } from './MenuDesigner';
 
 type Patch = Partial<Behavior>;
 
@@ -26,7 +30,7 @@ export function BehaviorList({ behaviors, onChange }: { behaviors: Behavior[]; o
                             ×
                         </button>
                     </div>
-                    <StateIdField label="Datenpunkt" value={b.stateId} roleHint={ROLE_HINT[b.type]} onChange={stateId => update(b.id, { stateId })} />
+                    {b.type !== 'menu' && <StateIdField label="Datenpunkt" value={b.stateId} roleHint={ROLE_HINT[b.type]} onChange={stateId => update(b.id, { stateId })} />}
                     <BehaviorFields b={b} update={patch => update(b.id, patch)} />
                 </div>
             ))}
@@ -37,7 +41,7 @@ export function BehaviorList({ behaviors, onChange }: { behaviors: Behavior[]; o
                     const type = e.target.value as BehaviorType;
                     if (!type) return;
                     // the first behaviour's datapoint is a good default for the next one (e.g. light + action)
-                    onChange([...behaviors, newBehavior(type, behaviors[0]?.stateId ?? '')]);
+                    onChange([...behaviors, newBehavior(type, type === 'label' ? '' : (behaviors.find(x => x.stateId)?.stateId ?? ''))]);
                 }}
             >
                 <option value="">+ Verhalten hinzufügen …</option>
@@ -74,6 +78,35 @@ function Color(props: { label: string; value: string; onChange: (v: string) => v
             <span>{props.label}</span>
             <input type="color" value={props.value} onChange={e => props.onChange(e.target.value)} />
         </label>
+    );
+}
+
+function LabelPreview({ b }: { b: Extract<Behavior, { type: 'label' }> }) {
+    const v = useStateValue(b.stateId || undefined);
+    return (
+        <div className="label-preview">
+            <span className="value-label-3d" style={b.color ? { background: b.color } : undefined}>
+                {b.prefix && <span className="vl-name">{b.prefix}</span>}
+                {formatMeasurement(v, b)}
+            </span>
+        </div>
+    );
+}
+
+function MenuFields({ b, update }: { b: Extract<Behavior, { type: 'menu' }>; update: (p: Patch) => void }) {
+    const [open, setOpen] = useState(false);
+    return (
+        <>
+            <label className="field compact">
+                <span>Titel</span>
+                <input value={b.title} onChange={e => update({ title: e.target.value })} />
+            </label>
+            <div className="hint-small">{b.items.length} Elemente · öffnet sich in der Ansicht beim Antippen des Objekts.</div>
+            <button className="primary" onClick={() => setOpen(true)}>
+                ☰ Menü gestalten …
+            </button>
+            {open && <MenuDesigner menu={b} onChange={patch => update(patch)} onClose={() => setOpen(false)} />}
+        </>
     );
 }
 
@@ -165,16 +198,28 @@ function BehaviorFields({ b, update }: { b: Behavior; update: (p: Patch) => void
             return (
                 <>
                     <label className="field compact">
-                        <span>Präfix</span>
-                        <input value={b.prefix} onChange={e => update({ prefix: e.target.value })} />
+                        <span>Name</span>
+                        <input value={b.prefix} placeholder="z. B. Vorlauf" onChange={e => update({ prefix: e.target.value })} />
                     </label>
                     <label className="field compact">
                         <span>Einheit</span>
-                        <input value={b.unit} onChange={e => update({ unit: e.target.value })} />
+                        <input value={b.unit} placeholder="°C, kWh, %, l/min …" onChange={e => update({ unit: e.target.value })} />
                     </label>
-                    <Num label="Nachkommastellen" value={b.decimals} onChange={decimals => update({ decimals: Math.max(0, Math.round(decimals)) })} />
+                    <Num label="Nachkommastellen" value={b.decimals} onChange={decimals => update({ decimals: Math.max(0, Math.min(4, Math.round(decimals))) })} />
+                    <label className="field compact">
+                        <span>Text bei wahr / falsch</span>
+                        <span className="pair">
+                            <input value={b.textTrue ?? ''} placeholder="an" onChange={e => update({ textTrue: e.target.value || undefined })} />
+                            <input value={b.textFalse ?? ''} placeholder="aus" onChange={e => update({ textFalse: e.target.value || undefined })} />
+                        </span>
+                    </label>
+                    <Num label="Höhe über Objekt (m)" value={b.offset ?? 0.15} step={0.05} onChange={offset => update({ offset })} />
+                    <Color label="Hintergrund" value={b.color ?? '#1f2430'} onChange={color => update({ color })} />
+                    <LabelPreview b={b} />
                 </>
             );
+        case 'menu':
+            return <MenuFields b={b} update={update} />;
         case 'action':
             return (
                 <>

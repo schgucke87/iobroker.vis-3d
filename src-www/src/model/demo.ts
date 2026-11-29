@@ -110,7 +110,29 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     put(eg, 'armchair', 3.4, 2.2, S);
     put(eg, 'floorLamp', 0.6, 4.5, S, undefined, lamp('licht.stehlampe', { color: '#ffc477' }));
     put(eg, 'plant', 5.4, 0.6);
-    put(eg, 'sideboard', 5.72, 3.7, W);
+    // sideboard: measurement labels and a menu for the living room
+    const sideboardBehaviors: Behavior[] = bind
+        ? [
+              { id: 'b_lbl1', type: 'label', stateId: 'demo.0.temperatur.wohnzimmer', prefix: 'Raum', unit: '°C', decimals: 1, offset: 0.15 },
+              { id: 'b_lbl2', type: 'label', stateId: 'demo.0.rollladen.wohnzimmer', prefix: 'Rollladen', unit: '%', decimals: 0, offset: 0.15, color: '#2e6b4f' },
+              {
+                  id: 'b_menu',
+                  type: 'menu',
+                  stateId: '',
+                  title: 'Wohnzimmer',
+                  cols: 3,
+                  items: [
+                      { id: 'mi1', kind: 'button', label: 'Stehlampe', icon: '💡', stateId: 'demo.0.licht.stehlampe', mode: 'toggle', x: 0, y: 0, w: 1, h: 1 },
+                      { id: 'mi2', kind: 'button', label: 'Fernseher', icon: '📺', stateId: 'demo.0.tv.power', mode: 'toggle', x: 1, y: 0, w: 1, h: 1 },
+                      { id: 'mi3', kind: 'value', label: 'Temperatur', icon: '🌡', stateId: 'demo.0.temperatur.wohnzimmer', unit: '°C', decimals: 1, x: 2, y: 0, w: 1, h: 1 },
+                      { id: 'mi4', kind: 'slider', label: 'Deckenlicht', icon: '💡', stateId: 'demo.0.licht.wohnzimmer.level', unit: '%', decimals: 0, min: 0, max: 100, step: 5, x: 0, y: 1, w: 2, h: 1 },
+                      { id: 'mi5', kind: 'push', label: 'Klingel', icon: '🔔', stateId: 'demo.0.taster.klingel', x: 2, y: 1, w: 1, h: 1 },
+                      { id: 'mi6', kind: 'slider', label: 'Rollladen', icon: '🪟', stateId: 'demo.0.rollladen.wohnzimmer', unit: '%', decimals: 0, min: 0, max: 100, step: 10, x: 0, y: 2, w: 3, h: 1 },
+                  ],
+              },
+          ]
+        : [];
+    put(eg, 'sideboard', 5.72, 3.7, W, undefined, sideboardBehaviors);
     const tv = dp('tv.power');
     put(eg, 'tv', 5.92, 3.7, W, 0.95, tv ? [
         { ...(newBehavior('color', tv) as Extract<Behavior, { type: 'color' }>), min: 0, max: 1, colorMin: '#1a1a1a', colorMax: '#3d7be0' },

@@ -164,8 +164,67 @@ export type Behavior =
           from: number;
           to: number;
       }
-    | { id: string; type: 'label'; stateId: string; unit: string; decimals: number; prefix: string }
-    | { id: string; type: 'action'; stateId: string; mode: 'toggle' | 'set' | 'increment'; value: string };
+    | {
+          id: string;
+          type: 'label';
+          stateId: string;
+          /** Free unit text after the value (°C, kWh, l/min, …). */
+          unit: string;
+          decimals: number;
+          /** Name in front of the value. */
+          prefix: string;
+          /** Texts for true/false values (default an/aus). */
+          textTrue?: string;
+          textFalse?: string;
+          /** Height of the label above the object's top, metres (default 0.15). */
+          offset?: number;
+          /** Background colour of the label. */
+          color?: string;
+      }
+    | { id: string; type: 'action'; stateId: string; mode: 'toggle' | 'set' | 'increment'; value: string }
+    | {
+          id: string;
+          type: 'menu';
+          /** Unused (menus bind their datapoints per item). */
+          stateId: string;
+          title: string;
+          /** Grid columns of the menu. */
+          cols: number;
+          items: MenuItem[];
+      };
+
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text';
+
+/** An element of an object menu, placed on its grid (cells from 0). */
+export interface MenuItem {
+    id: string;
+    kind: MenuItemKind;
+    label: string;
+    stateId?: string;
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+    /** Icon or emoji shown with the label. */
+    icon?: string;
+    /** Accent colour (active button, slider). */
+    color?: string;
+    /** button: toggle or write `value`. */
+    mode?: 'toggle' | 'set';
+    /** button "set": the value; push: value while pressed (default true). */
+    value?: string;
+    /** push: value when released (default false). */
+    release?: string;
+    /** value / slider: unit, decimals. */
+    unit?: string;
+    decimals?: number;
+    textTrue?: string;
+    textFalse?: string;
+    /** slider range. */
+    min?: number;
+    max?: number;
+    step?: number;
+}
 
 export type BehaviorType = Behavior['type'];
 

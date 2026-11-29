@@ -7,8 +7,9 @@ import { useShallow } from 'zustand/react/shallow';
 import type { AssetMeta, Behavior, SceneObject } from '../model/types';
 import { cloneInstance, loadAsset, onAssetsChanged } from '../assets/assetStore';
 import { setStateValue, useConnection } from '../iobroker/connect';
-import { formatValue, isTruthy, normalizeValue, type StateValue } from '../iobroker/backend';
-import { actionValue, lightColor, lightLevel } from '../model/behaviors';
+import { isTruthy, normalizeValue, type StateValue } from '../iobroker/backend';
+import { actionValue, formatMeasurement, lightColor, lightLevel } from '../model/behaviors';
+import { openObjectMenu } from '../ui/ObjectMenu';
 
 /** Loads an asset prototype; re-loads when the asset store changes. */
 export function useAssetPrototype(id: string | null | undefined): THREE.Object3D | null {
@@ -32,7 +33,7 @@ export function useAssetPrototype(id: string | null | undefined): THREE.Object3D
 const SELECT_COLOR = '#3b74e8';
 
 export interface ObjectInstanceProps {
-    obj: Pick<SceneObject, 'x' | 'y' | 'elevation' | 'rotation' | 'scale' | 'behaviors' | 'materialColors' | 'mirror'>;
+    obj: Pick<SceneObject, 'x' | 'y' | 'elevation' | 'rotation' | 'scale' | 'behaviors' | 'materialColors' | 'mirror'> & { id?: string };
     asset: AssetMeta;
     selected?: boolean;
     ghost?: boolean;
@@ -101,7 +102,8 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
     const rot: [number, number, number] = [0, 0, 0];
     const pos: [number, number, number] = [0, 0, 0];
     const lights: { color: string; intensity: number; range: number }[] = [];
-    const labels: string[] = [];
+    const labels: { id: string; name: string; text: string; color?: string; offset: number }[] = [];
+    let menu: Extract<Behavior, { type: 'menu' }> | null = null;
     let glow: { color: string; level: number } | null = null;
     let tint: string | null = null;
     let action: Extract<Behavior, { type: 'action' }> | null = null;
@@ -138,11 +140,14 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
                 if (v !== undefined) tint = mixColor(b.colorMin, b.colorMax, normalizeValue(v, b.min, b.max));
                 break;
             case 'label':
-                if (b.stateId) labels.push(`${b.prefix ? `${b.prefix} ` : ''}${formatValue(v, b.decimals, b.unit)}`);
+                if (b.stateId) labels.push({ id: b.id, name: b.prefix, text: formatMeasurement(v, b), color: b.color, offset: b.offset ?? 0.15 });
                 break;
             case 'action':
                 action = b;
                 actionValueNow = v;
+                break;
+            case 'menu':
+                if (b.items.length) menu = b;
                 break;
         }
     }
@@ -150,8 +155,15 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
     useEffect(() => applyGlow(emitters, glow), [emitters, glow?.color, glow?.level]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => applyTint(instance, tint), [instance, tint]);
 
-    const runAction = interactive && action;
+    // a menu wins over a plain click action
+    const openMenu = interactive && obj.id ? menu : null;
+    const runAction = interactive && (action || openMenu);
     const handleClick = (e: ThreeEvent<MouseEvent>) => {
+        if (openMenu) {
+            e.stopPropagation();
+            openObjectMenu(obj.id!, openMenu.id, e.nativeEvent.clientX, e.nativeEvent.clientY);
+            return;
+        }
         if (runAction && action) {
             e.stopPropagation();
             if (action.stateId) setStateValue(action.stateId, actionValue(action, actionValueNow));
@@ -189,10 +201,33 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
                     decay={2}
                 />
             ))}
-            {labels.length > 0 && (
-                <Html position={[0, h + 0.15, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-                    <div className="value-label-3d">{labels.join(' · ')}</div>
+            {openMenu && labels.length === 0 && (
+                <Html position={[0, h / 2, 0]} center zIndexRange={[19, 0]} style={{ pointerEvents: 'none' }}>
+                    <div className="menu-badge" title={openMenu.title}>
+                        ☰
+                    </div>
                 </Html>
+            )}
+            {labels.length > 0 && (
+                // labels at the same height stack; each one may float at its own height
+                <>
+                    {[...new Set(labels.map(l => l.offset))].map((off, gi) => (
+                        <Html key={off} position={[0, h + off, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+                            <div className="value-labels-3d">
+                                {/* with labels, the menu hint goes into the first stack */}
+                                {openMenu && gi === 0 && <div className="value-label-3d menu-hint">☰ {openMenu.title || 'Menü'}</div>}
+                                {labels
+                                    .filter(l => l.offset === off)
+                                    .map(l => (
+                                        <div key={l.id} className="value-label-3d" style={l.color ? { background: l.color } : undefined}>
+                                            {l.name && <span className="vl-name">{l.name}</span>}
+                                            {l.text}
+                                        </div>
+                                    ))}
+                            </div>
+                        </Html>
+                    ))}
+                </>
             )}
             {instance ? (
                 <group rotation={rot} position={pos}>

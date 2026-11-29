@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.12.0",
+    "version": "0.13.0",
     "news": {
+      "0.13.0": {
+        "en": "Measurement labels with name, free unit, colour and height; object menus with switches, push buttons, sliders and values (menu designer); collapsible energy flow",
+        "de": "Messwert-Labels mit Name, freier Einheit, Farbe und Höhe; Objekt-Menüs mit Schaltern, Tastern, Reglern und Messwerten (Menü-Designer); Energiefluss einklappbar"
+      },
       "0.12.0": {
         "en": "Visible sun and moon with moon phase, PV array on the roof with energy flow (PV, consumption, battery, grid), roof lifted higher in the explosion view, live weather selectable again in the viewer",
         "de": "Sonne und Mond mit Mondphase am Himmel, PV-Anlage auf dem Dach mit Energiefluss (PV, Verbrauch, Speicher, Netz), Dach in der Explosionsansicht höher, Live-Wetter in der Ansicht wieder wählbar"

@@ -1,0 +1,297 @@
+import { useEffect, useRef, useState } from 'react';
+import type { MenuItem, MenuItemKind } from '../model/types';
+import { freeMenuCell } from '../model/behaviors';
+import { uid } from '../model/ops';
+import { StateIdField } from './Datapoints';
+import { MENU_CELL, MenuGrid, MenuItemView, menuRows, type MenuBehavior } from './ObjectMenu';
+
+export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: number; h: number }> = {
+    button: { label: 'Schalter', icon: '⏻', w: 1, h: 1 },
+    push: { label: 'Taster', icon: '◉', w: 1, h: 1 },
+    value: { label: 'Messwert', icon: '🌡', w: 1, h: 1 },
+    slider: { label: 'Regler', icon: '☰', w: 2, h: 1 },
+    text: { label: 'Text', icon: 'T', w: 2, h: 1 },
+};
+
+type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
+
+const overlaps = (a: MenuItem, items: MenuItem[]) => items.some(b => b.id !== a.id && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
+
+/**
+ * Editor for an object menu: elements are placed freely on a grid (drag to
+ * move, drag the corner to resize); the panel on the right edits the selected one.
+ */
+export function MenuDesigner({ menu, onChange, onClose }: { menu: MenuBehavior; onChange: (m: Partial<MenuBehavior>) => void; onClose: () => void }) {
+    const [sel, setSel] = useState<string | null>(menu.items[0]?.id ?? null);
+    const [drag, setDrag] = useState<Drag | null>(null);
+    const [preview, setPreview] = useState(false);
+    const dragRef = useRef<Drag | null>(null);
+    dragRef.current = drag;
+    useEffect(() => {
+        const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+        window.addEventListener('keydown', key);
+        return () => window.removeEventListener('keydown', key);
+    }, [onClose]);
+
+    const items = menu.items;
+    const setItems = (next: MenuItem[]) => onChange({ items: next });
+    const updateItem = (id: string, patch: Partial<MenuItem>) => setItems(items.map(i => (i.id === id ? { ...i, ...patch } : i)));
+    const add = (kind: MenuItemKind) => {
+        const k = MENU_KINDS[kind];
+        const w = Math.min(k.w, menu.cols);
+        const cell = freeMenuCell(items, menu.cols, w, k.h);
+        const item: MenuItem = {
+            id: uid('mi'),
+            kind,
+            label: k.label,
+            ...cell,
+            w,
+            h: k.h,
+            ...(kind === 'button' ? { mode: 'toggle' as const } : {}),
+            ...(kind === 'value' ? { decimals: 1, unit: '' } : {}),
+            ...(kind === 'slider' ? { min: 0, max: 100, step: 1, unit: '%', decimals: 0 } : {}),
+        };
+        setItems([...items, item]);
+        setSel(item.id);
+    };
+
+    const stepX = MENU_CELL.w + MENU_CELL.gap;
+    const stepY = MENU_CELL.h + MENU_CELL.gap;
+    const shown = items.map(i => (drag && drag.id === i.id ? drag.cur : i));
+    const rows = menuRows(shown) + 1;
+
+    const onPointerMove = (e: React.PointerEvent) => {
+        const d = dragRef.current;
+        if (!d) return;
+        const dx = Math.round((e.clientX - d.px) / stepX);
+        const dy = Math.round((e.clientY - d.py) / stepY);
+        const s = d.start;
+        const cur =
+            d.mode === 'move'
+                ? { ...s, x: Math.min(Math.max(0, s.x + dx), menu.cols - s.w), y: Math.max(0, s.y + dy) }
+                : { ...s, w: Math.min(Math.max(1, s.w + dx), menu.cols - s.x), h: Math.min(Math.max(1, s.h + dy), 4) };
+        if (cur.x !== d.cur.x || cur.y !== d.cur.y || cur.w !== d.cur.w || cur.h !== d.cur.h) setDrag({ ...d, cur });
+    };
+    const onPointerUp = () => {
+        const d = dragRef.current;
+        if (!d) return;
+        setDrag(null);
+        // dropped onto another element: back to where it was
+        if (!overlaps(d.cur, items) && (d.cur.x !== d.start.x || d.cur.y !== d.start.y || d.cur.w !== d.start.w || d.cur.h !== d.start.h)) updateItem(d.id, d.cur);
+    };
+    const begin = (e: React.PointerEvent, i: MenuItem, mode: Drag['mode']) => {
+        e.stopPropagation();
+        e.preventDefault();
+        (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        setSel(i.id);
+        setDrag({ id: i.id, mode, px: e.clientX, py: e.clientY, start: i, cur: i });
+    };
+
+    const current = items.find(i => i.id === sel) ?? null;
+    return (
+        <div className="modal-backdrop" onPointerDown={e => e.target === e.currentTarget && onClose()}>
+            <div className="menu-designer">
+                <div className="md-head">
+                    <strong>Menü gestalten</strong>
+                    <label className="field compact">
+                        <span>Titel</span>
+                        <input value={menu.title} onChange={e => onChange({ title: e.target.value })} />
+                    </label>
+                    <label className="field compact">
+                        <span>Spalten</span>
+                        <input
+                            type="number"
+                            min={1}
+                            max={6}
+                            value={menu.cols}
+                            onChange={e => {
+                                const cols = Math.min(6, Math.max(1, Math.round(Number(e.target.value) || 1)));
+                                // keep everything inside the narrower grid
+                                onChange({ cols, items: items.map(i => ({ ...i, w: Math.min(i.w, cols), x: Math.min(i.x, cols - Math.min(i.w, cols)) })) });
+                            }}
+                        />
+                    </label>
+                    <div className="spacer" />
+                    <button className={preview ? 'active' : ''} onClick={() => setPreview(!preview)} title="Menü bedienen wie in der Ansicht (schaltet echt)">
+                        ▶ Ausprobieren
+                    </button>
+                    <button className="primary" onClick={onClose}>
+                        Fertig
+                    </button>
+                </div>
+                <div className="md-add">
+                    {(Object.keys(MENU_KINDS) as MenuItemKind[]).map(k => (
+                        <button key={k} onClick={() => add(k)}>
+                            + {MENU_KINDS[k].icon} {MENU_KINDS[k].label}
+                        </button>
+                    ))}
+                </div>
+                <div className="md-body">
+                    <div className="md-canvas-wrap">
+                        {preview ? (
+                            <div className="object-menu static">
+                                <div className="object-menu-head">
+                                    <strong>{menu.title || 'Menü'}</strong>
+                                </div>
+                                <MenuGrid menu={menu} live />
+                            </div>
+                        ) : (
+                            <div
+                                className="md-canvas"
+                                style={{ width: menu.cols * stepX - MENU_CELL.gap, height: rows * stepY - MENU_CELL.gap }}
+                                onPointerMove={onPointerMove}
+                                onPointerUp={onPointerUp}
+                                onPointerCancel={onPointerUp}
+                                onPointerDown={() => setSel(null)}
+                            >
+                                {Array.from({ length: rows * menu.cols }, (_, n) => (
+                                    <div
+                                        key={`c${n}`}
+                                        className="md-cell"
+                                        style={{ left: (n % menu.cols) * stepX, top: Math.floor(n / menu.cols) * stepY, width: MENU_CELL.w, height: MENU_CELL.h }}
+                                    />
+                                ))}
+                                {shown.map(i => (
+                                    <div
+                                        key={i.id}
+                                        className={`md-item ${sel === i.id ? 'selected' : ''} ${drag?.id === i.id && overlaps(i, items) ? 'blocked' : ''}`}
+                                        style={{ left: i.x * stepX, top: i.y * stepY, width: i.w * stepX - MENU_CELL.gap, height: i.h * stepY - MENU_CELL.gap }}
+                                        onPointerDown={e => begin(e, i, 'move')}
+                                    >
+                                        <MenuItemView item={i} live={false} />
+                                        <span className="md-resize" onPointerDown={e => begin(e, i, 'size')} title="Größe ändern" />
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        <div className="hint-small">
+                            {preview
+                                ? 'Vorschau: Schalter, Taster und Regler schalten die Datenpunkte wirklich.'
+                                : 'Elemente ziehen zum Verschieben, an der Ecke ziehen für die Größe. Antippen in der Ansicht öffnet dieses Menü.'}
+                        </div>
+                    </div>
+                    <div className="md-props">
+                        {current ? (
+                            <ItemProps
+                                item={current}
+                                onChange={patch => updateItem(current.id, patch)}
+                                onDelete={() => {
+                                    setItems(items.filter(i => i.id !== current.id));
+                                    setSel(null);
+                                }}
+                                onDuplicate={() => {
+                                    const cell = freeMenuCell(items, menu.cols, current.w, current.h);
+                                    const copy = { ...current, id: uid('mi'), ...cell };
+                                    setItems([...items, copy]);
+                                    setSel(copy.id);
+                                }}
+                            />
+                        ) : (
+                            <div className="hint-small">{items.length ? 'Element anklicken, um es zu bearbeiten.' : 'Füge oben Schalter, Taster, Regler oder Messwerte hinzu.'}</div>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function Text(props: { label: string; value: string | undefined; placeholder?: string; onChange: (v: string) => void }) {
+    return (
+        <label className="field compact">
+            <span>{props.label}</span>
+            <input value={props.value ?? ''} placeholder={props.placeholder} onChange={e => props.onChange(e.target.value)} />
+        </label>
+    );
+}
+
+function Num(props: { label: string; value: number | undefined; fallback: number; step?: number; onChange: (v: number) => void }) {
+    return (
+        <label className="field compact">
+            <span>{props.label}</span>
+            <input
+                type="number"
+                step={props.step ?? 1}
+                value={props.value ?? props.fallback}
+                onChange={e => {
+                    const v = parseFloat(e.target.value);
+                    if (Number.isFinite(v)) props.onChange(v);
+                }}
+            />
+        </label>
+    );
+}
+
+function ItemProps({ item: i, onChange, onDelete, onDuplicate }: { item: MenuItem; onChange: (p: Partial<MenuItem>) => void; onDelete: () => void; onDuplicate: () => void }) {
+    return (
+        <>
+            <label className="field compact">
+                <span>Art</span>
+                <select value={i.kind} onChange={e => onChange({ kind: e.target.value as MenuItemKind })}>
+                    {(Object.keys(MENU_KINDS) as MenuItemKind[]).map(k => (
+                        <option key={k} value={k}>
+                            {MENU_KINDS[k].label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <Text label="Beschriftung" value={i.label} onChange={label => onChange({ label })} />
+            <Text label="Symbol" value={i.icon} placeholder="z. B. 💡 ⏻ 🔥" onChange={icon => onChange({ icon: icon || undefined })} />
+            {i.kind !== 'text' && (
+                <StateIdField
+                    label="Datenpunkt"
+                    value={i.stateId}
+                    roleHint={i.kind === 'value' ? 'value' : i.kind === 'slider' ? 'level' : i.kind === 'push' ? 'button' : 'switch'}
+                    onChange={stateId => onChange({ stateId: stateId || undefined })}
+                />
+            )}
+            {i.kind === 'button' && (
+                <>
+                    <label className="field compact">
+                        <span>Aktion</span>
+                        <select value={i.mode ?? 'toggle'} onChange={e => onChange({ mode: e.target.value as 'toggle' | 'set' })}>
+                            <option value="toggle">Umschalten</option>
+                            <option value="set">Wert setzen</option>
+                        </select>
+                    </label>
+                    {i.mode === 'set' && <Text label="Wert" value={i.value} placeholder="true, 42, Szene …" onChange={value => onChange({ value })} />}
+                </>
+            )}
+            {i.kind === 'push' && (
+                <>
+                    <Text label="Wert beim Drücken" value={i.value} placeholder="true" onChange={value => onChange({ value: value || undefined })} />
+                    <Text label="Wert beim Loslassen" value={i.release} placeholder="false" onChange={release => onChange({ release: release || undefined })} />
+                </>
+            )}
+            {(i.kind === 'value' || i.kind === 'slider') && (
+                <>
+                    <Text label="Einheit" value={i.unit} placeholder="°C, kWh, %, l/min …" onChange={unit => onChange({ unit })} />
+                    <Num label="Nachkommastellen" value={i.decimals} fallback={i.kind === 'slider' ? 0 : 1} onChange={d => onChange({ decimals: Math.max(0, Math.min(4, Math.round(d))) })} />
+                </>
+            )}
+            {i.kind === 'value' && (
+                <>
+                    <Text label="Text bei wahr" value={i.textTrue} placeholder="an" onChange={textTrue => onChange({ textTrue: textTrue || undefined })} />
+                    <Text label="Text bei falsch" value={i.textFalse} placeholder="aus" onChange={textFalse => onChange({ textFalse: textFalse || undefined })} />
+                </>
+            )}
+            {i.kind === 'slider' && (
+                <>
+                    <Num label="Minimum" value={i.min} fallback={0} onChange={min => onChange({ min })} />
+                    <Num label="Maximum" value={i.max} fallback={100} onChange={max => onChange({ max })} />
+                    <Num label="Schritt" value={i.step} fallback={1} step={0.1} onChange={step => onChange({ step: step > 0 ? step : 1 })} />
+                </>
+            )}
+            <label className="field compact">
+                <span>Farbe</span>
+                <input type="color" value={i.color ?? '#3d7be0'} onChange={e => onChange({ color: e.target.value })} />
+            </label>
+            <div className="row">
+                <button onClick={onDuplicate}>Duplizieren</button>
+                <button className="danger" onClick={onDelete}>
+                    Löschen
+                </button>
+            </div>
+        </>
+    );
+}

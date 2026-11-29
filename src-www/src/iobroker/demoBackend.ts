@@ -70,6 +70,7 @@ const POINTS: DemoPoint[] = [
     P('luftfeuchte.bad', 'Luftfeuchte Bad', 'value.humidity', 'number', 63, 'Bad', 'Heizung', { unit: '%', write: false }),
     P('fenster.kinderzimmer', 'Fenster Kinderzimmer', 'sensor.window', 'boolean', false, 'Kinderzimmer', 'Sicherheit', { write: true }),
     P('fenster.arbeitszimmer', 'Drehgriff Arbeitszimmer', 'value.window', 'number', 2, 'Arbeitszimmer', 'Sicherheit', { write: true, min: 0, max: 2 }),
+    P('taster.klingel', 'Klingeltaster', 'button', 'boolean', false, 'Flur', 'Sicherheit', { write: true }),
     P('bewegung.flur', 'Bewegungsmelder Flur', 'sensor.motion', 'boolean', false, 'Flur', 'Sicherheit'),
     // Hue lamps, structured like the ioBroker Hue adapter creates them
     ...hueLamp('hue.nachttisch', 'Hue Nachttischlampe', 'Schlafzimmer', { on: true, level: 70, hue: 280, sat: 85, ct: 2700 }),

@@ -88,7 +88,12 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   - *Leuchten*: echte Lichtquelle + leuchtende Teile, Schalter oder Dimmer, optional mit Ein/Aus-Datenpunkt und
     **Lichtfarbe aus Datenpunkten** (RGB, Farbton/Sättigung, Farbtemperatur in Kelvin oder Mired, CIE xy, R/G/B einzeln) – z. B. für Philips Hue
   - *Färben*: Farbe zwischen zwei Werten (z. B. Heizkörper nach Temperatur)
-  - *Sichtbarkeit*, *Bewegen/Drehen* (z. B. Garagentor), *Wert anzeigen*
+  - *Sichtbarkeit*, *Bewegen/Drehen* (z. B. Garagentor)
+  - *Wert anzeigen*: Messwert-Label über dem Objekt mit Name, frei einstellbarer Einheit, Nachkommastellen,
+    eigenen Texten für wahr/falsch, Höhe und Farbe; mehrere Labels stapeln sich
+  - *Menü beim Antippen*: in der Ansicht fliegt ein 2D-Menü vom Objekt auf; im **Menü-Designer** werden Schalter,
+    Taster (Wert beim Drücken/Loslassen), Regler, Messwerte und Texte frei auf einem Raster platziert
+    (ziehen, Größe an der Ecke), mit Symbol und Farbe; „Ausprobieren“ bedient es schon im Editor
   - *Klick-Aktion*: in der Ansicht antippen → umschalten, Wert setzen oder erhöhen
 - Tür- und Fensterkontakte: Fenster öffnen sich bzw. kippen sichtbar (inkl. Drehgriff-Sensoren 0/1/2), Türen schwingen auf
 - Raumtemperatur und Luftfeuchte am Raum-Label, Heatmap-Ansicht
@@ -189,7 +194,7 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - **Sonne und Mond** am Himmel: bei „Tageszeit (live)“ an ihrer echten Position, der Mond in der aktuellen **Mondphase**
   (Sichel, Halbmond, Vollmond – auch bei Tag/Abendrot/Nacht); Wolken und Nebel verdecken sie, nachts kommt das Licht vom Mond
 - **Energiefluss** (Gestaltung → Energie): PV-Leistung, Hausverbrauch, Speicher (Ladestand, laden/entladen) und Netz
-  (Bezug/Einspeisung) als animierte Karte in der 3D-Ansicht, antippen zum Einklappen; fehlende Werte werden aus den
+  (Bezug/Einspeisung) als animierte Karte in der 3D-Ansicht, über die Kopfzeile ein-/ausklappbar; fehlende Werte werden aus den
   anderen berechnet
 - Raumbeschriftungen, Fenster und Türen
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); in der Ansicht lassen sich **Tageszeit
@@ -289,7 +294,7 @@ Wände werden parametrisch als Graph gespeichert (Knoten + Wände mit Stärke, H
 - [x] Stockwerke, 3D-Navigation (Gebäude → Stockwerk → Raum), Explosionsansicht
 - [x] Modell-Import (GLB/glTF, OBJ, FBX, STL) mit Bibliothek, Vorschaubildern und Platzieren auf Boden/Wand/Decke
 - [ ] Modell-Kompression (Draco/Meshopt) und Textur-Verkleinerung beim Import
-- [x] Verhalten an Objekten (Leuchten, Bewegen, Färben, Sichtbarkeit, Klick-Aktion, Label) mit Datenpunkt-Bindung
+- [x] Verhalten an Objekten (Leuchten, Bewegen, Färben, Sichtbarkeit, Klick-Aktion, Label, Menü) mit Datenpunkt-Bindung
 - [x] ioBroker-Anbindung: Websocket, Datenpunkt-Browser, Speichern im ioBroker-Dateisystem
 - [ ] Anmeldung/Rechte, wenn der web-Adapter Authentifizierung verlangt (ungetestet)
 - [ ] Ansicht lädt Projektänderungen aus dem Editor automatisch nach
