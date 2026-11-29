@@ -22,10 +22,14 @@ export type Selection =
     | { kind: 'roofFeature'; id: string }
     | { kind: 'background' };
 
+export type GizmoMode = 'none' | 'translate' | 'rotate' | 'free';
+
 export interface Settings {
     grid: number;
     snap: boolean;
     wallThickness: number;
+    /** Resizing keeps the proportions (box handles, size fields, furniture editor). */
+    proportional: boolean;
 }
 
 export interface EditorState {
@@ -45,9 +49,12 @@ export interface EditorState {
     placeAssetId: string | null;
     placeRotation: number;
     /** Mode of the 3D transform gizmo on the selected object. */
-    /** 3D: gizmo arrows to move, rotate, or drag objects freely over the floor with the mouse. */
-    gizmo: 'translate' | 'rotate' | 'free';
-    setGizmo(g: 'translate' | 'rotate' | 'free'): void;
+    /**
+     * 3D: 'none' = select and resize with the box handles (default), 'translate' = arrows, 'rotate' = rings,
+     * 'free' = drag objects over the floor with the mouse.
+     */
+    gizmo: GizmoMode;
+    setGizmo(g: GizmoMode): void;
     /** Further selected objects besides the primary selection (multiple selection, Shift/Ctrl+click). */
     multi: string[];
     /** Adds or removes an object from the selection (Shift/Ctrl+click). */
@@ -168,11 +175,12 @@ export const useEditor = create<EditorState>()(
                 explode: false,
                 heatmap: false,
                 setHeatmap: heatmap => set({ heatmap }),
-                settings: { grid: 0.05, snap: true, wallThickness: 0.24 },
+                settings: { grid: 0.05, snap: true, wallThickness: 0.24, proportional: true },
                 placeAssetId: null,
                 placeRotation: 0,
-                gizmo: 'translate',
-                setGizmo: gizmo => set({ gizmo }),
+                gizmo: 'none',
+                // the active mode clicked again: back to the box (as in StackCAD)
+                setGizmo: gizmo => set(s => ({ gizmo: s.gizmo === gizmo ? 'none' : gizmo })),
                 multi: [],
                 toggleObjectSelection: id => {
                     const { selection: sel, multi } = get();

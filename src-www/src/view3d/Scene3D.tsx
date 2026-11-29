@@ -7,6 +7,7 @@ import type { DetectedRoom, Floor, Project, Vec2 } from '../model/types';
 import { FloorModel } from './FloorModel';
 import { Roof3D } from './Roof3D';
 import { FreeDrag, type FreeDragHandle } from './FreeDrag';
+import { TransformBox } from './TransformBox';
 import { roofFrame, roofTop } from '../geometry/roof';
 import { Environment } from './Environment';
 import { useSnowCover } from './useSnowCover';
@@ -410,6 +411,9 @@ export function Scene3D({ editable }: { editable: boolean }) {
                                 />
                             );
                         })}
+                        {isFocus && editable && !placing && tool === 'select' && selectedObjectId && !multi.length && (gizmo === 'none' || gizmo === 'free') && (
+                            <ObjectBox floor={f} id={selectedObjectId} grid={settings.snap ? settings.grid : 0} proportional={settings.proportional} />
+                        )}
                         {isFocus && placing && (
                             <mesh
                                 rotation={[-Math.PI / 2, 0, 0]}
@@ -437,7 +441,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
             })}
 
             {editable && <FreeDrag ref={freeDrag} grid={settings.grid} snap={settings.snap} />}
-            {editable && selectedObjectId && selectedGroup && tool === 'select' && gizmo !== 'free' && (
+            {editable && selectedObjectId && selectedGroup && tool === 'select' && (gizmo === 'translate' || gizmo === 'rotate') && (
                 <TransformControls
                     object={selectedGroup}
                     mode={gizmo}
@@ -454,6 +458,41 @@ export function Scene3D({ editable }: { editable: boolean }) {
             <DebugHandle />
             <CameraControls ref={controls} makeDefault minDistance={2} maxDistance={150} maxPolarAngle={Math.PI / 2 - 0.05} />
         </Canvas>
+    );
+}
+
+/** The transformation box of the selected object (house editor). Stairs are sized by their parameters instead. */
+function ObjectBox({ floor, id, grid, proportional }: { floor: Floor; id: string; grid: number; proportional: boolean }) {
+    const o = floor.objects[id];
+    const project = useEditor(s => s.project);
+    const asset = o ? findAsset(project, o.assetId) : undefined;
+    const quaternion = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(0, o?.rotation ?? 0, 0)), [o?.rotation]);
+    if (!o || !asset || o.hidden || o.assetId.startsWith('stair:')) return null;
+    const [w, h, d] = asset.size;
+    const st = useEditor.getState;
+    return (
+        <TransformBox
+            position={[o.x, o.elevation, o.y]}
+            quaternion={quaternion}
+            scale={[Math.abs(o.scale[0]), Math.abs(o.scale[1]), Math.abs(o.scale[2])]}
+            min={[-w / 2, 0, -d / 2]}
+            max={[w / 2, h, d / 2]}
+            grid={grid}
+            proportional={proportional}
+            minY={0}
+            onStart={() => st().beginGesture()}
+            onChange={t =>
+                st().editFloor(f => {
+                    const obj = f.objects[id];
+                    if (!obj) return;
+                    obj.x = t.position[0];
+                    obj.elevation = Math.max(0, t.position[1]);
+                    obj.y = t.position[2];
+                    obj.scale = [t.scale[0], t.scale[1], t.scale[2]];
+                })
+            }
+            onEnd={() => st().endGesture()}
+        />
     );
 }
 

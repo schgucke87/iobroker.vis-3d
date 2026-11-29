@@ -76,7 +76,7 @@ function EditorApp() {
                 const ids = selectedObjectIds(s());
                 if (ids.length) s().setObjectsHidden(ids, true);
             } else if (!mod && e.key.toLowerCase() === 'g') {
-                s().setGizmo(s().gizmo === 'free' ? 'translate' : 'free');
+                s().setGizmo('free');
             } else if (e.key === 'Escape' && s().tool === 'select' && s().selection) {
                 s().select(null);
             } else if (!mod && e.key.toLowerCase() === 'r') {
@@ -275,7 +275,24 @@ function WeatherChip() {
     return <div className="weather-chip">{weatherSummary(weather)}</div>;
 }
 
+/** How long the whole building is shown when the app opens, before it unfolds into the explosion view (ms). */
+const OPENING_EXPLODE_DELAY = 1600;
+
 function ViewerApp() {
+    // on opening: the whole building first (as after "Gebäude"), then the storeys move apart –
+    // unless the user picked something in the meantime
+    useEffect(() => {
+        const s = useEditor.getState();
+        s.setFocusFloor(null);
+        s.setExplode(false);
+        const storeys = s.project.floors.filter(f => f.kind !== 'outdoor').length;
+        if (storeys < 2) return;
+        const t = setTimeout(() => {
+            const now = useEditor.getState();
+            if (now.focusFloorId === null && !now.explode) now.setExplode(true);
+        }, OPENING_EXPLODE_DELAY);
+        return () => clearTimeout(t);
+    }, []);
     return (
         <div className="viewer">
             <Scene3D editable={false} />

@@ -363,7 +363,8 @@ function ObjectProps({ id }: { id: string }) {
     const deg = Math.round((o.rotation * 180) / Math.PI);
     const dims = asset ? asset.size.map((v, i) => v * o.scale[i]) : [0, 0, 0];
     const stair = isStairId(o.assetId);
-    const [proportional, setProportional] = useState(true);
+    const proportional = useEditor(st => st.settings.proportional);
+    const setProportional = (v: boolean) => s().updateSettings({ proportional: v });
     /** the common factor when all axes are scaled alike (else the mean) */
     const uniform = (o.scale[0] + o.scale[1] + o.scale[2]) / 3;
     const setDim = (axis: number, value: number) => {
@@ -645,11 +646,15 @@ function StairAdd() {
 /** How objects are moved in the 3D view. */
 function GizmoModes() {
     const gizmo = useEditor(st => st.gizmo);
+    const proportional = useEditor(st => st.settings.proportional);
     const s = useEditor.getState;
     return (
         <>
             <h3>In 3D bewegen</h3>
             <div className="row">
+                <button className={gizmo === 'none' ? 'active' : ''} onClick={() => useEditor.setState({ gizmo: 'none' })} title="Markieren und an der Box ziehen: Ecken/Kanten = Größe, oben = Höhe, Pfeil = anheben">
+                    ⬚ Box
+                </button>
                 <button className={gizmo === 'translate' ? 'active' : ''} onClick={() => s().setGizmo('translate')} title="Pfeile zum Verschieben (auch in der Höhe)">
                     ✥ Pfeile
                 </button>
@@ -661,6 +666,16 @@ function GizmoModes() {
                 </button>
             </div>
             {gizmo === 'free' && <div className="hint-small">Objekt in der 3D-Ansicht anfassen und ziehen – markierte Objekte wandern gemeinsam. Umschalt beim Ziehen: ohne Raster.</div>}
+            {(gizmo === 'none' || gizmo === 'free') && (
+                <div className="hint-small">
+                    Box in 3D: weiße Ecken = Breite und Tiefe, schwarze Kanten = eine Richtung, weiß oben = Höhe, schwarzer Pfeil = anheben. Die gegenüberliegende Seite
+                    bleibt stehen.
+                </div>
+            )}
+            <label className="field check">
+                <input type="checkbox" checked={proportional} onChange={e => s().updateSettings({ proportional: e.target.checked })} />
+                <span>🔗 Proportional (Seitenverhältnis beibehalten)</span>
+            </label>
         </>
     );
 }

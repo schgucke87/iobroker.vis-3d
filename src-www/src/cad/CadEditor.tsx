@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, type ThreeEvent } from '@react-three/fiber';
+import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, TransformControls } from '@react-three/drei';
 import * as THREE from 'three';
 import type { CadDoc, CadPrimitive, CadShape } from './types';
 import { useTheme } from '../ui/theme';
 import { AiPanel } from './AiPanel';
+import { TransformBox, isBoxDragging } from '../view3d/TransformBox';
+import { startPlaneDrag } from '../view3d/planeDrag';
 import {
     HOLE_MATERIAL,
     baseGeometry,
@@ -65,7 +67,8 @@ const PALETTE: { title: string; items: PaletteItem[] }[] = [
     },
 ];
 
-type Mode = 'translate' | 'rotate' | 'scale';
+/** As in StackCAD: 'none' = select and resize with the box, 'translate' = arrows, 'rotate' = rings, 'free' = drag. */
+type Mode = 'none' | 'translate' | 'rotate' | 'free';
 
 export interface CadEditorProps {
     /** Asset to edit (with its CAD document), or undefined for a new piece. */
@@ -79,7 +82,15 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
     const [aiOpen, setAiOpen] = useState(!!ai);
     const [doc, setDocState] = useState<CadDoc>(() => (asset?.cad ? structuredClone(asset.cad) : { version: 1, shapes: [] }));
     const [selected, setSelected] = useState<string[]>([]);
-    const [mode, setMode] = useState<Mode>('translate');
+    const [mode, setModeState] = useState<Mode>('none');
+    // the active mode clicked again switches it off (back to the box)
+    const setMode = (m: Mode) => setModeState(cur => (cur === m ? 'none' : m));
+    const proportional = useEditor(st => st.settings.proportional);
+    const three = useRef<ThreeAccess | null>(null);
+    const hitShape = useRef(false);
+    const [band, setBand] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+    const bandEnded = useRef(0);
+    const viewRef = useRef<HTMLDivElement>(null);
     const [name, setName] = useState(asset?.name ?? 'Eigenes Möbel');
     const [category, setCategory] = useState<AssetCategory>(asset?.category ?? 'furniture');
     const [mount, setMount] = useState<Mount>(asset?.mount ?? 'floor');
@@ -121,6 +132,29 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
         });
         bump(n => n + 1);
     }, []);
+
+    /** A drag (box handle, free move) changes the document live; the state before it is one undo step. */
+    const liveStart = useRef<CadDoc | null>(null);
+    const beginLive = () => {
+        setDocState(cur => {
+            liveStart.current = cur;
+            return cur;
+        });
+    };
+    const endLive = () => {
+        setDocState(cur => {
+            const before = liveStart.current;
+            liveStart.current = null;
+            if (before && before !== cur) {
+                history.current.past.push(before);
+                history.current.future = [];
+                dirty.current = true;
+                bump(n => n + 1);
+            }
+            return cur;
+        });
+    };
+    const liveShape = (id: string, patch: Partial<CadShape>) => setDocState(d => ({ ...d, shapes: d.shapes.map(s => (s.id === id ? { ...s, ...patch } : s)) }));
 
     const sel = doc.shapes.filter(s => selected.includes(s.id));
     const single = sel.length === 1 ? sel[0] : null;
@@ -176,6 +210,94 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
         const mirrored = mirrorShapes(sel, axis);
         setDoc(d => ({ ...d, shapes: d.shapes.map(s => mirrored.find(m => m.id === s.id) ?? s) }));
     };
+    const dropSelection = () => {
+        if (!sel.length) return;
+        setDoc(d => ({ ...d, shapes: d.shapes.map(s => (selected.includes(s.id) ? dropToFloor(s) : s)) }));
+    };
+    const toggleHidden = (ids: string[], hidden: boolean) => {
+        setDoc(d => ({ ...d, shapes: d.shapes.map(s => (ids.includes(s.id) ? { ...s, hidden: hidden || undefined } : s)) }));
+        if (hidden) setSelected(cur => cur.filter(x => !ids.includes(x)));
+    };
+    /** Free move: the selected parts follow the pointer over the work plane (1 cm grid, Shift: free). */
+    const startFree = (id: string, clientX: number, clientY: number) => {
+        const t = three.current;
+        const shape = doc.shapes.find(s => s.id === id);
+        if (!t || !shape) return;
+        const ids = selected.includes(id) ? selected : [id];
+        if (!selected.includes(id)) setSelected([id]);
+        const origins = doc.shapes.filter(s => ids.includes(s.id)).map(s => ({ id: s.id, p: s.position }));
+        beginLive();
+        // the camera must not turn along (touch: one finger turns the view)
+        if (t.controls) t.controls.enabled = false;
+        startPlaneDrag({
+            camera: t.camera,
+            dom: t.dom,
+            level: shape.position[1],
+            clientX,
+            clientY,
+            onMove: (dx, dz, ev) => {
+                const g = ev.shiftKey ? 0 : 0.01;
+                const r = (v: number) => (g ? Math.round(v / g) * g : v);
+                const o0 = origins.find(o => o.id === id)!;
+                const sx = r(o0.p[0] + dx) - o0.p[0];
+                const sz = r(o0.p[2] + dz) - o0.p[2];
+                setDocState(d => ({
+                    ...d,
+                    shapes: d.shapes.map(s => {
+                        const o = origins.find(x => x.id === s.id);
+                        return o ? { ...s, position: [o.p[0] + sx, o.p[1], o.p[2] + sz] as [number, number, number] } : s;
+                    }),
+                }));
+            },
+            onEnd: () => {
+                if (t.controls) t.controls.enabled = true;
+                endLive();
+            },
+        });
+    };
+    /** Selection frame: dragging with the left button on empty space selects what lies inside (Shift: adds). */
+    const startBand = (e: React.PointerEvent) => {
+        const t = three.current;
+        if (!t || e.button !== 0 || e.pointerType === 'touch') return;
+        const rect = t.dom.getBoundingClientRect();
+        const x0 = e.clientX - rect.left;
+        const y0 = e.clientY - rect.top;
+        const additive = e.shiftKey;
+        let cur = { x0, y0, x1: x0, y1: y0 };
+        const move = (ev: PointerEvent) => {
+            cur = { x0, y0, x1: ev.clientX - rect.left, y1: ev.clientY - rect.top };
+            setBand(cur);
+        };
+        const up = () => {
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            setBand(null);
+            const [minX, maxX] = [Math.min(cur.x0, cur.x1), Math.max(cur.x0, cur.x1)];
+            const [minY, maxY] = [Math.min(cur.y0, cur.y1), Math.max(cur.y0, cur.y1)];
+            if (maxX - minX < 5 && maxY - minY < 5) return;
+            bandEnded.current = performance.now();
+            const inside = docRef.current.shapes
+                .filter(s => !s.hidden)
+                .filter(s => {
+                    const b = shapeBox(s);
+                    for (let i = 0; i < 8; i++) {
+                        const v = new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(t.camera);
+                        if (v.z > 1) continue;
+                        const sx = ((v.x + 1) / 2) * rect.width;
+                        const sy = ((1 - v.y) / 2) * rect.height;
+                        if (sx >= minX && sx <= maxX && sy >= minY && sy <= maxY) return true;
+                    }
+                    return false;
+                })
+                .map(s => s.id);
+            setSelected(prev => (additive ? [...new Set([...prev, ...inside])] : inside));
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', up);
+    };
+    const docRef = useRef(doc);
+    docRef.current = doc;
+
     const toggleHole = () => sel.forEach(s => updateShape(s.id, { hole: !s.hole }));
 
     // ---------- keyboard ----------
@@ -195,7 +317,9 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
             else if (!mod && k === 'h') toggleHole();
             else if (!mod && k === 't') setMode('translate');
             else if (!mod && k === 'r') setMode('rotate');
-            else if (!mod && k === 's') setMode('scale');
+            else if (!mod && k === 'f') setMode('free');
+            else if (!mod && k === 'b') setModeState('none');
+            else if (!mod && k === 'd') dropSelection();
             else if (e.key === 'Escape') setSelected([]);
             else handled = false;
             if (handled) {
@@ -267,12 +391,20 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
                             ↷
                         </button>
                     </div>
-                    <div className="group">
-                        {(['translate', 'rotate', 'scale'] as Mode[]).map(m => (
-                            <button key={m} className={mode === m ? 'active' : ''} onClick={() => setMode(m)} title={{ translate: 'Verschieben (T)', rotate: 'Drehen (R)', scale: 'Größe ziehen (S)' }[m]}>
-                                {{ translate: '✥ Verschieben', rotate: '⟳ Drehen', scale: '⤡ Größe' }[m]}
+                    <div className="group" title="Ohne aktiven Modus: markieren und an der Box ziehen">
+                        {(['translate', 'rotate', 'free'] as Mode[]).map(m => (
+                            <button
+                                key={m}
+                                className={mode === m ? 'active' : ''}
+                                onClick={() => setMode(m)}
+                                title={{ translate: 'Verschieben mit Achsen-Pfeilen (T) – nochmals klicken: aus', rotate: 'Drehen mit Dreh-Ringen (R) – nochmals klicken: aus', free: 'Frei verschieben durch Ziehen am Teil (F) – nochmals klicken: aus', none: '' }[m]}
+                            >
+                                {{ translate: '↔ Pos', rotate: '⟳ Rot', free: '✋ Frei', none: '' }[m]}
                             </button>
                         ))}
+                        <button className={proportional ? 'active' : ''} onClick={() => useEditor.getState().updateSettings({ proportional: !proportional })} title="Proportional skalieren: alle Richtungen gleichmäßig (an/aus)">
+                            ⤢ Prop.
+                        </button>
                     </div>
                     <div className="group">
                         <button onClick={() => setSelected(doc.shapes.map(s => s.id))} disabled={!doc.shapes.length} title="Alles auswählen (Strg+A)">
@@ -289,6 +421,9 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
                         </button>
                         <button onClick={() => mirror('z')} disabled={!sel.length} title="Spiegeln vorne/hinten (Umschalt+M)">
                             ⇵
+                        </button>
+                        <button onClick={dropSelection} disabled={!sel.length} title="Auf den Boden absetzen (D)">
+                            ⏬
                         </button>
                         <button onClick={duplicate} disabled={!sel.length} title="Duplizieren (Strg+D)">
                             ⧉
@@ -327,11 +462,22 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
                             </div>
                         ))}
                         <div className="hint-small">
-                            Klicken wählt aus, <b>Umschalt</b>+Klick wählt mehrere. Mehrere Teile <b>gruppieren</b>: Körper werden vereint, Bohrungen
-                            herausgeschnitten. Raster 1 cm, Drehung in 15°-Schritten.
+                            <b>Linke Maustaste:</b> markieren (Umschalt: mehrere), auf leerer Fläche ziehen = Auswahlrahmen, an der Box ziehen = Größe.
+                            <b> Rechte Maustaste:</b> Ansicht drehen, <b>Mitte:</b> verschieben, <b>Rad:</b> zoomen. Mehrere Teile <b>gruppieren</b>: Körper
+                            werden vereint, Bohrungen herausgeschnitten. Raster 1 cm.
                         </div>
                     </aside>
-                    <div className="cad-view">
+                    <div
+                        className="cad-view"
+                        ref={viewRef}
+                        onContextMenu={e => e.preventDefault()}
+                        onPointerDown={e => {
+                            // the canvas handlers (parts, box) ran first: only empty space starts a selection frame
+                            const onPart = hitShape.current;
+                            hitShape.current = false;
+                            if (!onPart && !isBoxDragging() && (e.target as HTMLElement).tagName === 'CANVAS') startBand(e);
+                        }}
+                    >
                         {aiOpen && (
                             <AiPanel
                                 doc={doc}
@@ -348,26 +494,53 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
                                 }}
                             />
                         )}
-                        <Canvas shadows camera={{ position: [1.6, 1.3, 2.0], fov: 40, near: 0.01, far: 100 }} onPointerMissed={() => setSelected([])}>
+                        {band && (
+                            <div
+                                className="select-band"
+                                style={{ left: Math.min(band.x0, band.x1), top: Math.min(band.y0, band.y1), width: Math.abs(band.x1 - band.x0), height: Math.abs(band.y1 - band.y0) }}
+                            />
+                        )}
+                        <Canvas
+                            shadows
+                            camera={{ position: [1.6, 1.3, 2.0], fov: 40, near: 0.01, far: 100 }}
+                            onPointerMissed={() => performance.now() - bandEnded.current > 80 && setSelected([])}
+                        >
+                            <GrabThree target={three} />
                             <ThemedBackground light="#eef1f5" dark="#1a1d23" />
                             <hemisphereLight args={['#ffffff', '#a59d8e', 1.6]} />
                             <directionalLight position={[3, 6, 4]} intensity={1.5} castShadow shadow-mapSize={[1024, 1024]} />
                             <Workplane />
-                            {doc.shapes.map(s => (
-                                <ShapeMesh
-                                    key={s.id}
-                                    shape={s}
-                                    selected={selected.includes(s.id)}
-                                    single={single?.id === s.id}
-                                    mode={mode}
-                                    onSelect={(e: ThreeEvent<MouseEvent>) => {
-                                        e.stopPropagation();
-                                        setSelected(cur => (e.shiftKey ? (cur.includes(s.id) ? cur.filter(x => x !== s.id) : [...cur, s.id]) : [s.id]));
-                                    }}
-                                    onTransformEnd={m => updateShape(s.id, cur => setShapeMatrix(cur, m))}
-                                />
-                            ))}
-                            <OrbitControls makeDefault target={[0, 0.3, 0]} maxPolarAngle={Math.PI / 2 - 0.02} />
+                            {doc.shapes
+                                .filter(s => !s.hidden)
+                                .map(s => (
+                                    <ShapeMesh
+                                        key={s.id}
+                                        shape={s}
+                                        selected={selected.includes(s.id)}
+                                        single={single?.id === s.id}
+                                        mode={mode}
+                                        onSelect={(e: ThreeEvent<MouseEvent>) => {
+                                            e.stopPropagation();
+                                            setSelected(cur => (e.shiftKey ? (cur.includes(s.id) ? cur.filter(x => x !== s.id) : [...cur, s.id]) : mode === 'free' && cur.includes(s.id) ? cur : [s.id]));
+                                        }}
+                                        onPointerDown={(e: ThreeEvent<PointerEvent>) => {
+                                            hitShape.current = true;
+                                            if (mode !== 'free' || e.button !== 0 || e.shiftKey) return;
+                                            e.stopPropagation();
+                                            startFree(s.id, e.nativeEvent.clientX, e.nativeEvent.clientY);
+                                        }}
+                                        onTransformEnd={m => updateShape(s.id, cur => setShapeMatrix(cur, m))}
+                                    />
+                                ))}
+                            {single && !single.hidden && (mode === 'none' || mode === 'free') && (
+                                <ShapeBox shape={single} proportional={proportional} onStart={beginLive} onChange={patch => liveShape(single.id, patch)} onEnd={endLive} />
+                            )}
+                            <OrbitControls
+                                makeDefault
+                                target={[0, 0.3, 0]}
+                                maxPolarAngle={Math.PI / 2 - 0.02}
+                                mouseButtons={{ LEFT: undefined, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE }}
+                            />
                         </Canvas>
                         <div className="cad-status">
                             {total ? `Gesamt: ${cm(total.x)} × ${cm(total.y)} × ${cm(total.z)} cm (B × H × T)` : 'Leere Arbeitsfläche – links eine Form wählen'}
@@ -410,6 +583,12 @@ export function CadEditor({ asset, onClose, ai }: CadEditorProps) {
                         ) : (
                             <div className="hint-small">Nichts ausgewählt.</div>
                         )}
+                        <PartList
+                            shapes={doc.shapes}
+                            selected={selected}
+                            onSelect={(id, add) => setSelected(cur => (add ? (cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]) : [id]))}
+                            onHide={toggleHidden}
+                        />
                     </aside>
                 </div>
             </div>
@@ -445,6 +624,7 @@ function ShapeMesh(props: {
     single: boolean;
     mode: Mode;
     onSelect: (e: ThreeEvent<MouseEvent>) => void;
+    onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
     onTransformEnd: (m: THREE.Matrix4) => void;
 }) {
     const { shape: s } = props;
@@ -468,6 +648,7 @@ function ShapeMesh(props: {
                 castShadow={!s.hole}
                 receiveShadow
                 onClick={props.onSelect}
+                onPointerDown={props.onPointerDown}
             >
                 {edges && (
                     <lineSegments geometry={edges} raycast={() => null}>
@@ -475,14 +656,13 @@ function ShapeMesh(props: {
                     </lineSegments>
                 )}
             </mesh>
-            {props.single && mesh && (
+            {props.single && mesh && (props.mode === 'translate' || props.mode === 'rotate') && (
                 <TransformControls
                     object={mesh}
                     mode={props.mode}
                     size={0.7}
                     translationSnap={0.01}
                     rotationSnap={Math.PI / 12}
-                    scaleSnap={0.05}
                     onMouseUp={() => {
                         mesh.updateMatrix();
                         props.onTransformEnd(mesh.matrix.clone());
@@ -490,6 +670,80 @@ function ShapeMesh(props: {
                 />
             )}
         </>
+    );
+}
+
+/** Gives the editor access to the camera and canvas (for free moving and the selection frame). */
+function GrabThree({ target }: { target: React.MutableRefObject<ThreeAccess | null> }) {
+    const camera = useThree(s => s.camera);
+    const gl = useThree(s => s.gl);
+    const controls = useThree(s => s.controls) as unknown as { enabled: boolean } | null;
+    target.current = { camera, dom: gl.domElement, controls };
+    return null;
+}
+
+interface ThreeAccess {
+    camera: THREE.Camera;
+    dom: HTMLCanvasElement;
+    controls: { enabled: boolean } | null;
+}
+
+/** The transformation box on the selected part: unit primitives scaled by their size, groups by size / base size. */
+function ShapeBox(props: { shape: CadShape; proportional: boolean; onStart: () => void; onChange: (patch: Partial<CadShape>) => void; onEnd: () => void }) {
+    const s = props.shape;
+    const base = s.kind === 'group' ? (s.baseSize ?? s.size) : ([1, 1, 1] as [number, number, number]);
+    const quaternion = useMemo(
+        () => new THREE.Quaternion().setFromEuler(new THREE.Euler(...(s.rotation.map(a => (a * Math.PI) / 180) as [number, number, number]))),
+        [s.rotation],
+    );
+    const scale = s.size.map((v, i) => v / (base[i] || 1)) as [number, number, number];
+    return (
+        <TransformBox
+            position={s.position}
+            quaternion={quaternion}
+            scale={scale}
+            min={[-base[0] / 2, -base[1] / 2, -base[2] / 2]}
+            max={[base[0] / 2, base[1] / 2, base[2] / 2]}
+            grid={0.01}
+            proportional={props.proportional}
+            onStart={props.onStart}
+            onChange={t => {
+                const r = (v: number) => Math.round(v * 1e6) / 1e6;
+                props.onChange({
+                    position: t.position.map(r) as [number, number, number],
+                    size: t.scale.map((v, i) => r(v * base[i])) as [number, number, number],
+                });
+            }}
+            onEnd={props.onEnd}
+        />
+    );
+}
+
+/** All parts, with an eye to hide them while working (StackCAD's object list). */
+function PartList(props: { shapes: CadShape[]; selected: string[]; onSelect: (id: string, add: boolean) => void; onHide: (ids: string[], hidden: boolean) => void }) {
+    if (!props.shapes.length) return null;
+    const anyVisible = props.shapes.some(s => !s.hidden);
+    return (
+        <div className="part-list">
+            <h3>
+                Teile ({props.shapes.length})
+                <button className="small link" onClick={() => props.onHide(props.shapes.map(s => s.id), anyVisible)} title="Alle aus- bzw. einblenden">
+                    {anyVisible ? 'alle ausblenden' : 'alle einblenden'}
+                </button>
+            </h3>
+            {props.shapes.map(s => (
+                <div key={s.id} className={`part-row ${props.selected.includes(s.id) ? 'selected' : ''} ${s.hidden ? 'hidden' : ''}`}>
+                    <button className="eye" onClick={() => props.onHide([s.id], !s.hidden)} title={s.hidden ? 'Einblenden' : 'Ausblenden'}>
+                        {s.hidden ? '◌' : '👁'}
+                    </button>
+                    <span className="swatch-dot" style={{ background: s.hole ? 'transparent' : s.color, borderStyle: s.hole ? 'dashed' : 'solid' }} />
+                    <button className="part-name" onClick={e => !s.hidden && props.onSelect(s.id, e.shiftKey)}>
+                        {shapeLabel(s)}
+                    </button>
+                </div>
+            ))}
+            <div className="hint-small">Ausblenden ist nur eine Arbeitshilfe – gespeichert werden alle Teile.</div>
+        </div>
     );
 }
 

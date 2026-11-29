@@ -567,3 +567,17 @@ button.link { border: none; background: none; color: var(--accent); padding: 0 4
 .install-body { padding: 12px 16px 16px; line-height: 1.5; }
 .install-body code { font-size: 12px; background: var(--surface-2); padding: 1px 4px; border-radius: 4px; word-break: break-all; }
 .install-body li { margin-bottom: 8px; }
+
+/* transformation box: size while dragging */
+.box-size { background: rgba(17, 24, 39, 0.85); color: #fff; font-size: 11px; padding: 2px 7px; border-radius: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* furniture editor: selection frame and part list */
+.cad-view .select-band { position: absolute; z-index: 4; border: 1px solid var(--accent); background: rgba(59, 116, 232, 0.12); pointer-events: none; }
+.part-list { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; border-top: 1px solid var(--border); padding-top: 6px; }
+.part-list h3 { display: flex; justify-content: space-between; align-items: center; }
+.part-row { display: flex; align-items: center; gap: 6px; border-radius: 5px; padding: 1px 4px; }
+.part-row.selected { background: var(--accent-soft); }
+.part-row.hidden .part-name { opacity: 0.45; }
+.part-row .eye { border: none; background: none; padding: 0 2px; font-size: 12px; width: 22px; }
+.part-row .part-name { border: none; background: none; padding: 2px 0; text-align: left; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.part-row .swatch-dot { width: 10px; height: 10px; border-radius: 3px; border: 1px solid var(--line-soft); flex: none; }

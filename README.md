@@ -140,7 +140,14 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   3D-Pfeile oder frei ziehen), drehen, spiegeln, löschen und **gemeinsam einfärben** (ganzes Objekt oder gemeinsame
   Materialien wie „Holz“)
 - Objekte **ausblenden** (H) – oben erscheint „N ausgeblendet · Alle einblenden“
-- **Frei ziehen** in 3D (G): Objekte mit der Maus über den Boden schieben, mit Raster (Umschalt: ohne)
+- **Transformationsbox** (wie in StackCAD) am markierten Objekt in 3D: weiße Eckwürfel = Breite und Tiefe, schwarze
+  Kantenwürfel = eine Richtung, weißer Würfel oben = Höhe, schwarzer Pfeil = anheben; die gegenüberliegende Seite
+  bleibt stehen, Größen rasten ein, „Proportional“ ändert alle Richtungen gleichmäßig, das Maß wird beim Ziehen angezeigt
+- Bewegungs-Modi in 3D wie in StackCAD: Box (Standard), Pfeile, Drehen, **Frei ziehen** (G) – den aktiven Modus nochmals
+  anklicken schaltet zurück zur Box
+- **Möbel-Editor im StackCAD-Stil**: Modi „Pos / Rot / Frei / Prop.“, Transformationsbox am markierten Teil,
+  linke Maustaste markiert (Auswahlrahmen durch Ziehen auf leerer Fläche), rechte dreht die Ansicht, mittlere verschiebt;
+  Teileliste mit Ein-/Ausblenden, „Auf Boden absetzen“ (D)
 - Möbel-Editor: Teile und Gruppen **spiegeln** (links/rechts mit M, vorne/hinten mit Umschalt+M)
 - **Objekte per KI erzeugen** (Bibliothek → „✨ Mit KI erzeugen …“ oder „✨ KI“ im Möbel-Editor): Beschreibung
   (optional mit Foto oder Skizze) → ChatGPT (OpenAI) oder Gemini (Google) baut das Objekt aus Grundkörpern, Bohrungen
@@ -174,7 +181,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Explosionsansicht (Stockwerke so weit auseinandergezogen, dass jedes Stockwerk ganz einsehbar ist; das Dach hebt ab
   und klappt auseinander)
 - Raumbeschriftungen, Fenster und Türen
-- Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`)
+- Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); die Ansicht startet mit dem ganzen Gebäude
+  und klappt dann in die Explosionsansicht auf
 
 ## Als Web-App
 

@@ -26,6 +26,8 @@ export interface CadShape {
     children?: CadShape[];
     /** Groups: the size the parts were grouped at (size / baseSize = scale of the group). */
     baseSize?: [number, number, number];
+    /** Hidden in the editor only (a working aid); it is still part of the saved model. */
+    hidden?: boolean;
 }
 
 export interface CadDoc {
