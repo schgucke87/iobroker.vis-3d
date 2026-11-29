@@ -29,7 +29,11 @@ type Drag =
     | { kind: 'opening'; wallId: string; id: string }
     | { kind: 'background'; start: Vec2; origin: Vec2 }
     | { kind: 'object'; id: string; start: Vec2; origin: Vec2; others: { id: string; origin: Vec2 }[] }
-    | { kind: 'roofFeature'; id: string; start: Vec2; origin: Vec2 };
+    | { kind: 'roofFeature'; id: string; start: Vec2; origin: Vec2 }
+    /** two fingers: zoom and move the view */
+    | { kind: 'pinch'; dist: number; mid: [number, number]; view: View }
+    /** placing with a finger: the preview follows it, lifting it places the object */
+    | { kind: 'placeTouch' };
 
 const MOUNT_ORDER = { floor: 0, wall: 1, ceiling: 2 } as const;
 const fmt = (m: number) => `${m.toFixed(2).replace('.', ',')} m`;
@@ -135,6 +139,18 @@ export function PlanEditor() {
     const toPlan = (e: { clientX: number; clientY: number }): Vec2 => {
         const r = svgRef.current!.getBoundingClientRect();
         return [view.x + (e.clientX - r.left) / view.s, view.y + (e.clientY - r.top) / view.s];
+    };
+
+    // ---------- touch: two-finger zoom, long press ----------
+    const touches = useRef(new Map<number, [number, number]>());
+    const longPress = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+    const cancelLongPress = () => {
+        if (longPress.current) clearTimeout(longPress.current.timer);
+        longPress.current = null;
+    };
+    const pinchState = () => {
+        const [a, b] = [...touches.current.values()];
+        return { dist: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as [number, number] };
     };
 
     const snap = (p: Vec2, e: { shiftKey: boolean }, extra: Partial<Parameters<typeof snapPoint>[2]> = {}) =>
@@ -280,6 +296,23 @@ export function PlanEditor() {
             useEditor.setState({ selection: { kind: 'object', id }, multi: current.filter(x => x !== id) });
         }
         api().beginGesture();
+        if (e.pointerType === 'touch') {
+            // long press (without moving): add this object to the selection instead of dragging it
+            cancelLongPress();
+            longPress.current = {
+                x: e.clientX,
+                y: e.clientY,
+                timer: setTimeout(() => {
+                    longPress.current = null;
+                    if (drag.current?.kind !== 'object' || drag.current.id !== id) return;
+                    drag.current = null;
+                    api().endGesture();
+                    if (current.includes(id) && current.length > 1) api().toggleObjectSelection(id);
+                    else if (!current.includes(id)) api().toggleObjectSelection(id);
+                    navigator.vibrate?.(25);
+                }, 550),
+            };
+        }
         drag.current = {
             kind: 'object',
             id,
@@ -290,6 +323,18 @@ export function PlanEditor() {
     };
 
     const onPointerDown = (e: React.PointerEvent) => {
+        if (e.pointerType === 'touch') {
+            touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+            if (touches.current.size >= 2) {
+                // a second finger: whatever the first one started becomes a zoom/pan of the view
+                cancelLongPress();
+                if (drag.current && drag.current.kind !== 'pan' && drag.current.kind !== 'placeTouch') api().endGesture();
+                const { dist, mid } = pinchState();
+                drag.current = { kind: 'pinch', dist, mid, view };
+                setPlacePoint(null);
+                return;
+            }
+        }
         const p = toPlan(e);
         (e.target as Element).setPointerCapture?.(e.pointerId);
         svgRef.current!.setPointerCapture(e.pointerId);
@@ -314,6 +359,12 @@ export function PlanEditor() {
         if (tool === 'door' || tool === 'window') {
             const prev = openingPreview(p);
             if (prev) api().addOpening(prev.frame.wall.id, tool, prev.u);
+            return;
+        }
+        if (tool === 'place' && e.pointerType === 'touch') {
+            // finger: show where it goes; it is placed when the finger lifts
+            setPlacePoint(p);
+            drag.current = { kind: 'placeTouch' };
             return;
         }
         if (tool === 'place') {
@@ -385,8 +436,25 @@ export function PlanEditor() {
     };
 
     const onPointerMove = (e: React.PointerEvent) => {
+        if (e.pointerType === 'touch' && touches.current.has(e.pointerId)) touches.current.set(e.pointerId, [e.clientX, e.clientY]);
+        if (longPress.current && Math.hypot(e.clientX - longPress.current.x, e.clientY - longPress.current.y) > 8) cancelLongPress();
         const p = toPlan(e);
         const d = drag.current;
+        if (d?.kind === 'pinch') {
+            if (touches.current.size < 2) return;
+            const { dist, mid } = pinchState();
+            const r = svgRef.current!.getBoundingClientRect();
+            const s = Math.min(800, Math.max(5, d.view.s * (dist / d.dist)));
+            // the plan point under the fingers' middle at the start stays under their middle now
+            const px = d.view.x + (d.mid[0] - r.left) / d.view.s;
+            const py = d.view.y + (d.mid[1] - r.top) / d.view.s;
+            setView({ x: px - (mid[0] - r.left) / s, y: py - (mid[1] - r.top) / s, s });
+            return;
+        }
+        if (d?.kind === 'placeTouch') {
+            setPlacePoint(p);
+            return;
+        }
         if (d?.kind === 'pan') {
             const dx = e.clientX - d.start[0];
             const dy = e.clientY - d.start[1];
@@ -475,9 +543,26 @@ export function PlanEditor() {
     };
 
     const onPointerUp = (e: React.PointerEvent) => {
+        touches.current.delete(e.pointerId);
+        cancelLongPress();
         const d = drag.current;
+        if (d?.kind === 'pinch') {
+            // the view keeps the zoom until the last finger lifts; nothing else happens
+            if (!touches.current.size) drag.current = null;
+            return;
+        }
         drag.current = null;
         if (!d) return;
+        if (d.kind === 'placeTouch') {
+            const pl = placement(toPlan(e), e);
+            if (pl && placeAsset) {
+                const { againstWall: _w, ...pos } = pl;
+                void _w;
+                api().addObject({ assetId: placeAsset.id, name: placeAsset.name, scale: [1, 1, 1], ...pos });
+            }
+            setPlacePoint(null);
+            return;
+        }
         if (d.kind === 'pan') {
             if (!d.moved && e.button === 0 && tool === 'select') {
                 const room = hitRoom(toPlan(e));
@@ -593,6 +678,12 @@ export function PlanEditor() {
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
+                onPointerCancel={e => {
+                    touches.current.delete(e.pointerId);
+                    cancelLongPress();
+                    if (drag.current && drag.current.kind !== 'pan' && drag.current.kind !== 'pinch' && drag.current.kind !== 'placeTouch') api().endGesture();
+                    drag.current = null;
+                }}
                 onPointerLeave={() => !drag.current && (setCursor(null), setHoverPreview(null), setPlacePoint(null))}
                 onWheel={onWheel}
                 onDoubleClick={() => drawing && (setDrawFrom(null), setTyped(''))}
@@ -846,8 +937,14 @@ export function PlanEditor() {
                 {(tool === 'door' || tool === 'window') && <span className="hint">Auf eine Wand klicken, um {tool === 'door' ? 'eine Tür' : 'ein Fenster'} einzusetzen</span>}
                 {tool === 'select' && <span className="hint">Klicken: auswählen · Ziehen: verschieben · Leere Fläche ziehen: Ansicht bewegen · Mausrad: Zoom</span>}
                 {tool === 'place' && (
-                    <span className="hint">
-                        {placeAsset ? `${placeAsset.name} platzieren: klicken · R: drehen · nahe einer Wand rastet es an · Esc/V: fertig` : 'Objekt in der Bibliothek wählen'}
+                    <span className="hint place-hint">
+                        {placeAsset ? `${placeAsset.name}: tippen/klicken (Finger: ziehen, loslassen platziert) · nahe einer Wand rastet es an` : 'Objekt in der Bibliothek wählen'}
+                        <button onClick={() => api().rotateSelection(90)} title="Drehen (R)">
+                            ⟳ Drehen
+                        </button>
+                        <button className="primary" onClick={() => api().setTool('select')} title="Platzieren beenden (Esc)">
+                            ✓ Fertig
+                        </button>
                     </span>
                 )}
                 {tool === 'background' && <span className="hint">{bg ? 'Ziehen, um den Grundriss zu verschieben' : 'Zuerst rechts ein Bild laden'}</span>}

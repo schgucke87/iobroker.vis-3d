@@ -252,18 +252,20 @@ export function Scene3D({ editable }: { editable: boolean }) {
     const placing = editable && tool === 'place' && !!placeAssetId && focusIndex >= 0;
     const placeAsset = placeAssetId ? findAsset(project, placeAssetId) : undefined;
     const focusFloor = focusIndex >= 0 ? project.floors[focusIndex] : undefined;
-    const placement =
-        placing && placeAsset && placePoint && focusFloor
-            ? computePlacement({
-                  floor: focusFloor,
-                  asset: placeAsset,
-                  point: placePoint,
-                  rotation: placeRotation,
-                  scale: [1, 1, 1],
-                  grid: settings.grid,
-                  snap: settings.snap,
-              })
+    const placementAt = (point: Vec2) =>
+        placing && placeAsset && focusFloor
+            ? computePlacement({ floor: focusFloor, asset: placeAsset, point, rotation: placeRotation, scale: [1, 1, 1], grid: settings.grid, snap: settings.snap })
             : null;
+    const placement = placePoint ? placementAt(placePoint) : null;
+    /** Places the chosen library object at a floor point (tap, click, or where a finger was lifted). */
+    const placeAt = (point: Vec2) => {
+        const pl = placementAt(point);
+        if (!pl || !placeAsset) return;
+        const { againstWall: _w, ...pos } = pl;
+        void _w;
+        useEditor.getState().addObject({ assetId: placeAsset.id, name: placeAsset.name, scale: [1, 1, 1], ...pos });
+    };
+    const touchPlacing = useRef(false);
 
     /** Writes the gizmo result back to the store. */
     const commitTransform = () => {
@@ -418,14 +420,28 @@ export function Scene3D({ editable }: { editable: boolean }) {
                             <mesh
                                 rotation={[-Math.PI / 2, 0, 0]}
                                 position={[0, 0.002, 0]}
+                                onPointerDown={e => {
+                                    if (e.pointerType !== 'touch') return;
+                                    // finger: the preview follows it, the camera stays; lifting the finger places the object
+                                    e.stopPropagation();
+                                    touchPlacing.current = true;
+                                    if (controls.current) controls.current.enabled = false;
+                                    setPlacePoint([e.point.x, e.point.z]);
+                                }}
                                 onPointerMove={e => setPlacePoint([e.point.x, e.point.z])}
-                                onPointerOut={() => setPlacePoint(null)}
+                                onPointerUp={e => {
+                                    if (!touchPlacing.current) return;
+                                    touchPlacing.current = false;
+                                    if (controls.current) controls.current.enabled = true;
+                                    placeAt([e.point.x, e.point.z]);
+                                    setPlacePoint(null);
+                                }}
+                                onPointerOut={() => !touchPlacing.current && setPlacePoint(null)}
                                 onClick={e => {
                                     e.stopPropagation();
-                                    if (!placement || !placeAsset) return;
-                                    const { againstWall: _w, ...pos } = placement;
-                                    void _w;
-                                    useEditor.getState().addObject({ assetId: placeAsset.id, name: placeAsset.name, scale: [1, 1, 1], ...pos });
+                                    // mouse: place where clicked (a finger was handled on lifting)
+                                    if ((e.nativeEvent as PointerEvent).pointerType === 'touch') return;
+                                    placeAt([e.point.x, e.point.z]);
                                 }}
                             >
                                 <planeGeometry args={[400, 400]} />

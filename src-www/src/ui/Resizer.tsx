@@ -5,10 +5,18 @@ const LIMITS = { left: { min: 160, max: 560, def: 220 }, right: { min: 200, max:
 type Side = keyof typeof LIMITS;
 const KEY = 'vis3d.sidebars';
 
-function load(): Record<Side, number> {
+interface Stored {
+    left: number;
+    right: number;
+    /** Side bars folded away. */
+    leftCollapsed?: boolean;
+    rightCollapsed?: boolean;
+}
+
+function load(): Stored {
     try {
-        const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Record<Side, number>>;
-        return { left: v.left ?? LIMITS.left.def, right: v.right ?? LIMITS.right.def };
+        const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Stored>;
+        return { left: v.left ?? LIMITS.left.def, right: v.right ?? LIMITS.right.def, leftCollapsed: v.leftCollapsed, rightCollapsed: v.rightCollapsed };
     } catch {
         return { left: LIMITS.left.def, right: LIMITS.right.def };
     }
@@ -28,8 +36,11 @@ export function useSidebarWidths() {
     }, [w]);
     const set = (side: Side, px: number) => setW(cur => ({ ...cur, [side]: Math.round(Math.min(LIMITS[side].max, Math.max(LIMITS[side].min, px))) }));
     const reset = (side: Side) => setW(cur => ({ ...cur, [side]: LIMITS[side].def }));
-    const style = { '--left-w': `${w.left}px`, '--right-w': `${w.right}px` } as React.CSSProperties;
-    return { widths: w, set, reset, style };
+    const toggle = (side: Side) => setW(cur => ({ ...cur, [`${side}Collapsed`]: !cur[`${side}Collapsed`] || undefined }));
+    // a folded side bar takes no space (inline, so it wins over the stored width)
+    const style = { '--left-w': `${w.leftCollapsed ? 0 : w.left}px`, '--right-w': `${w.rightCollapsed ? 0 : w.right}px` } as React.CSSProperties;
+    const className = `${w.leftCollapsed ? 'collapsed-left' : ''} ${w.rightCollapsed ? 'collapsed-right' : ''}`;
+    return { widths: w, set, reset, toggle, collapsed: { left: !!w.leftCollapsed, right: !!w.rightCollapsed }, style, className };
 }
 
 /** Drag handle on the inner edge of a side bar; double-click restores the default width. */

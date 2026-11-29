@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { activeFloor, redo, selectedObjectIds, undo, useEditor, type Tool, type ViewMode, emptyProject } from './model/store';
+import { activeFloor, findAsset, redo, selectedObjectIds, undo, useEditor, type Tool, type ViewMode, emptyProject } from './model/store';
 import { PlanEditor } from './editor2d/PlanEditor';
 import { Scene3D } from './view3d/Scene3D';
 import { FloorPanel, PropertiesPanel } from './ui/Panels';
@@ -14,6 +14,7 @@ import { storageLabel } from './storage/local';
 import { useWeather } from './view3d/Weather3D';
 import { Resizer, useSidebarWidths } from './ui/Resizer';
 import { InstallButton } from './ui/InstallHelp';
+import { ViewerQuick } from './ui/ViewerQuick';
 import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
 import { weatherSummary } from './model/weather';
@@ -38,6 +39,14 @@ export function App({ edit }: { edit: boolean }) {
 
 function EditorApp() {
     const sidebars = useSidebarWidths();
+    /** Narrow screens: which side bar is open as a sheet. */
+    const [sheet, setSheet] = useState<'left' | 'right' | null>(null);
+    const hasSelection = useEditor(st => !!st.selection);
+    const placingTool = useEditor(st => st.tool === 'place');
+    // picking an object to place closes the sheet, so the plan is free for placing it
+    useEffect(() => {
+        if (placingTool) setSheet(null);
+    }, [placingTool]);
     const [suggest, setSuggest] = useState(false);
     const tool = useEditor(s => s.tool);
     const view = useEditor(s => s.view);
@@ -93,7 +102,7 @@ function EditorApp() {
     }, [s]);
 
     return (
-        <div className="app" style={sidebars.style}>
+        <div className={`app ${sheet ? `sheet-${sheet}` : ''} ${sidebars.className}`} style={sidebars.style}>
             <header className="toolbar">
                 <div className="brand">vis-3d</div>
                 <div className="group">
@@ -135,10 +144,26 @@ function EditorApp() {
                 </div>
             </header>
             <aside className="left">
+                <button className="collapse-btn" onClick={() => sidebars.toggle('left')} title="Seitenleiste einklappen">
+                    «
+                </button>
+                <button className="sheet-close" onClick={() => setSheet(null)} aria-label="Schließen">
+                    ×
+                </button>
                 <LeftTabs />
             </aside>
             <Resizer side="left" width={sidebars.widths.left} onResize={px => sidebars.set('left', px)} onReset={() => sidebars.reset('left')} />
             <main className={`main view-${view}`}>
+                {sidebars.collapsed.left && (
+                    <button className="expand-tab left" onClick={() => sidebars.toggle('left')} title="Seitenleiste ausklappen">
+                        » Stockwerke · Bibliothek
+                    </button>
+                )}
+                {sidebars.collapsed.right && (
+                    <button className="expand-tab right" onClick={() => sidebars.toggle('right')} title="Seitenleiste ausklappen">
+                        » Eigenschaften
+                    </button>
+                )}
                 {view !== '3d' && (
                     <section className="pane">
                         <PlanEditor />
@@ -148,12 +173,28 @@ function EditorApp() {
                     <section className="pane">
                         <Scene3D editable />
                         <FloorNav editable />
+                        {view === '3d' && <PlaceBar />}
                     </section>
                 )}
             </main>
             <aside className="right">
+                <button className="collapse-btn" onClick={() => sidebars.toggle('right')} title="Seitenleiste einklappen">
+                    »
+                </button>
+                <button className="sheet-close" onClick={() => setSheet(null)} aria-label="Schließen">
+                    ×
+                </button>
                 <PropertiesPanel />
             </aside>
+            {/* narrow screens (phone, tablet upright): the side bars open as sheets from this tab bar */}
+            <nav className="mobile-tabs">
+                <button className={sheet === 'left' ? 'active' : ''} onClick={() => setSheet(sheet === 'left' ? null : 'left')}>
+                    ☰ Stockwerke · Bibliothek
+                </button>
+                <button className={sheet === 'right' ? 'active' : ''} onClick={() => setSheet(sheet === 'right' ? null : 'right')}>
+                    ⚙ Eigenschaften{hasSelection ? ' •' : ''}
+                </button>
+            </nav>
             <Resizer side="right" width={sidebars.widths.right} onResize={px => sidebars.set('right', px)} onReset={() => sidebars.reset('right')} />
             {suggest && <SuggestionsDialog onClose={() => setSuggest(false)} />}
         </div>
@@ -166,6 +207,23 @@ function viewerHref() {
     p.delete('edit');
     const q = p.toString();
     return q ? `?${q}` : '?';
+}
+
+/** While placing in the 3D view (touch has no R or Esc): rotate and finish. */
+function PlaceBar() {
+    const placing = useEditor(st => st.tool === 'place' && !!st.placeAssetId);
+    const name = useEditor(st => (st.placeAssetId ? findAsset(st.project, st.placeAssetId)?.name : undefined));
+    if (!placing) return null;
+    const s = useEditor.getState;
+    return (
+        <div className="place-bar">
+            <span>{name}: tippen oder klicken (Finger: ziehen, loslassen platziert)</span>
+            <button onClick={() => s().rotateSelection(90)}>⟳ Drehen</button>
+            <button className="primary" onClick={() => s().setTool('select')}>
+                ✓ Fertig
+            </button>
+        </div>
+    );
 }
 
 /** Shown while objects are hidden: how many, and a button to show them all again. */
@@ -299,6 +357,7 @@ function ViewerApp() {
             <FloorNav />
             <div className="viewer-top">
                 <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`}>✎ Bearbeiten</a>
+                <ViewerQuick />
                 <InstallButton />
             </div>
         </div>

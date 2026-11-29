@@ -131,8 +131,11 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   darüber entsteht automatisch die Deckenöffnung (im Grundriss als „Luftraum“ gestrichelt)
 - **Dachbodentreppe** (Bodentreppe mit Luke) vom obersten Stockwerk in den Dachboden
 - Objekte **proportional** vergrößern/verkleinern (Seitenverhältnis gesperrt, Größe in %, ±25/50 %-Knöpfe)
-- Seitenleisten links und rechts in der Breite **verstellbar** (Rand ziehen, Doppelklick = Standard); die Breite
-  merkt sich der Browser
+- Seitenleisten links und rechts in der Breite **verstellbar** (Rand ziehen, Doppelklick = Standard) und
+  **einklappbar** (« bzw. », zurück über den Reiter am Rand); Breite und Zustand merkt sich der Browser
+- **Touch**: auf Handy und Tablet (hochkant) öffnen sich die Seitenleisten über eine Reiterleiste unten als Blatt;
+  Objekte aus der Bibliothek mit dem Finger platzieren (auflegen = Vorschau, ziehen, loslassen = platzieren; „Drehen“
+  und „Fertig“ als Knöpfe), im Grundriss mit zwei Fingern zoomen und verschieben, lange drücken = zur Auswahl hinzufügen
 - **Klickfläche** um Objekte einstellbar (Genau / Normal / Groß / Sehr groß), damit kleine Objekte im Grundriss und
   in 3D leicht zu treffen sind; Türen, Fenster und Wände haben im Grundriss Vorrang
 - Objekte mit **+ / −** um 10 % vergrößern/verkleinern (proportional), mit **M** oder „⇋ Spiegeln“ spiegeln
@@ -181,7 +184,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Explosionsansicht (Stockwerke so weit auseinandergezogen, dass jedes Stockwerk ganz einsehbar ist; das Dach hebt ab
   und klappt auseinander)
 - Raumbeschriftungen, Fenster und Türen
-- Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); die Ansicht startet mit dem ganzen Gebäude
+- Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); in der Ansicht lassen sich **Tageszeit
+  und Wetter** direkt umschalten (nur für diesen Bildschirm); die Ansicht startet mit dem ganzen Gebäude
   und klappt dann in die Explosionsansicht auf
 
 ## Als Web-App

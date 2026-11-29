@@ -121,7 +121,8 @@ export function TransformBox(props: TransformBoxProps) {
     const meshes = useRef<(THREE.Mesh | null)[]>([]);
     const latest = useRef(props);
     latest.current = props;
-    const touch = useRef(false);
+    // big handles on touch screens from the start (the last input then decides)
+    const touch = useRef(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
 
     /** Handle position in the parent's coordinates. */
     const parentPos = (h: Handle, p = latest.current) => {

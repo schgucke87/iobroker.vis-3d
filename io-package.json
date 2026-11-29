@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "news": {
+      "0.11.0": {
+        "en": "Touch: placing with a finger, two-finger zoom, side bars as sheets on phone/tablet; collapsible side bars; time of day and weather switchable in the viewer",
+        "de": "Touch: Platzieren mit dem Finger, Zwei-Finger-Zoom, Seitenleisten als Blatt auf Handy/Tablet; Seitenleisten einklappbar; Tageszeit und Wetter in der Ansicht umschaltbar"
+      },
       "0.10.0": {
         "en": "Transform box and modes as in StackCAD (house and furniture editor), furniture editor with selection frame and part list, viewer opens with the building and unfolds into the explosion",
         "de": "Transformationsbox und Modi wie in StackCAD (Haus- und Möbel-Editor), Möbel-Editor mit Auswahlrahmen und Teileliste, Ansicht startet mit Gebäude und klappt in die Explosion auf"
