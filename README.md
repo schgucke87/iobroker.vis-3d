@@ -93,7 +93,12 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
     eigenen Texten für wahr/falsch, Höhe und Farbe; mehrere Labels stapeln sich
   - *Menü beim Antippen*: in der Ansicht fliegt ein 2D-Menü vom Objekt auf; im **Menü-Designer** werden Schalter,
     Taster (Wert beim Drücken/Loslassen), Regler, Messwerte und Texte frei auf einem Raster platziert
-    (ziehen, Größe an der Ecke), mit Symbol und Farbe; „Ausprobieren“ bedient es schon im Editor
+    (ziehen, Größe an der Ecke), mit Symbol und Farbe; „Ausprobieren“ bedient es schon im Editor;
+    „⭐ Zu Favoriten“ übernimmt ein Element ins Favoriten-Menü
+- **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
+  3D-Ansicht immer unten links steht und sich einklappen lässt
+- **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei
+  vergeben, z. B. Heizung, Strom), außerdem Raumbeschriftungen und die PV-Leistung; gilt pro Gerät
   - *Klick-Aktion*: in der Ansicht antippen → umschalten, Wert setzen oder erhöhen
 - Tür- und Fensterkontakte: Fenster öffnen sich bzw. kippen sichtbar (inkl. Drehgriff-Sensoren 0/1/2), Türen schwingen auf
 - Raumtemperatur und Luftfeuchte am Raum-Label, Heatmap-Ansicht

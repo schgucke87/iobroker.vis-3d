@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.13.0",
+    "version": "0.14.0",
     "news": {
+      "0.14.0": {
+        "en": "Favourites menu (always visible, collapsible), hide labels by category",
+        "de": "Favoriten-Menü (immer sichtbar, einklappbar), Labels nach Kategorie ausblenden"
+      },
       "0.13.0": {
         "en": "Measurement labels with name, free unit, colour and height; object menus with switches, push buttons, sliders and values (menu designer); collapsible energy flow",
         "de": "Messwert-Labels mit Name, freier Einheit, Farbe und Höhe; Objekt-Menüs mit Schaltern, Tastern, Reglern und Messwerten (Menü-Designer); Energiefluss einklappbar"

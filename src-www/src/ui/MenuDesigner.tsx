@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MenuItem, MenuItemKind } from '../model/types';
+import type { MenuDef, MenuItem, MenuItemKind } from '../model/types';
+import { useEditor } from '../model/store';
 import { freeMenuCell } from '../model/behaviors';
 import { uid } from '../model/ops';
 import { StateIdField } from './Datapoints';
-import { MENU_CELL, MenuGrid, MenuItemView, menuRows, type MenuBehavior } from './ObjectMenu';
+import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
 
 export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: number; h: number }> = {
     button: { label: 'Schalter', icon: '⏻', w: 1, h: 1 },
@@ -21,7 +22,29 @@ const overlaps = (a: MenuItem, items: MenuItem[]) => items.some(b => b.id !== a.
  * Editor for an object menu: elements are placed freely on a grid (drag to
  * move, drag the corner to resize); the panel on the right edits the selected one.
  */
-export function MenuDesigner({ menu, onChange, onClose }: { menu: MenuBehavior; onChange: (m: Partial<MenuBehavior>) => void; onClose: () => void }) {
+/** Copies a menu item into the favourites (at the first free place). */
+export function addToFavorites(item: MenuItem) {
+    const s = useEditor.getState();
+    const fav = s.project.style?.favorites ?? { title: 'Favoriten', cols: 3, items: [] };
+    const w = Math.min(item.w, fav.cols);
+    const cell = freeMenuCell(fav.items, fav.cols, w, item.h);
+    s.updateStyle({ favorites: { ...fav, items: [...fav.items, { ...item, id: uid('mi'), w, ...cell }] } });
+}
+
+export function MenuDesigner({
+    menu,
+    onChange,
+    onClose,
+    heading = 'Menü gestalten',
+    favorites = false,
+}: {
+    menu: MenuDef;
+    onChange: (m: Partial<MenuDef>) => void;
+    onClose: () => void;
+    heading?: string;
+    /** Designing the favourites themselves (no "add to favourites"). */
+    favorites?: boolean;
+}) {
     const [sel, setSel] = useState<string | null>(menu.items[0]?.id ?? null);
     const [drag, setDrag] = useState<Drag | null>(null);
     const [preview, setPreview] = useState(false);
@@ -92,7 +115,7 @@ export function MenuDesigner({ menu, onChange, onClose }: { menu: MenuBehavior; 
         <div className="modal-backdrop" onPointerDown={e => e.target === e.currentTarget && onClose()}>
             <div className="menu-designer">
                 <div className="md-head">
-                    <strong>Menü gestalten</strong>
+                    <strong>{heading}</strong>
                     <label className="field compact">
                         <span>Titel</span>
                         <input value={menu.title} onChange={e => onChange({ title: e.target.value })} />
@@ -179,6 +202,7 @@ export function MenuDesigner({ menu, onChange, onClose }: { menu: MenuBehavior; 
                                     setItems(items.filter(i => i.id !== current.id));
                                     setSel(null);
                                 }}
+                                onFavorite={favorites ? undefined : () => addToFavorites(current)}
                                 onDuplicate={() => {
                                     const cell = freeMenuCell(items, menu.cols, current.w, current.h);
                                     const copy = { ...current, id: uid('mi'), ...cell };
@@ -222,7 +246,21 @@ function Num(props: { label: string; value: number | undefined; fallback: number
     );
 }
 
-function ItemProps({ item: i, onChange, onDelete, onDuplicate }: { item: MenuItem; onChange: (p: Partial<MenuItem>) => void; onDelete: () => void; onDuplicate: () => void }) {
+function ItemProps({
+    item: i,
+    onChange,
+    onDelete,
+    onDuplicate,
+    onFavorite,
+}: {
+    item: MenuItem;
+    onChange: (p: Partial<MenuItem>) => void;
+    onDelete: () => void;
+    onDuplicate: () => void;
+    onFavorite?: () => void;
+}) {
+    const [faved, setFaved] = useState(false);
+    useEffect(() => setFaved(false), [i.id]);
     return (
         <>
             <label className="field compact">
@@ -287,6 +325,17 @@ function ItemProps({ item: i, onChange, onDelete, onDuplicate }: { item: MenuIte
                 <input type="color" value={i.color ?? '#3d7be0'} onChange={e => onChange({ color: e.target.value })} />
             </label>
             <div className="row">
+                {onFavorite && (
+                    <button
+                        onClick={() => {
+                            onFavorite();
+                            setFaved(true);
+                        }}
+                        title="Eine Kopie dieses Elements ins Favoriten-Menü legen"
+                    >
+                        {faved ? '✓ In Favoriten' : '⭐ Zu Favoriten'}
+                    </button>
+                )}
                 <button onClick={onDuplicate}>Duplizieren</button>
                 <button className="danger" onClick={onDelete}>
                     Löschen

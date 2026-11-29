@@ -14,6 +14,7 @@ import { DEFAULT_STYLE } from '../model/style';
 import { useStateValue } from '../iobroker/connect';
 import { formatValue, normalizeValue } from '../iobroker/backend';
 import { contactLevel, temperatureColor } from '../model/behaviors';
+import { ROOM_LABELS, useLabelShown } from '../ui/Favorites';
 
 export interface FloorModelProps {
     floor: Floor;
@@ -50,7 +51,9 @@ const COLORS = {
 };
 
 export function FloorModel(props: FloorModelProps) {
-    const { floor, elevation, offset, opacity, showLabels } = props;
+    const roomLabelsShown = useLabelShown(ROOM_LABELS);
+    const { floor, elevation, offset, opacity } = props;
+    const showLabels = props.showLabels && roomLabelsShown;
     const group = useRef<THREE.Group>(null);
     const objects = useRef<THREE.Group>(null);
     const current = useRef({ offset, opacity, applied: 1 });

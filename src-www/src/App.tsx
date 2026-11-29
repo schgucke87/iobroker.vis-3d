@@ -19,6 +19,7 @@ import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
 import { EnergyCard } from './ui/Energy';
 import { ObjectMenuPopup } from './ui/ObjectMenu';
+import { FavoritesPanel, LabelFilterButton } from './ui/Favorites';
 import { weatherSummary } from './model/weather';
 
 const TOOLS: { id: Tool; label: string; key: string; icon: string }[] = [
@@ -175,6 +176,7 @@ function EditorApp() {
                     <section className="pane">
                         <Scene3D editable />
                         <FloorNav editable />
+                        <FavoritesPanel />
                         {view === '3d' && <PlaceBar />}
                     </section>
                 )}
@@ -322,6 +324,7 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
             <button className={heatmap ? 'active' : ''} onClick={() => s().setHeatmap(!heatmap)} title="Räume nach Temperatur einfärben">
                 🌡 Heatmap
             </button>
+            <LabelFilterButton />
             <WeatherChip />
             <EnergyCard />
         </nav>
@@ -358,6 +361,7 @@ function ViewerApp() {
         <div className="viewer">
             <Scene3D editable={false} />
             <FloorNav />
+            <FavoritesPanel />
             <div className="viewer-top">
                 <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`}>✎ Bearbeiten</a>
                 <ViewerQuick />

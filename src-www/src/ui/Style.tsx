@@ -10,6 +10,7 @@ import { useConnection } from '../iobroker/connect';
 import { useSnowCover } from '../view3d/useSnowCover';
 import { StateIdField } from './Datapoints';
 import { EnergySettings } from './Energy';
+import { FavoritesSettings } from './Favorites';
 
 /** Colour picker with a row of suggested colours and an optional "default" reset. */
 export function ColorField(props: {
@@ -99,6 +100,7 @@ export function StylePanel() {
 
             <WeatherSettings />
             <EnergySettings />
+            <FavoritesSettings />
 
             <h3>Grundstück</h3>
             <label className="field">

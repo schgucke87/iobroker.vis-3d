@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { create } from 'zustand';
-import type { Behavior, MenuItem } from '../model/types';
+import type { Behavior, MenuDef, MenuItem } from '../model/types';
 import { formatMeasurement, menuButtonValue, parseConfiguredValue } from '../model/behaviors';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { normalizeValue } from '../iobroker/backend';
@@ -75,7 +75,7 @@ export function ObjectMenuPopup() {
 }
 
 /** The items on their grid; `live` makes them operable. */
-export function MenuGrid({ menu, live, children }: { menu: MenuBehavior; live: boolean; children?: React.ReactNode }) {
+export function MenuGrid({ menu, live, children }: { menu: MenuDef; live: boolean; children?: React.ReactNode }) {
     return (
         <div
             className="menu-grid"

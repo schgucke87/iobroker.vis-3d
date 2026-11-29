@@ -113,8 +113,8 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     // sideboard: measurement labels and a menu for the living room
     const sideboardBehaviors: Behavior[] = bind
         ? [
-              { id: 'b_lbl1', type: 'label', stateId: 'demo.0.temperatur.wohnzimmer', prefix: 'Raum', unit: '°C', decimals: 1, offset: 0.15 },
-              { id: 'b_lbl2', type: 'label', stateId: 'demo.0.rollladen.wohnzimmer', prefix: 'Rollladen', unit: '%', decimals: 0, offset: 0.15, color: '#2e6b4f' },
+              { id: 'b_lbl1', type: 'label', stateId: 'demo.0.temperatur.wohnzimmer', prefix: 'Raum', unit: '°C', decimals: 1, offset: 0.15, category: 'Klima' },
+              { id: 'b_lbl2', type: 'label', stateId: 'demo.0.rollladen.wohnzimmer', prefix: 'Rollladen', unit: '%', decimals: 0, offset: 0.15, color: '#2e6b4f', category: 'Rollläden' },
               {
                   id: 'b_menu',
                   type: 'menu',
@@ -191,5 +191,18 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
           }
         : undefined;
 
-    return { version: 1, name: 'Beispielhaus', floors: [eg, og], assets: {}, ...(energy ? { style: { energy } } : {}) };
+    const favorites = bind
+        ? {
+              title: 'Favoriten',
+              cols: 3,
+              items: [
+                  { id: 'fav1', kind: 'button' as const, label: 'Stehlampe', icon: '💡', stateId: 'demo.0.licht.stehlampe', mode: 'toggle' as const, x: 0, y: 0, w: 1, h: 1 },
+                  { id: 'fav2', kind: 'button' as const, label: 'Küche', icon: '💡', stateId: 'demo.0.licht.kueche', mode: 'toggle' as const, x: 1, y: 0, w: 1, h: 1 },
+                  { id: 'fav3', kind: 'value' as const, label: 'PV', icon: '☀', stateId: 'demo.0.energie.pv_leistung', unit: 'W', decimals: 0, x: 2, y: 0, w: 1, h: 1 },
+                  { id: 'fav4', kind: 'slider' as const, label: 'Rollladen Wohnen', icon: '🪟', stateId: 'demo.0.rollladen.wohnzimmer', unit: '%', decimals: 0, min: 0, max: 100, step: 10, x: 0, y: 1, w: 3, h: 1 },
+              ],
+          }
+        : undefined;
+
+    return { version: 1, name: 'Beispielhaus', floors: [eg, og], assets: {}, ...(energy ? { style: { energy, favorites } } : {}) };
 }

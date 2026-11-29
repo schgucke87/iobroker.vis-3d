@@ -5,6 +5,7 @@ import type { EnergyConfig, RoofFeature } from '../model/types';
 import type { RoofFrame } from '../geometry/roof';
 import { dormerShape, pvLayout, PV_MODULE, roofPointAt } from '../geometry/roofFeatures';
 import { formatPower, num } from '../model/energy';
+import { PV_LABELS, useLabelShown } from '../ui/Favorites';
 import { buildRoofGeometry } from '../geometry/mesh';
 import { useStateValue } from '../iobroker/connect';
 import { contactLevel } from '../model/behaviors';
@@ -165,7 +166,8 @@ function PvLabel({ frame, feature: f, energy }: { frame: RoofFrame; feature: Roo
     // an array's own datapoint is in W; the total follows the energy settings
     const power = raw === undefined ? undefined : !f.stateId && energy?.inKw ? raw * 1000 : raw;
     const y = useMemo(() => roofPointAt(frame, [f.x, f.y]).top + 1.1, [frame, f.x, f.y]);
-    const text = power === undefined ? null : `☀ ${formatPower(power)}`;
+    const shown = useLabelShown(PV_LABELS);
+    const text = power === undefined || !shown ? null : `☀ ${formatPower(power)}`;
     const on = (power ?? 0) > 20;
     const label = useMemo(() => (text ? labelTexture(text, on ? '#d69600' : '#142040') : null), [text, on]);
     useEffect(() => () => label?.texture.dispose(), [label]);

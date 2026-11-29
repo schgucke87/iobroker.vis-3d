@@ -180,6 +180,8 @@ export type Behavior =
           offset?: number;
           /** Background colour of the label. */
           color?: string;
+          /** Category, for hiding groups of labels in the view (Heizung, Strom, …). */
+          category?: string;
       }
     | { id: string; type: 'action'; stateId: string; mode: 'toggle' | 'set' | 'increment'; value: string }
     | {
@@ -192,6 +194,13 @@ export type Behavior =
           cols: number;
           items: MenuItem[];
       };
+
+/** A menu: title, grid columns and the items on the grid (object menus and the favourites). */
+export interface MenuDef {
+    title: string;
+    cols: number;
+    items: MenuItem[];
+}
 
 export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text';
 
@@ -359,6 +368,8 @@ export type SkyMode = 'auto' | 'color' | 'day' | 'sunset' | 'night';
 export interface ProjectStyle {
     /** Energy system (PV, battery, grid); not merged from defaults. */
     energy?: EnergyConfig;
+    /** Favourites menu, always shown (collapsible) in the 3D view. */
+    favorites?: MenuDef & { hidden?: boolean };
     wallInterior: string;
     wallExterior: string;
     floorColor: string;

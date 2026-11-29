@@ -10,6 +10,7 @@ import { setStateValue, useConnection } from '../iobroker/connect';
 import { isTruthy, normalizeValue, type StateValue } from '../iobroker/backend';
 import { actionValue, formatMeasurement, lightColor, lightLevel } from '../model/behaviors';
 import { openObjectMenu } from '../ui/ObjectMenu';
+import { useLabelFilter } from '../ui/Favorites';
 
 /** Loads an asset prototype; re-loads when the asset store changes. */
 export function useAssetPrototype(id: string | null | undefined): THREE.Object3D | null {
@@ -104,6 +105,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
     const lights: { color: string; intensity: number; range: number }[] = [];
     const labels: { id: string; name: string; text: string; color?: string; offset: number }[] = [];
     let menu: Extract<Behavior, { type: 'menu' }> | null = null;
+    const hiddenLabels = useLabelFilter(s => s.hidden);
     let glow: { color: string; level: number } | null = null;
     let tint: string | null = null;
     let action: Extract<Behavior, { type: 'action' }> | null = null;
@@ -140,7 +142,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, onCli
                 if (v !== undefined) tint = mixColor(b.colorMin, b.colorMax, normalizeValue(v, b.min, b.max));
                 break;
             case 'label':
-                if (b.stateId) labels.push({ id: b.id, name: b.prefix, text: formatMeasurement(v, b), color: b.color, offset: b.offset ?? 0.15 });
+                if (b.stateId && !hiddenLabels.includes(b.category?.trim() ?? '')) labels.push({ id: b.id, name: b.prefix, text: formatMeasurement(v, b), color: b.color, offset: b.offset ?? 0.15 });
                 break;
             case 'action':
                 action = b;

@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { formatMeasurement } from '../model/behaviors';
 import { useStateValue } from '../iobroker/connect';
 import { MenuDesigner } from './MenuDesigner';
+import { useEditor } from '../model/store';
+import { labelCategories } from './Favorites';
 
 type Patch = Partial<Behavior>;
 
@@ -77,6 +79,24 @@ function Color(props: { label: string; value: string; onChange: (v: string) => v
         <label className="field compact">
             <span>{props.label}</span>
             <input type="color" value={props.value} onChange={e => props.onChange(e.target.value)} />
+        </label>
+    );
+}
+
+/** Category of a label, with the categories already used in the project to pick from. */
+function CategoryField({ value, onChange }: { value: string | undefined; onChange: (v: string) => void }) {
+    const project = useEditor(s => s.project);
+    const cats = labelCategories(project).filter(Boolean);
+    const defaults = ['Heizung', 'Strom', 'Wasser', 'Klima', 'Sicherheit', 'Licht'].filter(c => !cats.includes(c));
+    return (
+        <label className="field compact">
+            <span>Kategorie</span>
+            <input list="label-categories" value={value ?? ''} placeholder="z. B. Heizung" onChange={e => onChange(e.target.value)} />
+            <datalist id="label-categories">
+                {[...cats, ...defaults].map(c => (
+                    <option key={c} value={c} />
+                ))}
+            </datalist>
         </label>
     );
 }
@@ -213,6 +233,7 @@ function BehaviorFields({ b, update }: { b: Behavior; update: (p: Patch) => void
                             <input value={b.textFalse ?? ''} placeholder="aus" onChange={e => update({ textFalse: e.target.value || undefined })} />
                         </span>
                     </label>
+                    <CategoryField value={b.category} onChange={category => update({ category: category || undefined })} />
                     <Num label="Höhe über Objekt (m)" value={b.offset ?? 0.15} step={0.05} onChange={offset => update({ offset })} />
                     <Color label="Hintergrund" value={b.color ?? '#1f2430'} onChange={color => update({ color })} />
                     <LabelPreview b={b} />
