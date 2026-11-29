@@ -820,3 +820,15 @@ button.menu-item:active { transform: scale(0.97); }
 .lock-badge { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
 .lock-badge.locked { background: rgba(192, 57, 43, 0.92); }
 .lock-badge.unlocked { background: rgba(46, 139, 87, 0.92); }
+
+/* library tile menu */
+.asset-tile .asset-more { position: absolute; bottom: 22px; right: 2px; padding: 0 6px; line-height: 16px; font-size: 13px; display: none; }
+.asset-tile:hover .asset-more, .asset-tile .asset-more.open { display: block; }
+@media (hover: none) { .asset-tile .asset-more { display: block; } }
+.asset-menu {
+    position: fixed; z-index: 60; width: 190px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    display: flex; flex-direction: column; padding: 4px;
+}
+.asset-menu button { text-align: left; border: none; background: none; padding: 6px 8px; border-radius: 6px; font-size: 12px; }
+.asset-menu button:hover { background: var(--row-hover); }

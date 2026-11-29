@@ -18,6 +18,7 @@ import {
     type Unit,
 } from '../assets/importer';
 import { uid } from '../model/ops';
+import { duplicateAsset, exportAssetGLB, exportAssetPackage, importAssetPackage, isAssetPackage, PACKAGE_EXT } from '../assets/libraryOps';
 
 // the furniture editor (with its CSG library) is only loaded when it is opened
 const CadEditor = lazy(() => import('../cad/CadEditor').then(m => ({ default: m.CadEditor })));
@@ -58,6 +59,35 @@ export function LibraryPanel() {
     const [importing, setImporting] = useState<File[] | null>(null);
     const [dragOver, setDragOver] = useState(false);
     const [cad, setCad] = useState<{ asset?: AssetMeta; ai?: boolean } | null>(null);
+    const [menu, setMenu] = useState<string | null>(null);
+    const [menuPos, setMenuPos] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
+    const [busy, setBusy] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    useEffect(() => {
+        if (!menu) return;
+        const close = (e: PointerEvent) => !(e.target as HTMLElement).closest?.('.asset-menu, .asset-more') && setMenu(null);
+        window.addEventListener('pointerdown', close);
+        return () => window.removeEventListener('pointerdown', close);
+    }, [menu]);
+    const run = async (label: string, fn: () => Promise<unknown>) => {
+        setMenu(null);
+        setBusy(label);
+        setError(null);
+        try {
+            await fn();
+        } catch (e) {
+            setError(`${label} fehlgeschlagen: ${String((e as Error)?.message ?? e)}`);
+        } finally {
+            setBusy(null);
+        }
+    };
+    /** Model files go to the import dialog; vis-3d object files straight into the library. */
+    const takeFiles = (files: File[]) => {
+        const packages = files.filter(isAssetPackage);
+        const models = files.filter(f => !isAssetPackage(f));
+        if (packages.length) void run('Import', async () => { for (const f of packages) await importAssetPackage(f); });
+        if (models.length) setImporting(models);
+    };
 
     const assets = useMemo(() => allAssets(project), [project]);
     const shown = assets.filter(
@@ -68,8 +98,8 @@ export function LibraryPanel() {
         const input = document.createElement('input');
         input.type = 'file';
         input.multiple = true;
-        input.accept = ACCEPT;
-        input.onchange = () => input.files?.length && setImporting([...input.files]);
+        input.accept = `${ACCEPT},${PACKAGE_EXT}`;
+        input.onchange = () => input.files?.length && takeFiles([...input.files]);
         input.click();
     };
 
@@ -84,13 +114,17 @@ export function LibraryPanel() {
             onDrop={e => {
                 e.preventDefault();
                 setDragOver(false);
-                if (e.dataTransfer.files.length) setImporting([...e.dataTransfer.files]);
+                if (e.dataTransfer.files.length) takeFiles([...e.dataTransfer.files]);
             }}
         >
             <button className="import-btn" onClick={pickFiles}>
                 ⤓ Modell importieren …
             </button>
-            <div className="hint-small">GLB, glTF, OBJ (+MTL), FBX, STL oder ein ZIP mit allem – auch per Drag & Drop. Texturen einfach mit auswählen.</div>
+            <div className="hint-small">
+                GLB, glTF, OBJ (+MTL), FBX, STL oder ein ZIP mit allem – auch per Drag &amp; Drop. Texturen einfach mit auswählen. Exportierte vis-3d-Objekte ({PACKAGE_EXT}) werden direkt übernommen.
+            </div>
+            {busy && <div className="hint-small">{busy} …</div>}
+            {error && <div className="warn">{error}</div>}
             <button className="import-btn" onClick={() => setCad({ ai: true })} title="ChatGPT oder Gemini baut das Objekt aus einer Beschreibung (oder einem Foto)">
                 ✨ Mit KI erzeugen …
             </button>
@@ -115,6 +149,41 @@ export function LibraryPanel() {
                     >
                         <div className="thumb">{thumbnailFor(a) ? <img src={thumbnailFor(a)} alt="" /> : <span>?</span>}</div>
                         <div className="asset-name">{a.name}</div>
+                        <button
+                            className={`asset-more ${menu === a.id ? 'open' : ''}`}
+                            title="Duplizieren, Exportieren …"
+                            onClick={e => {
+                                e.stopPropagation();
+                                // fixed position: the side panel would clip it
+                                const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                setMenuPos({ left: Math.max(8, Math.min(r.right - 190, window.innerWidth - 198)), top: Math.min(r.bottom + 4, window.innerHeight - 170) });
+                                setMenu(menu === a.id ? null : a.id);
+                            }}
+                        >
+                            ⋯
+                        </button>
+                        {menu === a.id && (
+                            <div className="asset-menu" style={menuPos} onClick={e => e.stopPropagation()}>
+                                <button onClick={() => run('Duplizieren', () => duplicateAsset(a))}>⧉ Duplizieren</button>
+                                {!isBuiltin(a.id) && (
+                                    <button
+                                        onClick={() => {
+                                            setMenu(null);
+                                            const name = prompt('Neuer Name', a.name);
+                                            if (name?.trim()) s().addAsset({ ...a, name: name.trim() });
+                                        }}
+                                    >
+                                        ✎ Umbenennen
+                                    </button>
+                                )}
+                                <button onClick={() => run('Export', () => exportAssetPackage(a))} title="Mit Name, Kategorie und Möbel-Editor-Daten – zum Import in vis-3d">
+                                    ⤒ Exportieren (vis-3d)
+                                </button>
+                                <button onClick={() => run('Export', () => exportAssetGLB(a))} title="Für Blender und andere 3D-Programme">
+                                    ⤒ Exportieren (GLB)
+                                </button>
+                            </div>
+                        )}
                         {a.cad && (
                             <button
                                 className="asset-edit"

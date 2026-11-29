@@ -84,6 +84,9 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 **ioBroker-Anbindung**
 - Verbindung über den web-Adapter (Websocket), Live-Werte per Abo nur für die verwendeten Datenpunkte
 - Datenpunkt-Browser mit Suche (Name, ID, Rolle), Filter nach Raum (`enum.rooms`) und Rolle, Live-Werten
+- **Bibliothek**: über „⋯“ an jedem Objekt **duplizieren** (auch eingebaute Modelle – die Kopie ist ein eigenes Objekt,
+  z. B. für eine andere Farbe), **umbenennen** und **exportieren**: als vis-3d-Objekt (`.vis3d-asset`, mit Name, Kategorie,
+  Befestigung und Möbel-Editor-Daten; per „Modell importieren“ oder Drag & Drop wieder einlesen) oder als GLB für Blender & Co.
 - **Verhalten** an jedem Objekt, auch an importierten Modellen:
   - *Leuchten*: echte Lichtquelle + leuchtende Teile, Schalter oder Dimmer, optional mit Ein/Aus-Datenpunkt und
     **Lichtfarbe aus Datenpunkten** (RGB, Farbton/Sättigung, Farbtemperatur in Kelvin oder Mired, CIE xy, R/G/B einzeln) – z. B. für Philips Hue
