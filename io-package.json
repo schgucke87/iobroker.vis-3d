@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.21.0",
+    "version": "0.21.1",
     "news": {
+      "0.21.1": {
+        "en": "Outer corners: walls of some lengths (e.g. 5.45 m) got no mitre, leaving a light strip at the corner",
+        "de": "Außenecken: Wände mit manchen Längen (z. B. 5,45 m) bekamen keine Gehrung, ein heller Streifen stand an der Ecke"
+      },
       "0.21.0": {
         "en": "Upper storeys fly away and back when switching floors; the 3D view no longer draws when idle; models and export compressed",
         "de": "Obere Stockwerke fliegen beim Wechsel weg und zurück; 3D-Ansicht zeichnet im Stillstand nicht mehr; Modelle und Export komprimiert"
@@ -78,10 +82,6 @@
       "0.7.0": {
         "en": "Mirror objects and parts in the furniture editor, adjustable base light at night, snow no longer glows at night",
         "de": "Objekte und Teile im Möbel-Editor spiegeln, einstellbare Grundbeleuchtung nachts, Schnee leuchtet nachts nicht mehr"
-      },
-      "0.6.0": {
-        "en": "Create and change objects with AI (ChatGPT or Gemini, optionally from a photo/sketch)",
-        "de": "Objekte per KI erzeugen und ändern (ChatGPT oder Gemini, optional mit Foto/Skizze)"
       }
     },
     "titleLang": {

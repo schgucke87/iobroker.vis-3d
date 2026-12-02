@@ -76,8 +76,10 @@ export function buildWallGeometry(frame: WallFrame, bottom: number, top?: [numbe
         const v = pos.getY(i);
         const z = pos.getZ(i);
         const side = z / t; // 0 = right side, 1 = left side
-        if (Math.abs(u) < 1e-7) u = frame.uStartRight + (frame.uStartLeft - frame.uStartRight) * side;
-        else if (Math.abs(u - L) < 1e-7) u = frame.uEndRight + (frame.uEndLeft - frame.uEndRight) * side;
+        // the positions are 32-bit floats: a length like 5.45 m comes back as 5.4499998, so compare loosely
+        // (openings keep 5 cm away from the ends, nothing else lies this close)
+        if (Math.abs(u) < 1e-4) u = frame.uStartRight + (frame.uStartLeft - frame.uStartRight) * side;
+        else if (Math.abs(u - L) < 1e-4) u = frame.uEndRight + (frame.uEndLeft - frame.uEndRight) * side;
         const w = z - t / 2;
         pos.setXYZ(i, sx + dx * u + nx * w, v, sy + dy * u + ny * w);
     }

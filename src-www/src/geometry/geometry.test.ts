@@ -106,6 +106,22 @@ describe('wall mitres', () => {
         expect(lo).toBeCloseTo(0.15);
         expect(hi).toBeCloseTo(fr.length - 0.15);
     });
+
+    it('mitres the wall mesh also for lengths that are not exact as 32-bit floats', async () => {
+        const { buildWallGeometry } = await import('./mesh');
+        const f = floor();
+        // 5.45 m comes back from the mesh as 5.4499998 – the end must still get its mitre
+        rect(f, 5.45, 4.3);
+        const g = computeWallGeometry(f);
+        for (const fr of Object.values(g.frames)) {
+            const geo = buildWallGeometry(fr, 0);
+            const bb = geo.boundingBox!;
+            // outer corners: each wall reaches the outer face of the walls it meets
+            const along = fr.dir[0] !== 0 ? [bb.min.x, bb.max.x, 5.55] : [bb.min.z, bb.max.z, 4.4];
+            expect(along[0]).toBeCloseTo(-0.1, 4);
+            expect(along[1]).toBeCloseTo(along[2], 4);
+        }
+    });
 });
 
 describe('editing', () => {
