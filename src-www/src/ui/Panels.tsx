@@ -1,4 +1,4 @@
-import { HIT_AREAS, setHitArea, usePrefs, type HitArea } from './prefs';
+import { HIT_AREAS, QUALITY, QUALITY_LABELS, resolveQuality, setHitArea, setQuality, useQuality, usePrefs, type HitArea, type Quality } from './prefs';
 import { detectFromTemplate, useWallProposals } from '../editor2d/wallProposals';
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -379,6 +379,32 @@ function HitAreaField() {
                 </select>
             </label>
             <div className="hint-small">Vergrößert den Bereich, in dem ein Klick ein Objekt trifft – hilfreich bei kleinen Objekten wie Spots oder Sensoren. Gilt für Grundriss und 3D.</div>
+            <QualityField />
+        </>
+    );
+}
+
+/** Graphics quality of this device (phones and tablets: economical by default). */
+export function QualityField() {
+    const quality = useQuality(st => st.quality);
+    const level = resolveQuality(quality);
+    return (
+        <>
+            <label className="field">
+                <span>Grafikqualität</span>
+                <select value={quality} onChange={e => setQuality(e.target.value as Quality)}>
+                    {(Object.keys(QUALITY_LABELS) as Quality[]).map(k => (
+                        <option key={k} value={k}>
+                            {QUALITY_LABELS[k]}
+                            {k === 'auto' ? ` (${level === 'low' ? 'sparsam' : 'hoch'})` : ''}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <div className="hint-small">
+                Sparsam: geringere Auflösung, einfachere Schatten, bis zu {QUALITY.low.lights} statt {QUALITY.high.lights} gleichzeitig leuchtende Lampen (die nächstgelegenen;
+                alle anderen glühen weiter), weniger Regen/Schnee. Gilt nur für dieses Gerät.
+            </div>
         </>
     );
 }

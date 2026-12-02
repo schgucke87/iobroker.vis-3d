@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { createBuiltin, isBuiltin } from './builtin';
+import { mergeModel } from './optimize';
 import type { FileStore } from '../iobroker/backend';
 
 let remote: FileStore | null = null;
@@ -65,7 +66,10 @@ export function loadAsset(id: string): Promise<THREE.Object3D | null> {
     let p = cache.get(id);
     if (!p) {
         p = (async () => {
-            if (isBuiltin(id)) return createBuiltin(id);
+            if (isBuiltin(id)) {
+                const obj = createBuiltin(id);
+                return obj ? mergeModel(obj) : null;
+            }
             const data = await getAssetData(id);
             if (!data) return null;
             const gltf = await loader.parseAsync(data, '');
@@ -76,7 +80,8 @@ export function loadAsset(id: string): Promise<THREE.Object3D | null> {
                     m.receiveShadow = true;
                 }
             });
-            return gltf.scene;
+            // one mesh per material: far fewer draw calls (see optimize.ts)
+            return mergeModel(gltf.scene);
         })().catch(err => {
             console.error(`Asset ${id} konnte nicht geladen werden`, err);
             return null;

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useQualitySettings } from '../ui/prefs';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { ProjectStyle } from '../model/types';
@@ -54,6 +55,7 @@ function rand(seed: number) {
 
 /** Falling rain streaks; the density follows the intensity, the slant the wind. */
 function Rain({ intensity, wind, shelter, light }: { intensity: number; wind: [number, number]; shelter?: Shelter; light: number }) {
+    const share = useQualitySettings().particles;
     const MAX = 9000;
     const { geometry, drops } = useMemo(() => {
         const r = rand(7);
@@ -73,7 +75,7 @@ function Rain({ intensity, wind, shelter, light }: { intensity: number; wind: [n
 
     useFrame((_, dtRaw) => {
         const dt = Math.min(dtRaw, 0.1);
-        const count = Math.round(MAX * Math.min(1, Math.max(0.08, intensity)));
+        const count = Math.round(MAX * share * Math.min(1, Math.max(0.08, intensity)));
         const fall = 11 + intensity * 4;
         const [vx, vz] = wind;
         // a streak shows the way of a drop during ~1/25 s
@@ -127,6 +129,7 @@ function flakeTexture() {
 
 /** Slowly drifting snowflakes. */
 function Snow({ intensity, wind, shelter, light }: { intensity: number; wind: [number, number]; shelter?: Shelter; light: number }) {
+    const share = useQualitySettings().particles;
     const MAX = 7000;
     const { geometry, phase } = useMemo(() => {
         const r = rand(11);
@@ -159,7 +162,7 @@ function Snow({ intensity, wind, shelter, light }: { intensity: number; wind: [n
     useFrame((_, dtRaw) => {
         const dt = Math.min(dtRaw, 0.1);
         time.current += dt;
-        const count = Math.round(MAX * Math.min(1, Math.max(0.1, intensity)));
+        const count = Math.round(MAX * share * Math.min(1, Math.max(0.1, intensity)));
         const pos = geometry.attributes.position.array as Float32Array;
         const half = AREA / 2;
         const [vx, vz] = wind;

@@ -9,6 +9,7 @@ import { applySnowOpacity, setSnowDaylight, snowMaterial, surfaceMaterial } from
 import { daylight, DEFAULT_LOCATION, moonPhase, moonPosition, sunDirection, sunPosition, type MoonPhase, type SunPosition } from '../model/sun';
 import { litFromForPhase, SkyBodies } from './SkyBodies';
 import { useConnection } from '../iobroker/connect';
+import { useQualitySettings } from '../ui/prefs';
 
 interface LightSetup {
     hemiSky: string;
@@ -76,6 +77,7 @@ export function Environment({
     /** Opacity of the lying snow, 0 = none (see useSnowCover / snowOpacity). */
     snowCover?: number;
 }) {
+    const shadowSize = useQualitySettings().shadowMapSize;
     // the moon phase is always the real one, also for the fixed sky presets
     const live = useLiveSun(true);
     const ground = useMemo(
@@ -197,7 +199,9 @@ export function Environment({
                 color={l.sunColor}
                 intensity={l.sun}
                 castShadow={l.sun > 0.05}
-                shadow-mapSize={[2048, 2048]}
+                // the key: a new map size needs a new shadow map
+                key={shadowSize}
+                shadow-mapSize={[shadowSize, shadowSize]}
                 shadow-camera-left={-25}
                 shadow-camera-right={25}
                 shadow-camera-top={25}

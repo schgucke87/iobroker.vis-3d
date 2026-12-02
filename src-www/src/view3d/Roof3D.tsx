@@ -51,9 +51,9 @@ export function Roof3D(props: {
         () => ({
             wall: new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.9 }),
             frame: new THREE.MeshStandardMaterial({ color: '#4a4f57', roughness: 0.5 }),
-            glass: new THREE.MeshPhysicalMaterial({ color: '#9cc7e6', roughness: 0.05, transparent: true, opacity: 0.45 }),
-            glassOpen: new THREE.MeshPhysicalMaterial({ color: '#ff8a4c', roughness: 0.2, transparent: true, opacity: 0.6 }),
-            glassTilted: new THREE.MeshPhysicalMaterial({ color: '#ffcf4a', roughness: 0.2, transparent: true, opacity: 0.6 }),
+            glass: new THREE.MeshStandardMaterial({ color: '#9cc7e6', roughness: 0.05, transparent: true, opacity: 0.45 }),
+            glassOpen: new THREE.MeshStandardMaterial({ color: '#ff8a4c', roughness: 0.2, transparent: true, opacity: 0.6 }),
+            glassTilted: new THREE.MeshStandardMaterial({ color: '#ffcf4a', roughness: 0.2, transparent: true, opacity: 0.6 }),
         }),
         [wallColor],
     );

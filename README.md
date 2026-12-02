@@ -219,6 +219,16 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   und Wetter** direkt umschalten (nur für diesen Bildschirm); die Ansicht startet mit dem ganzen Gebäude
   und klappt dann in die Explosionsansicht auf
 
+## Leistung (Handy & Tablet)
+
+- Modelle werden beim Laden zu einem Mesh pro Material zusammengefasst (ein Busch aus vielen Blättern ist ein
+  Zeichenaufruf statt Dutzender)
+- Der Sonnenschatten wird nur neu berechnet, wenn sich etwas Schattenwerfendes oder die Sonne bewegt hat
+- Eine feste Zahl echter Lampenlichter wird den nächstgelegenen eingeschalteten Lampen zugeteilt; alle Lampen
+  glühen weiter, Ein-/Ausschalten löst kein Neuübersetzen der Shader mehr aus
+- **Grafikqualität** pro Gerät (Bearbeiten → Stockwerke → Bedienung): Automatisch wählt auf Touch-Geräten „Sparsam“
+  (Auflösung bis 1,5×, kleinere Schattenkarte, 6 statt 12 Lampenlichter, weniger Regen/Schnee)
+
 ## Als Web-App
 
 vis-3d lässt sich wie eine App installieren (eigenes Symbol, Vollbild ohne Browserleiste, schneller Start):

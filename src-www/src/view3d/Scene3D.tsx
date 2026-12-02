@@ -7,6 +7,9 @@ import type { DetectedRoom, Floor, Project, Vec2 } from '../model/types';
 import { FloorModel } from './FloorModel';
 import { Roof3D } from './Roof3D';
 import { LightCulling } from './LightCulling';
+import { ShadowUpdater } from './ShadowUpdater';
+import { LightPool } from './LightPool';
+import { useQualitySettings } from '../ui/prefs';
 import { detectRooms } from '../geometry/rooms';
 import { pointInPolygon } from '../geometry/vec';
 import { FreeDrag, type FreeDragHandle } from './FreeDrag';
@@ -168,6 +171,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
     const [selectedGroup, setSelectedGroup] = useState<THREE.Group | null>(null);
     const [placePoint, setPlacePoint] = useState<Vec2 | null>(null);
 
+    const quality = useQualitySettings();
     const controls = useRef<CameraControls>(null);
     const [focusRoom, setFocusRoom] = useState<DetectedRoom | null>(null);
     const [hover, setHover] = useState<{ floor: string; room: number } | null>(null);
@@ -301,13 +305,15 @@ export function Scene3D({ editable }: { editable: boolean }) {
     };
 
     return (
-        <Canvas shadows camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}>
+        <Canvas shadows dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}>
             {/* the first <Html> overlay mounted in the scene stays empty (drei + React 19): this one takes that place */}
             <Html position={[0, -1000, 0]} style={{ display: 'none' }}>
                 <span />
             </Html>
             {/* the ground hides the basement: fade it out while a basement is selected */}
             {!NO_LIGHT_CULL && <LightCulling project={project} />}
+            <ShadowUpdater />
+            <LightPool size={quality.lights} />
             <Environment style={style} groundOpacity={focusKind === 'basement' ? 0.12 : 1} shelter={shelter} snowCover={snow} />
 
             {project.floors.map((f, i) => {

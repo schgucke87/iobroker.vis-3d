@@ -11,6 +11,7 @@ import { isTruthy, normalizeValue, type StateValue } from '../iobroker/backend';
 import { actionValue, formatMeasurement, lightColor, lightLevel } from '../model/behaviors';
 import { openObjectMenu } from '../ui/ObjectMenu';
 import { INDOOR_DECAY, OUTDOOR_DECAY } from './LightCulling';
+import { LampLight } from './LightPool';
 import { useLabelFilter } from '../ui/Favorites';
 
 /** Loads an asset prototype; re-loads when the asset store changes. */
@@ -197,14 +198,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
             onPointerOut={runAction ? () => (document.body.style.cursor = '') : undefined}
         >
             {lights.map((l, i) => (
-                <pointLight
-                    key={i}
-                    position={lightPos}
-                    color={l.color}
-                    intensity={l.intensity}
-                    distance={l.range}
-                    decay={lightOutside ? OUTDOOR_DECAY : INDOOR_DECAY}
-                />
+                <LampLight key={i} position={lightPos} color={l.color} intensity={l.intensity} range={l.range} decay={lightOutside ? OUTDOOR_DECAY : INDOOR_DECAY} />
             ))}
             {openMenu && labels.length === 0 && (
                 <Html position={[0, h / 2, 0]} center zIndexRange={[19, 0]} style={{ pointerEvents: 'none' }}>

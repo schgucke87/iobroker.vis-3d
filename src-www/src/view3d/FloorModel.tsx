@@ -126,10 +126,10 @@ export function FloorModel(props: FloorModelProps) {
             wallSelected: std(COLORS.wallSelected),
             floor: std(COLORS.floor, { roughness: 0.8 }),
             frame: std(COLORS.frame, { roughness: 0.5 }),
-            glass: new THREE.MeshPhysicalMaterial({ color: COLORS.glass, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.35 }),
+            glass: new THREE.MeshStandardMaterial({ color: COLORS.glass, roughness: 0.05, transparent: true, opacity: 0.35 }),
             leaf: std(COLORS.leaf, { roughness: 0.6 }),
-            glassOpen: new THREE.MeshPhysicalMaterial({ color: '#ff8a4c', roughness: 0.2, transparent: true, opacity: 0.6 }),
-            glassTilted: new THREE.MeshPhysicalMaterial({ color: '#ffcf4a', roughness: 0.2, transparent: true, opacity: 0.6 }),
+            glassOpen: new THREE.MeshStandardMaterial({ color: '#ff8a4c', roughness: 0.2, transparent: true, opacity: 0.6 }),
+            glassTilted: new THREE.MeshStandardMaterial({ color: '#ffcf4a', roughness: 0.2, transparent: true, opacity: 0.6 }),
             frameOpen: std('#ff8a4c', { roughness: 0.5 }),
             shutter: std('#7b818c', { roughness: 0.7 }),
             /** Coloured/textured wall and floor materials, created on demand. */
