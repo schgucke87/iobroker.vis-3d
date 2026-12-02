@@ -202,7 +202,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Objekte: Farbe pro Material des Modells (z. B. Bezug, Kissen und Füße eines Sofas), auch bei importierten Modellen
 
 **3D-Ansicht**
-- Gesamtes Gebäude → Stockwerk → Raum: Kamera fliegt jeweils weich auf das Ziel, obere Stockwerke werden ausgeblendet;
+- Gesamtes Gebäude → Stockwerk → Raum: Kamera fliegt jeweils weich auf das Ziel, obere Stockwerke fliegen samt Dach
+  nach oben weg (und zurück, wenn man sie wieder wählt);
   Stockwerke und Räume nahezu von oben, gerade ausgerichtet und formatfüllend ins Display eingepasst
 - Explosionsansicht (Stockwerke so weit auseinandergezogen, dass jedes Stockwerk ganz einsehbar ist; das Dach hebt
   im selben Abstand wie die Stockwerke ab und klappt auseinander)
@@ -226,6 +227,11 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Der Sonnenschatten wird nur neu berechnet, wenn sich etwas Schattenwerfendes oder die Sonne bewegt hat
 - Eine feste Zahl echter Lampenlichter wird den nächstgelegenen eingeschalteten Lampen zugeteilt; alle Lampen
   glühen weiter, Ein-/Ausschalten löst kein Neuübersetzen der Shader mehr aus
+- **Stillstand**: Die 3D-Ansicht zeichnet nur, wenn sich etwas tut (Bedienung, Kamerafahrt, neue Werte, Animationen);
+  bei Regen, Schnee, Wolken und Gewitter läuft sie durchgehend – schont Akku und Wandtablets
+- **Komprimierte Modelle**: importierte 3D-Modelle werden gzip-komprimiert gespeichert (etwa ein Fünftel der Größe,
+  schnelleres Laden über die ioBroker-Verbindung); ältere werden beim ersten Laden im Editor umgestellt. Der Export
+  ist ebenfalls komprimiert (`.vis3d.json.gz`), „Öffnen“ liest beide Formate
 - **Grafikqualität** pro Gerät (Bearbeiten → Stockwerke → Bedienung): Automatisch wählt auf Touch-Geräten „Sparsam“
   (Auflösung bis 1,5×, kleinere Schattenkarte, 6 statt 12 Lampenlichter, weniger Regen/Schnee)
 

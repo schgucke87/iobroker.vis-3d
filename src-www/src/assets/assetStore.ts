@@ -10,6 +10,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { createBuiltin, isBuiltin } from './builtin';
 import { mergeModel } from './optimize';
+import { canCompress, gunzip, gzip, isGzip } from './gzip';
 import type { FileStore } from '../iobroker/backend';
 
 let remote: FileStore | null = null;
@@ -46,10 +47,36 @@ function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T
     );
 }
 
-export const putAssetData = (id: string, data: ArrayBuffer): Promise<unknown> =>
+const writeRaw = (id: string, data: ArrayBuffer): Promise<unknown> =>
     remote ? remote.writeBinary(assetPath(id), data) : tx('readwrite', s => s.put(data, id));
-export const getAssetData = async (id: string): Promise<ArrayBuffer | undefined> =>
+const readRaw = async (id: string): Promise<ArrayBuffer | undefined> =>
     remote ? ((await remote.readBinary(assetPath(id))) ?? undefined) : tx<ArrayBuffer | undefined>('readonly', s => s.get(id));
+
+/** Stores a model, gzip-compressed (about a fifth of the size) where the browser can. */
+export const putAssetData = async (id: string, data: ArrayBuffer): Promise<unknown> => writeRaw(id, canCompress() && !isGzip(data) ? await gzip(data) : data);
+
+/** Models stored before compression existed are compressed once when they are read (if we may write). */
+const recompressed = new Set<string>();
+
+/** Reads a model (GLB), unpacking it if it is stored compressed. */
+export const getAssetData = async (id: string): Promise<ArrayBuffer | undefined> => {
+    const data = await readRaw(id);
+    if (!data) return undefined;
+    if (isGzip(data)) return gunzip(data);
+    if (canCompress() && !recompressed.has(id) && allowRecompress) {
+        recompressed.add(id);
+        void gzip(data)
+            .then(z => writeRaw(id, z))
+            .catch(() => undefined);
+    }
+    return data;
+};
+
+let allowRecompress = false;
+/** The editor may rewrite stored models compressed (the viewer only reads). */
+export function setRecompressAssets(on: boolean) {
+    allowRecompress = on;
+}
 export const deleteAssetData = (id: string): Promise<unknown> =>
     remote ? remote.delete(assetPath(id)) : tx('readwrite', s => s.delete(id));
 

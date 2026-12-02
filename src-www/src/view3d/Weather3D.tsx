@@ -73,7 +73,8 @@ function Rain({ intensity, wind, shelter, light }: { intensity: number; wind: [n
     const material = useMemo(() => new THREE.LineBasicMaterial({ color: '#aebfd2', transparent: true, opacity: 0.55, depthWrite: false }), []);
     useEffect(() => () => material.dispose(), [material]);
 
-    useFrame((_, dtRaw) => {
+    useFrame((state, dtRaw) => {
+        state.invalidate(); // weather moves all the time: keep drawing
         const dt = Math.min(dtRaw, 0.1);
         const count = Math.round(MAX * share * Math.min(1, Math.max(0.08, intensity)));
         const fall = 11 + intensity * 4;
@@ -159,7 +160,8 @@ function Snow({ intensity, wind, shelter, light }: { intensity: number; wind: [n
         [geometry, material, texture],
     );
     const time = useRef(0);
-    useFrame((_, dtRaw) => {
+    useFrame((state, dtRaw) => {
+        state.invalidate(); // weather moves all the time: keep drawing
         const dt = Math.min(dtRaw, 0.1);
         time.current += dt;
         const count = Math.round(MAX * share * Math.min(1, Math.max(0.1, intensity)));
@@ -232,7 +234,8 @@ function Clouds({ cover, dark, wind, light }: { cover: number; dark: number; win
         }));
     }, []);
     const refs = useRef<(THREE.Sprite | null)[]>([]);
-    useFrame((_, dtRaw) => {
+    useFrame((state, dtRaw) => {
+        state.invalidate(); // weather moves all the time: keep drawing
         const dt = Math.min(dtRaw, 0.1);
         const [vx, vz] = wind;
         const half = RANGE / 2;
@@ -264,7 +267,8 @@ function Clouds({ cover, dark, wind, light }: { cover: number; dark: number; win
 function Lightning({ onFlash }: { onFlash: (v: number) => void }) {
     const light = useRef<THREE.DirectionalLight>(null);
     const state = useRef({ next: 2 + Math.random() * 4, t: 0, flash: 0 });
-    useFrame((_, dt) => {
+    useFrame((root, dt) => {
+        root.invalidate(); // weather moves all the time: keep drawing
         const s = state.current;
         s.t += dt;
         if (s.t > s.next) {

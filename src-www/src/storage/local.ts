@@ -5,6 +5,7 @@
  * - Standalone: the browser's localStorage (models in IndexedDB).
  * Plus JSON export/import with the models embedded.
  */
+import { canCompress, gunzip, gzip, isGzip } from '../assets/gzip';
 import type { Project } from '../model/types';
 import { normalizeProject } from '../model/store';
 import { base64ToBuffer, bufferToBase64, getAssetData, putAssetData, setAssetFiles } from '../assets/assetStore';
@@ -77,10 +78,13 @@ export async function exportProject(p: Project) {
         if (data) assetData[id] = bufferToBase64(data);
     }
     const file: ProjectFile = { ...p, assetData };
-    const blob = new Blob([JSON.stringify(file)], { type: 'application/json' });
+    const json = new TextEncoder().encode(JSON.stringify(file));
+    // compressed (about a quarter of the size; the models in it compress well); "Öffnen" reads both
+    const zipped = canCompress();
+    const blob = new Blob([zipped ? await gzip(json.buffer as ArrayBuffer) : json], { type: zipped ? 'application/gzip' : 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `${p.name.replace(/[^\w\-äöüÄÖÜß ]+/g, '_') || 'projekt'}.vis3d.json`;
+    a.download = `${p.name.replace(/[^\w\-äöüÄÖÜß ]+/g, '_') || 'projekt'}.vis3d.json${zipped ? '.gz' : ''}`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -89,12 +93,14 @@ export function importProjectFile(): Promise<Project> {
     return new Promise((resolve, reject) => {
         const input = document.createElement('input');
         input.type = 'file';
-        input.accept = '.json,application/json';
+        input.accept = '.json,.gz,application/json,application/gzip';
         input.onchange = async () => {
             const file = input.files?.[0];
             if (!file) return reject(new Error('Keine Datei gewählt'));
             try {
-                const { assetData, ...p } = JSON.parse(await file.text()) as ProjectFile;
+                const buf = await file.arrayBuffer();
+                const text = new TextDecoder().decode(isGzip(buf) ? await gunzip(buf) : buf);
+                const { assetData, ...p } = JSON.parse(text) as ProjectFile;
                 if (p.version !== 1 || !Array.isArray(p.floors)) throw new Error('Unbekanntes Dateiformat');
                 for (const [id, b64] of Object.entries(assetData ?? {})) await putAssetData(id, base64ToBuffer(b64));
                 resolve(normalizeProject(p));

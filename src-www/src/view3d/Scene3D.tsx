@@ -8,6 +8,7 @@ import { FloorModel } from './FloorModel';
 import { Roof3D } from './Roof3D';
 import { LightCulling } from './LightCulling';
 import { ShadowUpdater } from './ShadowUpdater';
+import { FrameDriver } from './FrameDriver';
 import { LightPool } from './LightPool';
 import { useQualitySettings } from '../ui/prefs';
 import { detectRooms } from '../geometry/rooms';
@@ -305,7 +306,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
     };
 
     return (
-        <Canvas shadows dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}>
+        <Canvas shadows frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}>
             {/* the first <Html> overlay mounted in the scene stays empty (drei + React 19): this one takes that place */}
             <Html position={[0, -1000, 0]} style={{ display: 'none' }}>
                 <span />
@@ -313,6 +314,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
             {/* the ground hides the basement: fade it out while a basement is selected */}
             {!NO_LIGHT_CULL && <LightCulling project={project} />}
             <ShadowUpdater />
+            <FrameDriver />
             <LightPool size={quality.lights} />
             <Environment style={style} groundOpacity={focusKind === 'basement' ? 0.12 : 1} shelter={shelter} snowCover={snow} />
 
@@ -323,13 +325,15 @@ export function Scene3D({ editable }: { editable: boolean }) {
                 const isFocus = i === focusIndex;
                 // the roof opens when its storey is selected, and disappears with the storey
                 const roofState = isFocus ? 'open' : hidden ? 'hidden' : 'closed';
+                // storeys above the selected one fly up and away (the higher, the further) instead of just fading
+                const fly = hidden ? FLY_AWAY + Math.max(0, elevations[i] - focusElevation) * 1.5 : 0;
                 return (
                     <group key={f.id}>
                     {f.roof && (
                         <Roof3D
                             floor={f}
                             elevation={elevations[i]}
-                            offset={offsets[i] + roofLift[i]}
+                            offset={offsets[i] + roofLift[i] + fly}
                             state={roofState}
                             spread={roofLift[i] > 0}
                             snow={snow}
@@ -349,7 +353,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                         key={f.id}
                         floor={f}
                         elevation={elevations[i]}
-                        offset={offsets[i]}
+                        offset={offsets[i] + fly}
                         opacity={hidden ? 0 : 1}
                         showLabels={isFocus}
                         interactive={!editable && !hidden}
@@ -573,6 +577,9 @@ function isOutdoorSpot(f: Floor, x: number, y: number): boolean {
     const [x0, y0, x1, y1] = c.box;
     return !(x > x0 + m && x < x1 - m && y > y0 + m && y < y1 - m);
 }
+
+/** How far a hidden storey flies up (m), plus more for the ones further above. */
+const FLY_AWAY = 9;
 
 /** ?nolightcull: lamps shine through walls again (for comparing). */
 const NO_LIGHT_CULL = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nolightcull');

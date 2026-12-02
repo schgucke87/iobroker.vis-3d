@@ -61,7 +61,7 @@ export function Roof3D(props: {
 
     const group = useRef<THREE.Group>(null);
     const anim = useRef({ lift: props.state === 'closed' ? 0 : 1, opacity: props.state === 'closed' ? 1 : 0, offset: props.offset });
-    useFrame((_, dt) => {
+    useFrame((state, dt) => {
         const g = group.current;
         if (!g) return;
         const a = anim.current;
@@ -69,9 +69,15 @@ export function Roof3D(props: {
         const lift = props.state === 'open' ? 1 : 0;
         const opacity = props.state === 'closed' ? 1 : 0;
         a.lift += (lift - a.lift) * k;
-        a.opacity += (opacity - a.opacity) * (props.state === 'hidden' ? 1 : k);
+        // a hidden roof flies away with its storey, fading slowly
+        a.opacity += (opacity - a.opacity) * (props.state === 'hidden' ? 1 - Math.exp(-dt * 2.2) : k);
         a.offset += (props.offset - a.offset) * k;
         if (Math.abs(a.opacity - opacity) < 1e-3) a.opacity = opacity;
+        if (Math.abs(props.offset - a.offset) < 1e-3) a.offset = props.offset;
+        if (Math.abs(lift - a.lift) < 1e-3) a.lift = lift;
+        const spreadTo = props.spread ? 1 : 0;
+        if (Math.abs(spreadTo - spread.current) < 1e-3) spread.current = spreadTo;
+        if (a.opacity !== opacity || a.offset !== props.offset || a.lift !== lift || spread.current !== spreadTo) state.invalidate();
         g.position.y = props.elevation + a.offset + a.lift * 3;
         spread.current += ((props.spread ? 1 : 0) - spread.current) * k;
         parts?.forEach((p, i) => planeRefs.current[i]?.position.set(p.dir[0] * spread.current * SPREAD, 0, p.dir[1] * spread.current * SPREAD));

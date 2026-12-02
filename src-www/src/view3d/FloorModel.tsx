@@ -176,13 +176,16 @@ export function FloorModel(props: FloorModelProps) {
         [mats],
     );
 
-    useFrame((_, dt) => {
+    useFrame((state, dt) => {
         const g = group.current;
         if (!g) return;
         const c = current.current;
         const k = 1 - Math.exp(-dt * 6);
         c.offset += (offset - c.offset) * k;
-        c.opacity += (opacity - c.opacity) * k;
+        // fading out slowly, so a storey visibly flies away; coming back it is there at once
+        const kFade = 1 - Math.exp(-dt * (opacity < c.opacity ? 2.2 : 9));
+        c.opacity += (opacity - c.opacity) * kFade;
+        if (c.offset !== offset || c.opacity !== opacity) state.invalidate();
         if (Math.abs(offset - c.offset) < 1e-3) c.offset = offset;
         if (Math.abs(opacity - c.opacity) < 1e-3) c.opacity = opacity;
         g.position.y = elevation + c.offset;

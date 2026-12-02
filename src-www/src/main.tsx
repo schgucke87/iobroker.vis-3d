@@ -1,4 +1,5 @@
 import { StrictMode } from 'react';
+import { setRecompressAssets } from './assets/assetStore';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { useEditor } from './model/store';
@@ -16,6 +17,8 @@ initPwa();
 
 const params = new URLSearchParams(location.search);
 const edit = params.has('edit');
+// the editor rewrites old, uncompressed models compressed when it reads them
+setRecompressAssets(edit);
 
 // ?debug exposes the stores for troubleshooting in the browser console (and for UI tests)
 if (params.has('debug')) {
