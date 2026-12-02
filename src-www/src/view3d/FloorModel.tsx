@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { OCCLUDER, OccludedHtml } from './LabelOcclusion';
 import * as THREE from 'three';
 import type { DetectedRoom, Floor, Opening, ProjectStyle, Vec2 } from '../model/types';
 import { computeWallGeometry, clampOpening, pointOnWall, type WallFrame } from '../geometry/walls';
@@ -237,11 +237,12 @@ export function FloorModel(props: FloorModelProps) {
                     material={wallMats(w.id)}
                     castShadow
                     receiveShadow
+                    userData={OCCLUDER}
                     onClick={props.onWallClick ? e => props.onWallClick!(w.id, e) : undefined}
                 />
             ))}
             {hubGeos.map((g, i) => (
-                <mesh key={i} geometry={g} material={wallMat(style.wallInterior)} castShadow receiveShadow />
+                <mesh key={i} geometry={g} material={wallMat(style.wallInterior)} castShadow receiveShadow userData={OCCLUDER} />
             ))}
             {rooms.map((r, i) => (
                 <RoomFloor
@@ -264,9 +265,9 @@ export function FloorModel(props: FloorModelProps) {
                 rooms
                     .filter(r => r.meta)
                     .map((r, i) => (
-                        <Html key={i} position={[r.centroid[0], 0.05, r.centroid[1]]} center zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
+                        <OccludedHtml key={i} position={[r.centroid[0], 0.05, r.centroid[1]]} zIndexRange={[10, 0]}>
                             <RoomLabel room={r} />
-                        </Html>
+                        </OccludedHtml>
                     ))}
         </group>
     );
@@ -288,6 +289,7 @@ function RoomFloor(props: {
             geometry={props.geometry}
             material={props.material(heat)}
             receiveShadow
+            userData={OCCLUDER}
             onClick={props.onClick}
             onPointerOver={props.onPointerOver}
             onPointerOut={props.onPointerOut}
@@ -380,11 +382,11 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
                 </mesh>
             )}
             {o.type === 'door' && opening.lockId && lockShown && locked !== undefined && (
-                <Html position={[0, h + 0.18, 0]} center zIndexRange={[15, 0]} style={{ pointerEvents: 'none' }}>
+                <OccludedHtml position={[0, h + 0.18, 0]} zIndexRange={[15, 0]}>
                     <div className={`lock-badge ${locked ? 'locked' : 'unlocked'}`} title={locked ? 'abgeschlossen' : 'aufgeschlossen'}>
                         {locked ? '🔒' : '🔓'}
                     </div>
-                </Html>
+                </OccludedHtml>
             )}
             {interactive && o.type === 'window' && opening.blindId && (
                 // the whole window (and its shutter) answers a tap

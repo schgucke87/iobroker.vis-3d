@@ -2,7 +2,7 @@ import { HIT_AREAS, usePrefs } from '../ui/prefs';
 import { useEffect, useMemo, useState } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Html } from '@react-three/drei';
+import { OccludedHtml } from './LabelOcclusion';
 import { useShallow } from 'zustand/react/shallow';
 import type { AssetMeta, Behavior, SceneObject } from '../model/types';
 import { cloneInstance, loadAsset, onAssetsChanged } from '../assets/assetStore';
@@ -201,17 +201,17 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
                 <LampLight key={i} position={lightPos} color={l.color} intensity={l.intensity} range={l.range} decay={lightOutside ? OUTDOOR_DECAY : INDOOR_DECAY} />
             ))}
             {openMenu && labels.length === 0 && (
-                <Html position={[0, h / 2, 0]} center zIndexRange={[19, 0]} style={{ pointerEvents: 'none' }}>
+                <OccludedHtml position={[0, h / 2, 0]} zIndexRange={[19, 0]}>
                     <div className="menu-badge" title={openMenu.title}>
                         ☰
                     </div>
-                </Html>
+                </OccludedHtml>
             )}
             {labels.length > 0 && (
                 // labels at the same height stack; each one may float at its own height
                 <>
                     {[...new Set(labels.map(l => l.offset))].map((off, gi) => (
-                        <Html key={off} position={[0, h + off, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+                        <OccludedHtml key={off} position={[0, h + off, 0]} zIndexRange={[20, 0]}>
                             <div className="value-labels-3d">
                                 {/* with labels, the menu hint goes into the first stack */}
                                 {openMenu && gi === 0 && <div className="value-label-3d menu-hint">☰ {openMenu.title || 'Menü'}</div>}
@@ -224,7 +224,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
                                         </div>
                                     ))}
                             </div>
-                        </Html>
+                        </OccludedHtml>
                     ))}
                 </>
             )}

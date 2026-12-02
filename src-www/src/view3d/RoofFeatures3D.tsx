@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { EnergyConfig, RoofFeature } from '../model/types';
 import type { RoofFrame } from '../geometry/roof';
@@ -9,6 +9,7 @@ import { PV_LABELS, useLabelShown } from '../ui/Favorites';
 import { buildRoofGeometry } from '../geometry/mesh';
 import { useStateValue } from '../iobroker/connect';
 import { contactLevel } from '../model/behaviors';
+import { useOcclusion } from './LabelOcclusion';
 
 export interface FeatureMaterials {
     roof: THREE.Material;
@@ -171,10 +172,18 @@ function PvLabel({ frame, feature: f, energy }: { frame: RoofFrame; feature: Roo
     const on = (power ?? 0) > 20;
     const label = useMemo(() => (text ? labelTexture(text, on ? '#d69600' : '#142040') : null), [text, on]);
     useEffect(() => () => label?.texture.dispose(), [label]);
+    const sprite = useRef<THREE.Sprite>(null);
+    const invalidate = useThree(s => s.invalidate);
+    const hidden = useRef(false);
+    useOcclusion(sprite, h => {
+        hidden.current = h;
+        if (sprite.current) sprite.current.visible = !h;
+        invalidate();
+    });
     if (!label) return null;
     const h = 0.036;
     return (
-        <sprite position={[f.x, y, f.y]} scale={[h * label.aspect, h, 1]} renderOrder={20}>
+        <sprite ref={sprite} visible={!hidden.current} position={[f.x, y, f.y]} scale={[h * label.aspect, h, 1]} renderOrder={20}>
             <spriteMaterial map={label.texture} sizeAttenuation={false} depthTest={false} transparent toneMapped={false} />
         </sprite>
     );

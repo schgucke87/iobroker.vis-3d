@@ -94,6 +94,7 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   - *Sichtbarkeit*, *Bewegen/Drehen* (z. B. Garagentor)
   - *Wert anzeigen*: Messwert-Label über dem Objekt mit Name, frei einstellbarer Einheit, Nachkommastellen,
     eigenen Texten für wahr/falsch, Höhe und Farbe; mehrere Labels stapeln sich
+  - *Klick-Aktion*: in der Ansicht antippen → umschalten, Wert setzen oder erhöhen
   - *Menü beim Antippen*: in der Ansicht fliegt ein 2D-Menü vom Objekt auf; im **Menü-Designer** werden Schalter,
     Taster (Wert beim Drücken/Loslassen), Regler, Messwerte und Texte frei auf einem Raster platziert
     (ziehen, Größe an der Ecke), mit Symbol und Farbe; „Ausprobieren“ bedient es schon im Editor;
@@ -106,7 +107,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   Ansicht immer oben links unter den Schnellschaltern steht (im Editor unten links) und sich einklappen lässt
 - **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei
   vergeben, z. B. Heizung, Strom), außerdem Raumbeschriftungen und die PV-Leistung; gilt pro Gerät
-  - *Klick-Aktion*: in der Ansicht antippen → umschalten, Wert setzen oder erhöhen
+- **Labels hinter Wänden** werden ausgeblendet: verdecken Mauern, Decken oder das Dach (auch anderer Stockwerke)
+  ein Label, verschwindet es; Labels liegen immer unter Favoriten, Energie-Karte und Menüs
 - Tür- und Fensterkontakte: Fenster öffnen sich bzw. kippen sichtbar (inkl. Drehgriff-Sensoren 0/1/2), Türen schwingen auf
 - Raumtemperatur und Luftfeuchte am Raum-Label, Heatmap-Ansicht
 - Rollläden an Fenstern (Panzer fährt entsprechend der Position herunter)

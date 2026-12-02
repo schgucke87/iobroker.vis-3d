@@ -10,6 +10,7 @@ import { LightCulling } from './LightCulling';
 import { ShadowUpdater } from './ShadowUpdater';
 import { FrameDriver } from './FrameDriver';
 import { LightPool } from './LightPool';
+import { LabelOcclusion } from './LabelOcclusion';
 import { useQualitySettings } from '../ui/prefs';
 import { detectRooms } from '../geometry/rooms';
 import { pointInPolygon } from '../geometry/vec';
@@ -306,7 +307,11 @@ export function Scene3D({ editable }: { editable: boolean }) {
     };
 
     return (
-        <Canvas shadows frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}>
+        <Canvas
+            // own stacking layer: the labels (HTML above the canvas) stay below the menus around the view
+            style={{ isolation: 'isolate', zIndex: 0 }}
+            shadows
+            frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}>
             {/* the first <Html> overlay mounted in the scene stays empty (drei + React 19): this one takes that place */}
             <Html position={[0, -1000, 0]} style={{ display: 'none' }}>
                 <span />
@@ -316,6 +321,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
             <ShadowUpdater />
             <FrameDriver />
             <LightPool size={quality.lights} />
+            <LabelOcclusion />
             <Environment style={style} groundOpacity={focusKind === 'basement' ? 0.12 : 1} shelter={shelter} snowCover={snow} />
 
             {project.floors.map((f, i) => {

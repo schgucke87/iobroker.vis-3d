@@ -7,6 +7,7 @@ import { buildRoofGeometry } from '../geometry/mesh';
 import { applySnowOpacity, snowMaterial, surfaceMaterial } from './textures';
 import { RoofFeatures3D, type FeatureMaterials } from './RoofFeatures3D';
 import { useEditor } from '../model/store';
+import { OCCLUDER } from './LabelOcclusion';
 
 /**
  * The roof of a storey. `state`: closed (on the house), open (lifted off and
@@ -106,7 +107,7 @@ export function Roof3D(props: {
     return (
         <group ref={group} position={[0, props.elevation + props.offset, 0]}>
             {parts.map((p, i) => (
-                <mesh key={i} ref={el => void (planeRefs.current[i] = el)} geometry={p.geometry} material={material} castShadow receiveShadow onClick={props.onClick}>
+                <mesh key={i} ref={el => void (planeRefs.current[i] = el)} geometry={p.geometry} material={material} castShadow receiveShadow userData={OCCLUDER} onClick={props.onClick}>
                     {snow > 0 && p.snow && <mesh geometry={p.snow} material={snowMat} receiveShadow raycast={() => null} renderOrder={-1} />}
                 </mesh>
             ))}
