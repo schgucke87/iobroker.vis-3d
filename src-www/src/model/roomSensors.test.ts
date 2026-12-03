@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { co2Level, numberOf, particlesLevel, sensorActive } from './roomSensors';
+import { co2Level, humidityLevel, numberOf, particlesLevel, sensorActive } from './roomSensors';
 
 describe('room sensors', () => {
     it('rates CO₂ like the Umweltbundesamt', () => {
@@ -14,6 +14,14 @@ describe('room sensors', () => {
         expect(particlesLevel(15)).toBe('good');
         expect(particlesLevel(30)).toBe('fair');
         expect(particlesLevel(60)).toBe('poor');
+    });
+    it('rates humidity by the comfort range', () => {
+        expect(humidityLevel(45)).toBe('good');
+        expect(humidityLevel(60)).toBe('good');
+        expect(humidityLevel(35)).toBe('fair');
+        expect(humidityLevel(65)).toBe('fair');
+        expect(humidityLevel(25)).toBe('poor');
+        expect(humidityLevel(78)).toBe('poor');
     });
     it('reads detector states of all kinds', () => {
         for (const v of [true, 1, 2, 'true', 'ALARM', 'on', 'detected', '1']) expect(sensorActive(v)).toBe(true);

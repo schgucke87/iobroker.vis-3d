@@ -467,6 +467,14 @@ button.small { padding: 2px 8px; font-size: 12px; }
 .room-label-3d .room-values { font-weight: 500; color: var(--label); font-variant-numeric: tabular-nums; }
 .room-label-3d .air-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 0 3px 1px 0; vertical-align: middle; }
 .room-label-3d.has-menu { pointer-events: auto; cursor: pointer; }
+.room-label-3d.column { display: flex; flex-direction: column; align-items: flex-start; padding: 3px 7px; }
+.room-label-3d.column .room-values { font-size: 11px; line-height: 1.4; }
+.label-layout { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); font-size: 12px; }
+.label-layout .segmented { display: flex; gap: 0; }
+.label-layout .segmented button { flex: 1; font-size: 12px; padding: 4px 6px; border-radius: 0; }
+.label-layout .segmented button:first-child { border-radius: 6px 0 0 6px; }
+.label-layout .segmented button:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+.label-layout .segmented button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 .room-label-3d.has-menu:hover { box-shadow: 0 0 0 2px var(--accent), 0 1px 3px rgba(0, 0, 0, 0.15); }
 .room-label-3d .room-menu-mark { color: var(--label); font-weight: 500; }
 .room-label-3d.motion { box-shadow: 0 0 0 2px #3d8bfd, 0 1px 3px rgba(0, 0, 0, 0.15); }

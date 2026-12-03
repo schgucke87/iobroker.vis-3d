@@ -17,6 +17,12 @@ export function particlesLevel(ug: number): AirLevel {
     return ug <= 15 ? 'good' : ug <= 35 ? 'fair' : 'poor';
 }
 
+/** Relative humidity in %: 40–60 comfortable, 30–40 and 60–70 still acceptable, drier or damper (mould) poor. */
+export function humidityLevel(rh: number): AirLevel {
+    if (rh >= 40 && rh <= 60) return 'good';
+    return rh >= 30 && rh <= 70 ? 'fair' : 'poor';
+}
+
 export const AIR_COLORS: Record<AirLevel, string> = { good: '#2e8b57', fair: '#d4a017', poor: '#c0392b' };
 
 /** Is a detector (motion, smoke) reporting? true/1/"true"/"on"/"alarm"; numbers above 0. */

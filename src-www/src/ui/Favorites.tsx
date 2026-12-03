@@ -83,7 +83,18 @@ export const PV_LABELS = '__pv';
 export const LOCK_LABELS = '__locks';
 export const NO_CATEGORY = '';
 
-export const useLabelFilter = create<{ hidden: string[] }>(() => ({ hidden: load<string[]>('vis3d.hiddenLabels', []) }));
+/** How the values on a room label are arranged: next to the name in one line, or one below the other. */
+export type RoomLabelLayout = 'row' | 'column';
+
+export const useLabelFilter = create<{ hidden: string[]; roomLayout: RoomLabelLayout }>(() => ({
+    hidden: load<string[]>('vis3d.hiddenLabels', []),
+    roomLayout: load<RoomLabelLayout>('vis3d.roomLabelLayout', 'row'),
+}));
+
+export function setRoomLabelLayout(roomLayout: RoomLabelLayout) {
+    save('vis3d.roomLabelLayout', roomLayout);
+    useLabelFilter.setState({ roomLayout });
+}
 
 export function setLabelHidden(cat: string, hide: boolean) {
     const cur = useLabelFilter.getState().hidden.filter(c => c !== cat);
@@ -107,6 +118,7 @@ export function labelCategories(p: Project): string[] {
 export function LabelFilterButton() {
     const project = useEditor(s => s.project);
     const hidden = useLabelFilter(s => s.hidden);
+    const roomLayout = useLabelFilter(s => s.roomLayout);
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     useEffect(() => {
@@ -118,7 +130,7 @@ export function LabelFilterButton() {
     const hasPv = project.floors.some(f => f.roof?.features?.some(x => x.type === 'pv'));
     const hasLocks = project.floors.some(f => Object.values(f.walls).some(w => w.openings.some(o => o.lockId)));
     const groups: [string, string][] = [
-        [ROOM_LABELS, 'Räume (Name, Temperatur)'],
+        [ROOM_LABELS, 'Räume (Name, Klima, Melder)'],
         ...labelCategories(project).map(c => [c, c || 'Ohne Kategorie'] as [string, string]),
         ...(hasPv ? [[PV_LABELS, 'PV-Leistung am Dach'] as [string, string]] : []),
         ...(hasLocks ? [[LOCK_LABELS, 'Türschlösser 🔒'] as [string, string]] : []),
@@ -144,6 +156,17 @@ export function LabelFilterButton() {
                         <button className="small" onClick={() => groups.forEach(([c]) => setLabelHidden(c, true))}>
                             Alle aus
                         </button>
+                    </div>
+                    <div className="label-layout">
+                        <span>Raum-Werte</span>
+                        <div className="segmented">
+                            <button className={roomLayout === 'row' ? 'active' : ''} onClick={() => setRoomLabelLayout('row')} title="Name und Werte in einer Zeile">
+                                nebeneinander
+                            </button>
+                            <button className={roomLayout === 'column' ? 'active' : ''} onClick={() => setRoomLabelLayout('column')} title="Jeder Wert in einer eigenen Zeile">
+                                untereinander
+                            </button>
+                        </div>
                     </div>
                     <div className="hint-small">Kategorie am Objekt unter Verhalten → Wert anzeigen. Gilt nur auf diesem Gerät.</div>
                 </div>

@@ -142,10 +142,12 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Tür- und Fensterkontakte: Fenster öffnen sich bzw. kippen sichtbar (inkl. Drehgriff-Sensoren 0/1/2), Türen schwingen auf
 - Raumtemperatur und Luftfeuchte am Raum-Label, Heatmap-Ansicht
 - **Raumsensoren** (Raum anklicken → „Raumklima & Luft“ und „Melder“):
+  - **Luftfeuchte** mit Ampel: grün im Wohlfühlbereich 40–60 %, gelb 30–40 % und 60–70 %, rot darunter/darüber
   - **CO₂** (ppm) und **Feinstaub PM2.5** (µg/m³) am Raum-Label mit Ampel – CO₂ grün unter 1000 ppm, gelb bis 2000, rot
     darüber (Umweltbundesamt); PM2.5 grün bis 15 µg/m³ (WHO), gelb bis 35, rot darüber
   - **Bewegungsmelder**: der Boden des Raums leuchtet blau, das Label zeigt 🚶
   - **Rauchmelder**: bei Alarm blinkt der Raum rot, das Label meldet „🔥 Rauchalarm“
+  - Werte am Raum-Label **nebeneinander** (eine Zeile) oder **untereinander** – umschaltbar im Menü „🏷 Labels“ (pro Gerät)
 - **Menü am Raum-Label**: pro Raum ein eigenes Menü (Schalter, Taster, Messwerte, Regler, Texte, Kamerabilder) gestalten –
   in der Ansicht öffnet es sich beim Antippen des Raum-Labels (erkennbar am ☰)
 - Rollläden an Fenstern (Panzer fährt entsprechend der Position herunter)

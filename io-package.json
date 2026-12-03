@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.33.1",
+    "version": "0.34.0",
     "news": {
+      "0.34.0": {
+        "en": "Traffic light for humidity; room values side by side or stacked",
+        "de": "Ampel für die Luftfeuchte; Raumwerte nebeneinander oder untereinander anzeigen"
+      },
       "0.33.1": {
         "en": "Datapoint picker no longer opens empty: fitting datapoints are listed first instead of an invisible filter",
         "de": "Datenpunkt-Auswahl ist beim Öffnen nicht mehr leer: passende Datenpunkte stehen oben statt unsichtbar gefiltert"
@@ -78,10 +82,6 @@
       "0.18.0": {
         "en": "Lamp light stays on its own storey and no longer shines through ceilings and outer walls",
         "de": "Licht von Lampen bleibt im eigenen Stockwerk und scheint nicht mehr durch Decken und Außenwände"
-      },
-      "0.17.1": {
-        "en": "Favourites at the top left below the quick switches in the viewer, more compact tiles on phones",
-        "de": "Favoriten in der Ansicht oben links unter den Schnellschaltern, kompaktere Kacheln auf dem Handy"
       }
     },
     "titleLang": {

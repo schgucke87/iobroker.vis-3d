@@ -14,8 +14,8 @@ import { DEFAULT_STYLE } from '../model/style';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { formatValue, normalizeValue } from '../iobroker/backend';
 import { contactLevel, temperatureColor } from '../model/behaviors';
-import { AIR_COLORS, co2Level, numberOf, particlesLevel, sensorActive } from '../model/roomSensors';
-import { LOCK_LABELS, ROOM_LABELS, useLabelShown } from '../ui/Favorites';
+import { AIR_COLORS, co2Level, humidityLevel, numberOf, particlesLevel, sensorActive } from '../model/roomSensors';
+import { LOCK_LABELS, ROOM_LABELS, useLabelFilter, useLabelShown } from '../ui/Favorites';
 import { blindMenu, blindValues, doorMenu, isLocked, openMenuAt } from '../ui/ObjectMenu';
 import { OPEN_REACH, useSmoothed, useWalkNear } from './walkOpen';
 
@@ -351,7 +351,8 @@ function RoomAlert(props: { geometry: THREE.BufferGeometry; motionId?: string; s
 function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: boolean }) {
     const m = room.meta!;
     const temp = useStateValue(m.temperatureId);
-    const hum = useStateValue(m.humidityId);
+    const hum = numberOf(useStateValue(m.humidityId));
+    const column = useLabelFilter(s => s.roomLayout) === 'column';
     const motion = useStateValue(m.motionId);
     const smoke = useStateValue(m.smokeId);
     const co2 = numberOf(useStateValue(m.co2Id));
@@ -361,7 +362,13 @@ function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: bo
     const menu = interactive && m.menu?.items.length ? m.menu : undefined;
     const parts: ReactNode[] = [];
     if (temp !== undefined && temp !== null) parts.push(formatValue(temp, 1, '°C'));
-    if (hum !== undefined && hum !== null) parts.push(formatValue(hum, 0, '%'));
+    if (hum !== undefined)
+        parts.push(
+            <span key="hum" title="Luftfeuchte (ideal 40–60 %)">
+                <i className="air-dot" style={{ background: AIR_COLORS[humidityLevel(hum)] }} />
+                {formatValue(hum, 0, '%')}
+            </span>,
+        );
     if (co2 !== undefined)
         parts.push(
             <span key="co2" title="CO₂">
@@ -378,7 +385,7 @@ function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: bo
         );
     return (
         <div
-            className={`room-label-3d${alarm ? ' alarm' : ''}${moving ? ' motion' : ''}${menu ? ' has-menu' : ''}`}
+            className={`room-label-3d${column ? ' column' : ''}${alarm ? ' alarm' : ''}${moving ? ' motion' : ''}${menu ? ' has-menu' : ''}`}
             title={menu ? 'Menü öffnen' : undefined}
             onClick={
                 menu
@@ -389,20 +396,24 @@ function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: bo
                     : undefined
             }
         >
-            {alarm && <span className="room-alarm">🔥 Rauchalarm · </span>}
-            {moving && (
-                <span className="room-motion" title="Bewegung erkannt">
-                    🚶{' '}
-                </span>
-            )}
-            {m.name}
+            <span className="room-name">
+                {alarm && <span className="room-alarm">🔥 Rauchalarm{column ? '' : ' · '}</span>}
+                {alarm && column && <br />}
+                {moving && (
+                    <span className="room-motion" title="Bewegung erkannt">
+                        🚶{' '}
+                    </span>
+                )}
+                {m.name}
+                {menu && column && <span className="room-menu-mark"> ☰</span>}
+            </span>
             {parts.map((p, i) => (
                 <span key={i} className="room-values">
-                    {' · '}
+                    {!column && ' · '}
                     {p}
                 </span>
             ))}
-            {menu && <span className="room-menu-mark"> ☰</span>}
+            {menu && !column && <span className="room-menu-mark"> ☰</span>}
         </div>
     );
 }
