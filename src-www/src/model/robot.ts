@@ -71,8 +71,10 @@ export interface RobotTransform {
     mirrored: boolean;
     /** Scale against the expected unit (1 = the robot's map has the plan's size). */
     scale: number;
-    /** Mean distance (m) between the plan points and the mapped robot points. */
+    /** Mean distance (m) between the plan points and the mapped robot points (of the pairs used). */
     residual: number;
+    /** Labels of pairs left out because they do not fit the others (e.g. a robot room that reaches outside). */
+    ignored: string[];
 }
 
 // complex numbers as [re, im]
@@ -88,6 +90,38 @@ const conj = (a: C): C => [a[0], -a[1]];
  * better fit wins unless `mirror` is given.
  */
 export function fitRobotTransform(refs: RobotRef[], unit: RobotUnit = 'mm', mirror?: boolean, adjust?: RobotAdjust): RobotTransform | null {
+    if (refs.length < 2) return null;
+    // a pair that does not fit the others (more than half the error goes away without it) is left out,
+    // as long as three pairs remain to tell that it is the odd one
+    let used = refs;
+    let best = solveRobotFit(used, unit, mirror);
+    const ignored: string[] = [];
+    while (best && used.length >= 4 && best.residual > 0.25) {
+        let drop = -1;
+        let better = best;
+        used.forEach((_, i) => {
+            const f = solveRobotFit(
+                used.filter((_, j) => j !== i),
+                unit,
+                mirror,
+            );
+            if (f && f.residual < better.residual) {
+                better = f;
+                drop = i;
+            }
+        });
+        if (drop < 0 || better.residual > best.residual * 0.5) break;
+        ignored.push(used[drop].label);
+        used = used.filter((_, j) => j !== drop);
+        best = better;
+    }
+    if (!best) return null;
+    return finishRobotFit(best, unit, adjust, ignored);
+}
+
+type Solved = NonNullable<ReturnType<typeof solveRobotFit>>;
+
+function solveRobotFit(refs: RobotRef[], unit: RobotUnit, mirror?: boolean) {
     if (refs.length < 2) return null;
     const k = UNIT_FACTOR[unit];
     const fit = (mirrored: boolean) => {
@@ -121,14 +155,14 @@ export function fitRobotTransform(refs: RobotRef[], unit: RobotUnit = 'mm', mirr
         const residual = refs.reduce((s, r) => s + Math.hypot(map(r.robot)[0] - r.plan[0], map(r.robot)[1] - r.plan[1]), 0) / n;
         return { map, a, t, residual, center: wc, mirrored };
     };
-    let best;
-    if (mirror !== undefined || refs.length === 2) best = fit(mirror ?? true);
-    else {
-        const m = fit(true);
-        const p = fit(false);
-        best = !m ? p : !p ? m : p.residual < m.residual - 1e-6 ? p : m;
-    }
-    if (!best) return null;
+    if (mirror !== undefined || refs.length === 2) return fit(mirror ?? true);
+    const m = fit(true);
+    const p = fit(false);
+    return !m ? p : !p ? m : p.residual < m.residual - 1e-6 ? p : m;
+}
+
+function finishRobotFit(best: Solved, unit: RobotUnit, adjust: RobotAdjust | undefined, ignored: string[]): RobotTransform {
+    const k = UNIT_FACTOR[unit];
     const { map, a, t, residual, center, mirrored } = best;
     const rot = ((adjust?.rot ?? 0) * Math.PI) / 180;
     const cos = Math.cos(rot);
@@ -157,6 +191,7 @@ export function fitRobotTransform(refs: RobotRef[], unit: RobotUnit = 'mm', mirr
         mirrored,
         scale: Math.hypot(a[0], a[1]),
         residual,
+        ignored,
     };
 }
 
@@ -194,6 +229,8 @@ export interface RobotRoom {
     center: Vec2;
     /** The name is only derived from the room type. */
     byType: boolean;
+    /** Width and depth of the room's box (robot unit), when known. */
+    size?: Vec2;
 }
 
 /** The device a Dreame position datapoint belongs to: "dreame.0.123456.map.robot" → "dreame.0.123456". */
@@ -223,13 +260,17 @@ export function dreameRooms(device: string, values: Record<string, StateValue | 
     for (const [key, f] of rooms) {
         const n = (x: unknown) => (typeof x === 'number' ? x : Number(x));
         let center: Vec2 | null = null;
-        if ([f.minX, f.maxX, f.minY, f.maxY].every(x => Number.isFinite(n(x)))) center = [(n(f.minX) + n(f.maxX)) / 2, (n(f.minY) + n(f.maxY)) / 2];
+        let size: Vec2 | undefined;
+        if ([f.minX, f.maxX, f.minY, f.maxY].every(x => Number.isFinite(n(x)))) {
+            center = [(n(f.minX) + n(f.maxX)) / 2, (n(f.minY) + n(f.maxY)) / 2];
+            size = [Math.abs(n(f.maxX) - n(f.minX)), Math.abs(n(f.maxY) - n(f.minY))];
+        }
         else if (Number.isFinite(n(f.centerX)) && Number.isFinite(n(f.centerY))) center = [n(f.centerX), n(f.centerY)];
         if (!center) continue;
         const own = typeof f.areaName === 'string' ? f.areaName.trim() : '';
         const type = n(f['areaType.type']);
         const name = own || DREAME_ROOM_TYPES[type] || `Raum ${key}`;
-        out.push({ id: key, name, center, byType: !own });
+        out.push({ id: key, name, center, byType: !own, ...(size ? { size } : {}) });
     }
     return out.sort((a, b) => Number(a.id) - Number(b.id));
 }

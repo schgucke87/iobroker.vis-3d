@@ -1117,3 +1117,5 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .crash-card p { margin: 0 0 10px; font-size: 14px; line-height: 1.4; }
 .crash-card pre { font-size: 11px; white-space: pre-wrap; word-break: break-word; background: var(--bg, #f4f4f4); border: 1px solid var(--border, #ddd); border-radius: 8px; padding: 8px; max-height: 40vh; overflow: auto; }
 .crash-actions { display: flex; gap: 8px; margin-top: 10px; }
+.robot-refs li.ignored span:first-child { text-decoration: line-through; color: var(--muted); }
+.robot-rooms .warn { color: #b9770e; white-space: nowrap; }

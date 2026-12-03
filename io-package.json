@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.40.2",
+    "version": "0.40.3",
     "news": {
+      "0.40.3": {
+        "en": "Robot calibration: pairs that do not fit the others are detected and left out; oversized robot rooms are flagged",
+        "de": "Saugroboter-Kalibrierung: Punktpaare, die nicht zu den anderen passen, werden erkannt und ignoriert; zu große Roboter-Räume werden markiert"
+      },
       "0.40.2": {
         "en": "Fixed a crash when selecting a room without a name (comfort range)",
         "de": "Absturz behoben beim Auswählen eines Raums ohne Namen (Wohlfühlbereich)"
@@ -78,10 +82,6 @@
       "0.25.0": {
         "en": "Properties panel in foldable sections with a short summary, like the design tab",
         "de": "Eigenschaften-Leiste in aufklappbaren Bereichen mit Kurzinfo, wie im Gestaltung-Reiter"
-      },
-      "0.24.0": {
-        "en": "Design tab in foldable sections; meter colours selectable; 'PV yield today' datapoint removed (comes from the meters)",
-        "de": "Gestaltung in aufklappbaren Bereichen; Zählerfarben frei wählbar; Datenpunkt „PV-Ertrag heute“ entfällt (kommt aus den Zählerständen)"
       }
     },
     "titleLang": {

@@ -58,6 +58,23 @@ describe('fitRobotTransform', () => {
         const plain = fitRobotTransform(refs(3))!;
         close(plain.invert([5.5, 0.45]), demoRobotMap([5.5, 0.45]), 0.5);
     });
+    it('leaves out a pair that does not fit (Mrs. Schrubbes: the robot\'s dining room reaches outside)', () => {
+        const eg = [
+            { robot: [575, 2975], plan: [6.275, 9.1], label: 'Raum: Küche' },
+            { robot: [8350, 4750], plan: [5.75, 13.375], label: 'Raum: Esszimmer' },
+            { robot: [25, 1725], plan: [5.175, 8.4877], label: 'Raum: Flur' },
+            { robot: [5350, -1275], plan: [1.862, 13.888], label: 'Raum: Wohnzimmer' },
+            { robot: [-2500, -1925], plan: [1.275, 5.95], label: 'Raum: WC' },
+            { robot: [825, -1975], plan: [1.275, 9.35], label: 'Raum: Heizraum' },
+        ] as { robot: Vec2; plan: Vec2; label: string }[];
+        const t = fitRobotTransform(eg)!;
+        expect(t.ignored).toEqual(['Raum: Esszimmer']);
+        expect(t.scale).toBeGreaterThan(0.97);
+        expect(t.scale).toBeLessThan(1.06);
+        expect(t.residual).toBeLessThan(0.15);
+        // pairs that fit are all kept
+        expect(fitRobotTransform(refs(4))!.ignored).toEqual([]);
+    });
     it('applies the fine adjustment', () => {
         const t = fitRobotTransform(refs(3), 'mm', undefined, { dx: 0.1, dy: -0.2, rot: 0 })!;
         close(t.apply(demoRobotMap([2, 2])), [2.1, 1.8]);

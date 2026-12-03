@@ -22,6 +22,16 @@ function boxCenter(poly: Vec2[]): Vec2 {
     return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
 }
 
+/** The robot's box of a room is much larger than the plan room (its centre will not match). */
+function tooBig(r: RobotRoom, poly: Vec2[]): boolean {
+    if (!r.size) return false;
+    const xs = poly.map(p => p[0]);
+    const ys = poly.map(p => p[1]);
+    const plan = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+    const robot = (r.size[0] / 1000) * (r.size[1] / 1000);
+    return plan > 0 && robot > plan * 2;
+}
+
 export function RobotFields({ b, update }: { b: RobotB; update: (p: Partial<RobotB>) => void }) {
     const unit = b.unit ?? 'mm';
     const v = useStateValue(b.stateId || undefined);
@@ -92,7 +102,7 @@ export function RobotFields({ b, update }: { b: RobotB; update: (p: Partial<Robo
                 {refs.length > 0 && (
                     <ul className="robot-refs">
                         {refs.map((r, i) => (
-                            <li key={i}>
+                            <li key={i} className={fit?.ignored.includes(r.label) ? 'ignored' : undefined} title={fit?.ignored.includes(r.label) ? 'Passt nicht zu den anderen Punktpaaren und wird nicht verwendet' : undefined}>
                                 <span>{r.label}</span>
                                 <span className="muted">
                                     {fmt(r.plan[0], 1)} / {fmt(r.plan[1], 1)} m
@@ -110,7 +120,14 @@ export function RobotFields({ b, update }: { b: RobotB; update: (p: Partial<Robo
                         {refs.length > 2 && ` · Abweichung Ø ${fmt(fit.residual * 100)} cm`}
                         {Math.abs(fit.scale - 1) > 0.15 && ' – Maßstab passt nicht: Zuordnung oder Einheit prüfen'}
                     </div>
-                ) : (
+                ) : null}
+                {fit && fit.ignored.length > 0 ? (
+                    <div className="hint-small warn">
+                        Nicht verwendet, weil es nicht zu den anderen passt: {fit.ignored.map(l => l.replace(ROOM_PREFIX, '')).join(', ')}. Meist ist der Raum in der
+                        Roboterkarte anders geschnitten (z. B. reicht er durch eine Glastür nach draußen) – das Paar kann entfernt werden.
+                    </div>
+                ) : null}
+                {fit ? null : (
                     <div className="hint-small warn">Noch {Math.max(0, 2 - refs.length)} Punktpaar(e) nötig.</div>
                 )}
                 <label className="field compact">
@@ -193,6 +210,12 @@ function DreameRooms({ device, b, update }: { device: string; b: RobotB; update:
                                     <td title={r.byType ? 'Name aus dem Raumtyp der Dreame-App' : undefined}>
                                         {r.name}
                                         {r.byType && <span className="muted"> (Typ)</span>}
+                                        {pairs[r.id] !== undefined && tooBig(r, planRooms[pairs[r.id]].polygon) && (
+                                            <span className="warn" title="In der Roboterkarte ist dieser Raum viel größer als im Plan (z. B. reicht er durch eine Glastür nach draußen). Seine Mitte passt dann nicht – besser nicht zuordnen.">
+                                                {' '}
+                                                ⚠ zu groß
+                                            </span>
+                                        )}
                                     </td>
                                     <td>→</td>
                                     <td>
