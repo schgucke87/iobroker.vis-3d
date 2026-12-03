@@ -14,6 +14,7 @@ import { DEFAULT_STYLE } from '../model/style';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { formatValue, normalizeValue } from '../iobroker/backend';
 import { contactLevel, temperatureColor } from '../model/behaviors';
+import { AIR_COLORS, co2Level, numberOf, particlesLevel, sensorActive } from '../model/roomSensors';
 import { LOCK_LABELS, ROOM_LABELS, useLabelShown } from '../ui/Favorites';
 import { blindMenu, blindValues, doorMenu, isLocked, openMenuAt } from '../ui/ObjectMenu';
 import { OPEN_REACH, useSmoothed, useWalkNear } from './walkOpen';
@@ -276,6 +277,11 @@ export function FloorModel(props: FloorModelProps) {
                     onPointerOut={props.onRoomHover ? () => props.onRoomHover!(null) : undefined}
                 />
             ))}
+            {rooms.map((r, i) =>
+                r.meta?.motionId || r.meta?.smokeId ? (
+                    <RoomAlert key={`alert${i}`} geometry={roomGeos[i]} motionId={r.meta.motionId} smokeId={r.meta.smokeId} fade={() => current.current.opacity} />
+                ) : null,
+            )}
             {floor.kind === 'outdoor' && (props.snow ?? 0) > 0 && <AreaSnow geometries={roomGeos} amount={props.snow!} opacity={opacity} />}
             {Object.values(geometry.frames).flatMap(fr =>
                 fr.wall.openings.map(o => <OpeningModel key={o.id} frame={fr} opening={o} mats={mats} interactive={props.interactive} />),
@@ -286,7 +292,7 @@ export function FloorModel(props: FloorModelProps) {
                     .filter(r => r.meta)
                     .map((r, i) => (
                         <OccludedHtml key={i} position={[r.centroid[0], 0.05, r.centroid[1]]} zIndexRange={[10, 0]}>
-                            <RoomLabel room={r} />
+                            <RoomLabel room={r} interactive={props.interactive} />
                         </OccludedHtml>
                     ))}
         </group>
@@ -317,17 +323,86 @@ function RoomFloor(props: {
     );
 }
 
-function RoomLabel({ room }: { room: DetectedRoom }) {
-    const temp = useStateValue(room.meta?.temperatureId);
-    const hum = useStateValue(room.meta?.humidityId);
-    const parts = [
-        temp !== undefined && temp !== null ? formatValue(temp, 1, '°C') : null,
-        hum !== undefined && hum !== null ? formatValue(hum, 0, '%') : null,
-    ].filter(Boolean);
+/**
+ * Motion and smoke on the room's floor: a soft blue light while someone is
+ * moving, a flashing red one while the smoke detector raises the alarm.
+ */
+function RoomAlert(props: { geometry: THREE.BufferGeometry; motionId?: string; smokeId?: string; fade: () => number }) {
+    const motion = useStateValue(props.motionId);
+    const smoke = useStateValue(props.smokeId);
+    const alarm = !!props.smokeId && sensorActive(smoke);
+    const moving = !!props.motionId && sensorActive(motion);
+    const mat = useMemo(
+        () => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }),
+        [],
+    );
+    useEffect(() => () => mat.dispose(), [mat]);
+    useFrame(({ clock, invalidate }) => {
+        if (!alarm && !moving) return;
+        mat.color.set(alarm ? '#e5302a' : '#3d8bfd');
+        const base = alarm ? 0.3 + 0.25 * Math.sin(clock.elapsedTime * 7) : 0.3;
+        mat.opacity = base * props.fade();
+        if (alarm) invalidate();
+    });
+    if (!alarm && !moving) return null;
+    return <mesh geometry={props.geometry} material={mat} position={[0, 0.01, 0]} renderOrder={2} userData={{ noWalk: true }} />;
+}
+
+function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: boolean }) {
+    const m = room.meta!;
+    const temp = useStateValue(m.temperatureId);
+    const hum = useStateValue(m.humidityId);
+    const motion = useStateValue(m.motionId);
+    const smoke = useStateValue(m.smokeId);
+    const co2 = numberOf(useStateValue(m.co2Id));
+    const pm = numberOf(useStateValue(m.particlesId));
+    const alarm = !!m.smokeId && sensorActive(smoke);
+    const moving = !!m.motionId && sensorActive(motion);
+    const menu = interactive && m.menu?.items.length ? m.menu : undefined;
+    const parts: ReactNode[] = [];
+    if (temp !== undefined && temp !== null) parts.push(formatValue(temp, 1, '°C'));
+    if (hum !== undefined && hum !== null) parts.push(formatValue(hum, 0, '%'));
+    if (co2 !== undefined)
+        parts.push(
+            <span key="co2" title="CO₂">
+                <i className="air-dot" style={{ background: AIR_COLORS[co2Level(co2)] }} />
+                CO₂ {formatValue(co2, 0, 'ppm')}
+            </span>,
+        );
+    if (pm !== undefined)
+        parts.push(
+            <span key="pm" title="Feinstaub PM2.5">
+                <i className="air-dot" style={{ background: AIR_COLORS[particlesLevel(pm)] }} />
+                PM {formatValue(pm, 0, 'µg/m³')}
+            </span>,
+        );
     return (
-        <div className="room-label-3d">
-            {room.meta!.name}
-            {parts.length > 0 && <span className="room-values"> · {parts.join(' · ')}</span>}
+        <div
+            className={`room-label-3d${alarm ? ' alarm' : ''}${moving ? ' motion' : ''}${menu ? ' has-menu' : ''}`}
+            title={menu ? 'Menü öffnen' : undefined}
+            onClick={
+                menu
+                    ? e => {
+                          e.stopPropagation();
+                          openMenuAt({ ...menu, title: menu.title || m.name }, e.clientX, e.clientY);
+                      }
+                    : undefined
+            }
+        >
+            {alarm && <span className="room-alarm">🔥 Rauchalarm · </span>}
+            {moving && (
+                <span className="room-motion" title="Bewegung erkannt">
+                    🚶{' '}
+                </span>
+            )}
+            {m.name}
+            {parts.map((p, i) => (
+                <span key={i} className="room-values">
+                    {' · '}
+                    {p}
+                </span>
+            ))}
+            {menu && <span className="room-menu-mark"> ☰</span>}
         </div>
     );
 }

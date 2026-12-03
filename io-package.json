@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.32.0",
+    "version": "0.33.0",
     "news": {
+      "0.33.0": {
+        "en": "Room sensors: motion, smoke, CO₂ and fine particles; menu on the room label",
+        "de": "Raumsensoren: Bewegungsmelder, Rauchmelder, CO₂ und Feinstaub; Menü am Raum-Label"
+      },
       "0.32.0": {
         "en": "Own roof for single rooms, e.g. a garden shed or garage in the garden",
         "de": "Eigenes Dach für einzelne Räume, z. B. Gartenhaus oder Garage im Garten"
@@ -78,10 +82,6 @@
       "0.17.0": {
         "en": "Library: duplicate, rename and export objects (vis-3d object or GLB), import vis-3d objects again",
         "de": "Bibliothek: Objekte duplizieren, umbenennen und exportieren (vis-3d-Objekt oder GLB), vis-3d-Objekte wieder importieren"
-      },
-      "0.16.1": {
-        "en": "Favourites show the current state in the viewer (datapoints were not subscribed)",
-        "de": "Favoriten zeigen in der Ansicht den aktuellen Zustand (Datenpunkte wurden nicht abonniert)"
       }
     },
     "titleLang": {

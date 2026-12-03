@@ -22,11 +22,23 @@ describe('suggestions from detected devices', async () => {
         // two window contacts in different rooms never default to the same window
         const targets = byKind('contact').map(s => s.defaultTarget);
         expect(new Set(targets).size).toBe(targets.length);
-        // motion detector and TV are not supported (yet)
-        expect(r.unsupported.some(d => d.type === 'motion')).toBe(true);
+        // motion detector in the hall, smoke detectors in kitchen and bedroom
+        expect(byKind('sensor').map(s => s.device.name).sort()).toEqual(['Bewegungsmelder Flur', 'Rauchmelder Küche', 'Rauchmelder Schlafzimmer']);
+        expect(r.unsupported.some(d => d.type === 'motion')).toBe(false);
         // switch + level of the living-room light are one dimmer
         const living = byKind('light').filter(s => s.room.name === 'Wohnzimmer');
         expect(living.map(s => s.device.type).sort()).toEqual(['dimmer', 'light']);
+    });
+
+    it('puts motion and smoke detectors on the room', () => {
+        const project = demoProject({ bindings: false });
+        const r = buildSuggestions(project, detection);
+        const p = applySuggestions(project, r.suggestions.filter(s => s.kind === 'sensor').map(suggestion => ({ suggestion })));
+        const rooms = p.floors.flatMap(f => Object.values(f.rooms));
+        expect(rooms.find(m => m.name === 'Flur')?.motionId).toBe('demo.0.bewegung.flur');
+        expect(rooms.find(m => m.name === 'Küche')?.smokeId).toBe('demo.0.rauchmelder.kueche');
+        // once bound, they are not suggested again
+        expect(buildSuggestions(p, detection).suggestions.some(s => s.kind === 'sensor')).toBe(false);
     });
 
     it('matches lights to lamps by name', () => {

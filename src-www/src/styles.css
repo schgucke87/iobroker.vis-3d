@@ -465,6 +465,14 @@ button.small { padding: 2px 8px; font-size: 12px; }
     font-variant-numeric: tabular-nums;
 }
 .room-label-3d .room-values { font-weight: 500; color: var(--label); font-variant-numeric: tabular-nums; }
+.room-label-3d .air-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin: 0 3px 1px 0; vertical-align: middle; }
+.room-label-3d.has-menu { pointer-events: auto; cursor: pointer; }
+.room-label-3d.has-menu:hover { box-shadow: 0 0 0 2px var(--accent), 0 1px 3px rgba(0, 0, 0, 0.15); }
+.room-label-3d .room-menu-mark { color: var(--label); font-weight: 500; }
+.room-label-3d.motion { box-shadow: 0 0 0 2px #3d8bfd, 0 1px 3px rgba(0, 0, 0, 0.15); }
+.room-label-3d.alarm { background: #c0392b; color: #fff; animation: room-alarm 0.9s ease-in-out infinite alternate; }
+.room-label-3d.alarm .room-values, .room-label-3d.alarm .room-menu-mark { color: #fde3df; }
+@keyframes room-alarm { from { transform: scale(1); } to { transform: scale(1.08); } }
 
 /* ---------- suggestions ---------- */
 .suggestions { width: 820px; display: flex; flex-direction: column; height: min(720px, calc(100vh - 32px)); }

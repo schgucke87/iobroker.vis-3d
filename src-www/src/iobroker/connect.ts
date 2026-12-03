@@ -158,7 +158,8 @@ export function projectStateIds(p: Project): Set<string> {
         for (const rf of f.roof?.features ?? []) if (rf.stateId) ids.add(rf.stateId);
         for (const r of Object.values(f.rooms)) {
             if (r.temperatureId) ids.add(r.temperatureId);
-            if (r.humidityId) ids.add(r.humidityId);
+            for (const id of [r.humidityId, r.motionId, r.smokeId, r.particlesId, r.co2Id]) if (id) ids.add(id);
+            for (const i of r.menu?.items ?? []) if (i.stateId) ids.add(i.stateId);
         }
     }
     if (p.style?.weather === 'live' && p.style.weatherChannel) weatherIds(p.style.weatherChannel).forEach(id => ids.add(id));

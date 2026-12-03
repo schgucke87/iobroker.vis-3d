@@ -140,10 +140,17 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   ein Label, verschwindet es; Labels liegen immer unter Favoriten, Energie-Karte und Menüs
 - Tür- und Fensterkontakte: Fenster öffnen sich bzw. kippen sichtbar (inkl. Drehgriff-Sensoren 0/1/2), Türen schwingen auf
 - Raumtemperatur und Luftfeuchte am Raum-Label, Heatmap-Ansicht
+- **Raumsensoren** (Raum anklicken → „Raumklima & Luft“ und „Melder“):
+  - **CO₂** (ppm) und **Feinstaub PM2.5** (µg/m³) am Raum-Label mit Ampel – CO₂ grün unter 1000 ppm, gelb bis 2000, rot
+    darüber (Umweltbundesamt); PM2.5 grün bis 15 µg/m³ (WHO), gelb bis 35, rot darüber
+  - **Bewegungsmelder**: der Boden des Raums leuchtet blau, das Label zeigt 🚶
+  - **Rauchmelder**: bei Alarm blinkt der Raum rot, das Label meldet „🔥 Rauchalarm“
+- **Menü am Raum-Label**: pro Raum ein eigenes Menü (Schalter, Taster, Messwerte, Regler, Texte, Kamerabilder) gestalten –
+  in der Ansicht öffnet es sich beim Antippen des Raum-Labels (erkennbar am ☰)
 - Rollläden an Fenstern (Panzer fährt entsprechend der Position herunter)
 - **✨ Vorschläge**: erkennt mit dem ioBroker type-detector die Geräte in den ioBroker-Räumen (`enum.rooms`) und schlägt vor,
   was damit im 3D-Haus passieren soll – Fensterkontakte, Türkontakte und Rollläden an passende Fenster/Türen binden,
-  Temperatur/Luftfeuchte am Raum anzeigen, Lichter mit vorhandenen Lampen verbinden (Zuordnung über den Namen,
+  Temperatur/Luftfeuchte, Bewegungs- und Rauchmelder am Raum anzeigen, Lichter mit vorhandenen Lampen verbinden (Zuordnung über den Namen,
   z. B. „Stehlampe“ ↔ Stehlampe, „Deckenlicht“ ↔ Deckenleuchte) oder neue Leuchten platzieren.
   Auch **Hue- und andere Farb-Lichter** (Hue-Adapter, RGB, Farbtemperatur, CIE): Helligkeit, Ein/Aus und Farbe werden
   automatisch verknüpft, die 3D-Lampe leuchtet in der echten Farbe.

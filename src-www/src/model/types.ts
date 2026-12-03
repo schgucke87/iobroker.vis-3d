@@ -92,6 +92,15 @@ export interface RoomMeta {
     /** Temperature datapoint: shown on the room label and in the heat map. */
     temperatureId?: string;
     humidityId?: string;
+    /** Motion detector: the room lights up while it reports motion. */
+    motionId?: string;
+    /** Smoke detector: the room flashes red while it raises the alarm. */
+    smokeId?: string;
+    /** Air quality: fine particles (PM2.5, µg/m³) and CO₂ (ppm), shown with a traffic light on the room label. */
+    particlesId?: string;
+    co2Id?: string;
+    /** Menu that opens when the room label is tapped in the view. */
+    menu?: MenuDef;
     /** A roof on just this room (e.g. a garden shed or garage), on storeys without a roof of their own. */
     roof?: Roof;
 }

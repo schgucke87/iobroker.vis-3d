@@ -16,14 +16,16 @@ export type DeviceKind =
     | 'window'
     | 'windowTilt'
     | 'door'
-    | 'blind';
+    | 'blind'
+    | 'motion'
+    | 'fireAlarm';
 
 /** Lights: plain switches, dimmers and colour lights (Hue, RGB, colour temperature, CIE). */
 export type LightKind = 'light' | 'dimmer' | 'hue' | 'ct' | 'rgb' | 'rgbSingle' | 'rgbwSingle' | 'cie';
 export const LIGHT_KINDS: LightKind[] = ['rgbSingle', 'rgbwSingle', 'cie', 'hue', 'rgb', 'ct', 'dimmer', 'light'];
 export const isLightKind = (t: string): t is LightKind => (LIGHT_KINDS as string[]).includes(t);
 
-export const SUPPORTED_KINDS: DeviceKind[] = [...LIGHT_KINDS, 'temperature', 'thermostat', 'humidity', 'window', 'windowTilt', 'door', 'blind'];
+export const SUPPORTED_KINDS: DeviceKind[] = [...LIGHT_KINDS, 'temperature', 'thermostat', 'humidity', 'window', 'windowTilt', 'door', 'blind', 'motion', 'fireAlarm'];
 
 export interface DetectedDevice {
     /** Channel, device or state id the device was detected at. */

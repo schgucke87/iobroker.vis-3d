@@ -4,7 +4,7 @@ import { getBackend, useConnection } from '../iobroker/connect';
 import type { DetectionResult } from '../iobroker/devices';
 import { applySuggestions, buildSuggestions, deviceKey, NEW_LAMP, projectRooms, type Suggestion } from '../model/suggestions';
 
-const ICON: Record<Suggestion['kind'], string> = { climate: '🌡', contact: '🪟', blind: '▤', light: '💡' };
+const ICON: Record<Suggestion['kind'], string> = { climate: '🌡', sensor: '🚶', contact: '🪟', blind: '▤', light: '💡' };
 
 const UNSUPPORTED_LABELS: Record<string, string> = {
     motion: 'Bewegungsmelder',
@@ -154,7 +154,7 @@ export function SuggestionsDialog({ onClose }: { onClose: () => void }) {
                                 {list.map(s => (
                                     <div key={s.key} className={`suggestion ${s.disabledReason ? 'disabled' : ''}`}>
                                         <input type="checkbox" checked={enabled(s)} disabled={!!s.disabledReason} onChange={() => toggle(s.key)} />
-                                        <span className="icon">{s.kind === 'contact' && s.device.type === 'door' ? '🚪' : ICON[s.kind]}</span>
+                                        <span className="icon">{s.kind === 'contact' && s.device.type === 'door' ? '🚪' : s.device.type === 'fireAlarm' ? '🔥' : ICON[s.kind]}</span>
                                         <div className="what">
                                             <div className="name">
                                                 {s.title}
@@ -215,7 +215,7 @@ export function SuggestionsDialog({ onClose }: { onClose: () => void }) {
 /** The datapoint the suggestion actually uses (the measured value for climate, the switch/level otherwise). */
 function mainId(s: Suggestion) {
     const st = s.device.states;
-    return (s.kind === 'climate' ? st.ACTUAL : (st.SET ?? st.ACTUAL)) ?? Object.values(st)[0];
+    return (s.kind === 'climate' || s.kind === 'sensor' ? st.ACTUAL : (st.SET ?? st.ACTUAL)) ?? Object.values(st)[0];
 }
 
 function targetLabel(s: Suggestion, id: string, label: string) {

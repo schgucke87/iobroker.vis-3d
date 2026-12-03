@@ -28,7 +28,7 @@ export interface Target {
     label: string;
 }
 
-export type SuggestionKind = 'climate' | 'contact' | 'blind' | 'light';
+export type SuggestionKind = 'climate' | 'sensor' | 'contact' | 'blind' | 'light';
 
 export interface Suggestion {
     key: string;
@@ -305,6 +305,17 @@ export function buildSuggestions(project: Project, detection: DetectionResult, o
                     result.suggestions.push({ ...base, kind: 'climate', description: `${parts.join(' und ')} am Raum anzeigen` });
                     break;
                 }
+                case 'motion':
+                case 'fireAlarm': {
+                    const meta = ref.room.meta;
+                    if (!d.states.ACTUAL || (d.type === 'motion' ? meta?.motionId : meta?.smokeId)) {
+                        result.alreadyBound++;
+                        continue;
+                    }
+                    const what = d.type === 'motion' ? 'Bewegungsmelder' : 'Rauchmelder';
+                    result.suggestions.push({ ...base, kind: 'sensor', description: `${what} am Raum anzeigen` });
+                    break;
+                }
                 case 'window':
                 case 'windowTilt':
                 case 'door': {
@@ -463,6 +474,13 @@ export function applySuggestions(project: Project, choices: Choice[], assignment
                 if (d.type !== 'humidity' && d.states.ACTUAL && !meta.temperatureId) meta.temperatureId = d.states.ACTUAL;
                 const hum = d.type === 'humidity' ? d.states.ACTUAL : (d.states.HUMIDITY ?? d.states.SECOND);
                 if (hum && !meta.humidityId) meta.humidityId = hum;
+                break;
+            }
+            case 'sensor': {
+                const meta = metaFor(ref, d.roomName);
+                if (!meta.enumId && d.roomId) meta.enumId = d.roomId;
+                if (d.type === 'motion') meta.motionId ??= d.states.ACTUAL;
+                else meta.smokeId ??= d.states.ACTUAL;
                 break;
             }
             case 'contact': {

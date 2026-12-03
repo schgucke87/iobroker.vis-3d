@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { activeFloor, findAsset, floorElevations, selectedObjectIds, useEditor } from '../model/store';
 import { MOUNT_LABELS } from './Library';
 import { BehaviorList } from './Behaviors';
+import { MenuDesigner } from './MenuDesigner';
 import { StateIdField } from './Datapoints';
 import { detectRooms, wallSideRooms } from '../geometry/rooms';
 import { ColorField } from './Style';
@@ -16,7 +17,7 @@ import { surfaceTexture } from '../view3d/textures';
 import { pointInPolygon } from '../geometry/vec';
 import { computeWallGeometry } from '../geometry/walls';
 import { readImageFile } from '../storage/local';
-import type { FloorMaterial, GroundMaterial, MaterialTexture, Opening, Vec2, Roof, RoofFeature, RoofType } from '../model/types';
+import type { FloorMaterial, GroundMaterial, MaterialTexture, MenuDef, Opening, Vec2, Roof, RoofFeature, RoofType } from '../model/types';
 import { HOUSE_ROOFS, isShapeId, parseShapeId, SHAPE_KINDS, shapeAssetId, shapeTop, type HouseRoof, type ShapeKind, type ShapeParams } from '../geometry/shapes';
 import { defaultStair, defaultSteps, parseStairId, RAILINGS, STAIR_TYPES, stairAssetId, isStairId, type Railing, type StairParams, type StairType } from '../geometry/stairs';
 import { DEFAULT_ROOF, ROOF_TYPES, roofFrame, roofTop, roomRoofs, type RoofFrame } from '../geometry/roof';
@@ -292,7 +293,7 @@ export function PropertiesPanel() {
                         onChange={floorColor => s().updateRoom(selection.anchor, { floorColor })}
                     />
                     </Section>
-                    <Section id="room.climate" icon="🌡" title="Raumklima" summary={linked(room.meta?.temperatureId, room.meta?.humidityId)}>
+                    <Section id="room.climate" icon="🌡" title="Raumklima & Luft" summary={linked(room.meta?.temperatureId, room.meta?.humidityId, room.meta?.co2Id, room.meta?.particlesId)}>
                     <StateIdField
                         label="Temperatur"
                         value={room.meta?.temperatureId}
@@ -305,6 +306,48 @@ export function PropertiesPanel() {
                         roleHint="value.humidity"
                         onChange={id => s().updateRoom(selection.anchor, { humidityId: id || undefined })}
                     />
+                    <StateIdField
+                        label="CO₂ (ppm)"
+                        value={room.meta?.co2Id}
+                        roleHint="value.co2"
+                        onChange={id => s().updateRoom(selection.anchor, { co2Id: id || undefined })}
+                    />
+                    <StateIdField
+                        label="Feinstaub PM2.5 (µg/m³)"
+                        value={room.meta?.particlesId}
+                        roleHint="value.pm25"
+                        onChange={id => s().updateRoom(selection.anchor, { particlesId: id || undefined })}
+                    />
+                    <div className="hint-small">
+                        Werte erscheinen am Raum-Label. CO₂ und Feinstaub mit Ampel: CO₂ grün unter 1000 ppm, gelb bis 2000, rot darüber;
+                        PM2.5 grün bis 15 µg/m³, gelb bis 35, rot darüber.
+                    </div>
+                    </Section>
+                    <Section id="room.sensors" icon="🚶" title="Melder" summary={linked(room.meta?.motionId, room.meta?.smokeId)}>
+                    <StateIdField
+                        label="Bewegungsmelder"
+                        value={room.meta?.motionId}
+                        roleHint="sensor.motion"
+                        onChange={id => s().updateRoom(selection.anchor, { motionId: id || undefined })}
+                    />
+                    <StateIdField
+                        label="Rauchmelder"
+                        value={room.meta?.smokeId}
+                        roleHint="sensor.alarm.fire"
+                        onChange={id => s().updateRoom(selection.anchor, { smokeId: id || undefined })}
+                    />
+                    <div className="hint-small">
+                        Bei Bewegung leuchtet der Boden des Raums blau und das Label zeigt 🚶; bei Rauchalarm blinkt der Raum rot und
+                        das Label meldet „Rauchalarm“.
+                    </div>
+                    </Section>
+                    <Section
+                        id="room.menu"
+                        icon="☰"
+                        title="Menü am Raum-Label"
+                        summary={room.meta?.menu?.items.length ? `${room.meta.menu.items.length} Elemente` : 'kein Menü'}
+                    >
+                        <RoomMenuProps anchor={selection.anchor} name={room.meta?.name || (outdoor ? 'Bereich' : 'Raum')} />
                     </Section>
                     {!floor.roof && (
                         <Section
@@ -1184,6 +1227,43 @@ function RoofProps() {
 }
 
 /** Roof on a single room: a garden shed, a garage, a carport, an annex. */
+/** The menu that opens when the room label is tapped in the view (designed like an object menu). */
+function RoomMenuProps({ anchor, name }: { anchor: Vec2; name: string }) {
+    const [open, setOpen] = useState(false);
+    const floor = useEditor(activeFloor);
+    const meta = useMemo(() => detectRooms(floor).find(r => pointInPolygon(anchor, r.polygon))?.meta, [floor, anchor]);
+    const menu: MenuDef = meta?.menu ?? { title: '', cols: 3, items: [] };
+    const update = (patch: Partial<MenuDef>) => useEditor.getState().updateRoom(anchor, { menu: { ...menu, ...patch } });
+    return (
+        <>
+            <label className="field">
+                <span>Titel</span>
+                <input value={menu.title} placeholder={name} onChange={e => update({ title: e.target.value })} />
+            </label>
+            <div className="hint-small">
+                {menu.items.length ? `${menu.items.length} Elemente` : 'Noch leer'} · öffnet sich in der Ansicht beim Antippen des Raum-Labels (☰). Schalter,
+                Taster, Messwerte, Regler, Texte und Kamerabilder.
+            </div>
+            <button className="primary" onClick={() => setOpen(true)}>
+                ☰ Menü gestalten …
+            </button>
+            {menu.items.length > 0 && (
+                <button className="danger" onClick={() => useEditor.getState().updateRoom(anchor, { menu: undefined })}>
+                    Menü entfernen
+                </button>
+            )}
+            {open && (
+                <MenuDesigner
+                    heading={`Menü: ${menu.title || name}`}
+                    menu={{ ...menu, title: menu.title || name }}
+                    onChange={patch => update(patch)}
+                    onClose={() => setOpen(false)}
+                />
+            )}
+        </>
+    );
+}
+
 function RoomRoofProps({ anchor }: { anchor: Vec2 }) {
     const floor = useEditor(activeFloor);
     const s = useEditor.getState;

@@ -1,4 +1,4 @@
-import type { Behavior, Floor, Opening, Project, Vec2 } from './types';
+import type { Behavior, Floor, Opening, Project, RoomMeta, Vec2 } from './types';
 import { DEFAULT_ROOF } from '../geometry/roof';
 import { newBehavior } from './behaviors';
 import * as ops from './ops';
@@ -42,9 +42,9 @@ function opening(f: Floor, type: 'door' | 'window', p: Vec2, width?: number, con
     }
 }
 
-function room(f: Floor, name: string, anchor: Vec2, enumId?: string, temperature?: string) {
+function room(f: Floor, name: string, anchor: Vec2, enumId?: string, temperature?: string, extra: Partial<RoomMeta> = {}) {
     const id = ops.uid('r');
-    f.rooms[id] = { id, name, anchor, enumId, ...(temperature && dp(temperature) ? { temperatureId: dp(temperature) } : {}) };
+    f.rooms[id] = { id, name, anchor, enumId, ...(temperature && dp(temperature) ? { temperatureId: dp(temperature) } : {}), ...(bind ? extra : {}) };
 }
 
 /** A light bound to a datapoint that also toggles on tap. */
@@ -102,9 +102,23 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     opening(eg, 'door', [7.2, 4]);
     opening(eg, 'door', [9.7, 4]);
     opening(eg, 'door', [6, 7]);
-    room(eg, 'Wohnzimmer', [3, 2.5], 'enum.rooms.living_room', 'temperatur.wohnzimmer');
-    room(eg, 'Flur', [3, 7], 'enum.rooms.corridor', 'temperatur.flur');
-    room(eg, 'Küche', [8.5, 2], 'enum.rooms.kitchen', 'temperatur.kueche');
+    room(eg, 'Wohnzimmer', [3, 2.5], 'enum.rooms.living_room', 'temperatur.wohnzimmer', {
+        co2Id: 'demo.0.co2.wohnzimmer',
+        particlesId: 'demo.0.feinstaub.wohnzimmer',
+        menu: {
+            title: 'Wohnzimmer',
+            cols: 3,
+            items: [
+                { id: 'rm1', kind: 'button', label: 'Deckenlicht', icon: '💡', stateId: 'demo.0.licht.wohnzimmer.on', x: 0, y: 0, w: 1, h: 1 },
+                { id: 'rm2', kind: 'button', label: 'Stehlampe', icon: '💡', stateId: 'demo.0.licht.stehlampe', x: 1, y: 0, w: 1, h: 1 },
+                { id: 'rm3', kind: 'button', label: 'Fernseher', icon: '📺', stateId: 'demo.0.tv.power', x: 2, y: 0, w: 1, h: 1 },
+                { id: 'rm4', kind: 'slider', label: 'Helligkeit', icon: '🔆', stateId: 'demo.0.licht.wohnzimmer.level', unit: '%', min: 0, max: 100, x: 0, y: 1, w: 2, h: 1 },
+                { id: 'rm5', kind: 'value', label: 'CO₂', stateId: 'demo.0.co2.wohnzimmer', unit: 'ppm', decimals: 0, x: 2, y: 1, w: 1, h: 1 },
+            ],
+        },
+    });
+    room(eg, 'Flur', [3, 7], 'enum.rooms.corridor', 'temperatur.flur', { motionId: 'demo.0.bewegung.flur' });
+    room(eg, 'Küche', [8.5, 2], 'enum.rooms.kitchen', 'temperatur.kueche', { smokeId: 'demo.0.rauchmelder.kueche' });
     room(eg, 'Gäste-WC', [7.2, 6.5], 'enum.rooms.wc', 'temperatur.gaeste_wc');
     room(eg, 'Hauswirtschaft', [9.7, 6.5], undefined, 'temperatur.hauswirtschaft');
     put(eg, 'sofa', 2.1, 3.7, E);
@@ -166,7 +180,7 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     opening(og, 'door', [5, 3]);
     opening(og, 'door', [8, 4.5]);
     opening(og, 'door', [2.5, 6], undefined, 'tuer.bad');
-    room(og, 'Schlafzimmer', [2.5, 3], 'enum.rooms.sleeping_room', 'temperatur.schlafzimmer');
+    room(og, 'Schlafzimmer', [2.5, 3], 'enum.rooms.sleeping_room', 'temperatur.schlafzimmer', { co2Id: 'demo.0.co2.schlafzimmer' });
     room(og, 'Kinderzimmer', [8, 2.2], 'enum.rooms.nursery', 'temperatur.kinderzimmer');
     room(og, 'Bad', [2.5, 7.5], 'enum.rooms.bathroom', 'temperatur.bad');
     room(og, 'Arbeitszimmer', [8, 6.7], 'enum.rooms.office', 'temperatur.arbeitszimmer');

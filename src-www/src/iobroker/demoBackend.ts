@@ -71,6 +71,12 @@ const POINTS: DemoPoint[] = [
     P('luftfeuchte.bad', 'Luftfeuchte Bad', 'value.humidity', 'number', 63, 'Bad', 'Heizung', { unit: '%', write: false }),
     P('fenster.kinderzimmer', 'Fenster Kinderzimmer', 'sensor.window', 'boolean', false, 'Kinderzimmer', 'Sicherheit', { write: true }),
     P('fenster.arbeitszimmer', 'Drehgriff Arbeitszimmer', 'value.window', 'number', 2, 'Arbeitszimmer', 'Sicherheit', { write: true, min: 0, max: 2 }),
+    P('rauchmelder.kueche', 'Rauchmelder Küche', 'sensor.alarm.fire', 'boolean', false, 'Küche', 'Sicherheit', { write: true }),
+    P('co2.wohnzimmer', 'CO₂ Wohnzimmer', 'value.co2', 'number', 780, 'Wohnzimmer', 'Klima', { unit: 'ppm', write: false }),
+    P('feinstaub.wohnzimmer', 'Feinstaub PM2.5 Wohnzimmer', 'value.pm25', 'number', 9, 'Wohnzimmer', 'Klima', { unit: 'µg/m³', write: false }),
+    P('co2.schlafzimmer', 'CO₂ Schlafzimmer', 'value.co2', 'number', 1240, 'Schlafzimmer', 'Klima', { unit: 'ppm', write: false }),
+    // not wired in the demo house yet: shows up as a suggestion
+    P('rauchmelder.schlafzimmer', 'Rauchmelder Schlafzimmer', 'sensor.alarm.fire', 'boolean', false, 'Schlafzimmer', 'Sicherheit', { write: true }),
     P('tuer.haustuer_schloss', 'Haustür Schloss', 'switch.lock', 'boolean', false, 'Flur', 'Sicherheit'),
     P('tuer.haustuer_oeffner', 'Haustür Türöffner', 'button', 'boolean', false, 'Flur', 'Sicherheit', { write: true }),
     P('taster.klingel', 'Klingeltaster', 'button', 'boolean', false, 'Flur', 'Sicherheit', { write: true }),
@@ -179,7 +185,24 @@ export class DemoBackend implements Backend {
 
     private drift() {
         this.energy();
+        // someone walks through the hall now and then
+        if (Math.random() < 0.25) {
+            const id = 'demo.0.bewegung.flur';
+            const moving = !this.states.get(id)?.val;
+            this.states.set(id, { val: moving, ack: true, ts: Date.now() });
+            this.emit(id);
+        }
         for (const p of POINTS) {
+            if (p.role === 'value.co2' || p.role === 'value.pm25') {
+                const cur = this.states.get(p.id)!.val as number;
+                const span = p.role === 'value.co2' ? 25 : 1;
+                const next = Math.max(0, Math.round(cur + (Math.random() - 0.5) * span + ((p.val as number) - cur) * 0.05));
+                if (next !== cur) {
+                    this.states.set(p.id, { val: next, ack: true, ts: Date.now() });
+                    this.emit(p.id);
+                }
+                continue;
+            }
             if (p.role !== 'value.temperature') continue;
             const cur = this.states.get(p.id)!.val as number;
             const next = Math.round((cur + (Math.random() - 0.5) * 0.2 + ((p.val as number) - cur) * 0.05) * 10) / 10;
