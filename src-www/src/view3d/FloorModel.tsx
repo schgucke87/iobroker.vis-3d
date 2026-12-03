@@ -14,7 +14,7 @@ import { DEFAULT_STYLE } from '../model/style';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { formatValue, normalizeValue } from '../iobroker/backend';
 import { contactLevel, temperatureColor } from '../model/behaviors';
-import { AIR_COLORS, co2Level, humidityLevel, numberOf, particlesLevel, sensorActive } from '../model/roomSensors';
+import { AIR_COLORS, co2Level, humidityLevel, temperatureLevel, numberOf, particlesLevel, sensorActive } from '../model/roomSensors';
 import { LOCK_LABELS, ROOM_LABELS, useLabelFilter, useLabelShown } from '../ui/Favorites';
 import { blindMenu, blindValues, doorMenu, isLocked, openMenuAt } from '../ui/ObjectMenu';
 import { OPEN_REACH, useSmoothed, useWalkNear } from './walkOpen';
@@ -350,7 +350,7 @@ function RoomAlert(props: { geometry: THREE.BufferGeometry; motionId?: string; s
 
 function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: boolean }) {
     const m = room.meta!;
-    const temp = useStateValue(m.temperatureId);
+    const temp = numberOf(useStateValue(m.temperatureId));
     const hum = numberOf(useStateValue(m.humidityId));
     const column = useLabelFilter(s => s.roomLayout) === 'column';
     const motion = useStateValue(m.motionId);
@@ -361,7 +361,13 @@ function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: bo
     const moving = !!m.motionId && sensorActive(motion);
     const menu = interactive && m.menu?.items.length ? m.menu : undefined;
     const parts: ReactNode[] = [];
-    if (temp !== undefined && temp !== null) parts.push(formatValue(temp, 1, '°C'));
+    if (temp !== undefined)
+        parts.push(
+            <span key="temp" title="Temperatur (ideal 19–23 °C)">
+                <i className="air-dot" style={{ background: AIR_COLORS[temperatureLevel(temp)] }} />
+                {formatValue(temp, 1, '°C')}
+            </span>,
+        );
     if (hum !== undefined)
         parts.push(
             <span key="hum" title="Luftfeuchte (ideal 40–60 %)">

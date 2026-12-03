@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.34.0",
+    "version": "0.35.0",
     "news": {
+      "0.35.0": {
+        "en": "Traffic light for the room temperature too",
+        "de": "Ampel auch für die Raumtemperatur"
+      },
       "0.34.0": {
         "en": "Traffic light for humidity; room values side by side or stacked",
         "de": "Ampel für die Luftfeuchte; Raumwerte nebeneinander oder untereinander anzeigen"
@@ -78,10 +82,6 @@
       "0.19.0": {
         "en": "Furniture editor: edit multiple selections and groups like a single object (size, position, rotation, colour, box handles)",
         "de": "Möbel-Editor: Mehrfachauswahl und Gruppen wie ein einzelnes Objekt bearbeiten (Maße, Position, Drehung, Farbe, Box mit Griffen)"
-      },
-      "0.18.0": {
-        "en": "Lamp light stays on its own storey and no longer shines through ceilings and outer walls",
-        "de": "Licht von Lampen bleibt im eigenen Stockwerk und scheint nicht mehr durch Decken und Außenwände"
       }
     },
     "titleLang": {

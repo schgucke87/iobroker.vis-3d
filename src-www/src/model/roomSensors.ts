@@ -17,6 +17,12 @@ export function particlesLevel(ug: number): AirLevel {
     return ug <= 15 ? 'good' : ug <= 35 ? 'fair' : 'poor';
 }
 
+/** Room temperature in °C: 19–23 comfortable, 17–19 and 23–26 still acceptable, colder or warmer poor. */
+export function temperatureLevel(t: number): AirLevel {
+    if (t >= 19 && t <= 23) return 'good';
+    return t >= 17 && t <= 26 ? 'fair' : 'poor';
+}
+
 /** Relative humidity in %: 40–60 comfortable, 30–40 and 60–70 still acceptable, drier or damper (mould) poor. */
 export function humidityLevel(rh: number): AirLevel {
     if (rh >= 40 && rh <= 60) return 'good';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { co2Level, humidityLevel, numberOf, particlesLevel, sensorActive } from './roomSensors';
+import { co2Level, humidityLevel, temperatureLevel, numberOf, particlesLevel, sensorActive } from './roomSensors';
 
 describe('room sensors', () => {
     it('rates CO₂ like the Umweltbundesamt', () => {
@@ -14,6 +14,14 @@ describe('room sensors', () => {
         expect(particlesLevel(15)).toBe('good');
         expect(particlesLevel(30)).toBe('fair');
         expect(particlesLevel(60)).toBe('poor');
+    });
+    it('rates the room temperature', () => {
+        expect(temperatureLevel(21)).toBe('good');
+        expect(temperatureLevel(19)).toBe('good');
+        expect(temperatureLevel(18.3)).toBe('fair');
+        expect(temperatureLevel(24.5)).toBe('fair');
+        expect(temperatureLevel(15)).toBe('poor');
+        expect(temperatureLevel(27)).toBe('poor');
     });
     it('rates humidity by the comfort range', () => {
         expect(humidityLevel(45)).toBe('good');
