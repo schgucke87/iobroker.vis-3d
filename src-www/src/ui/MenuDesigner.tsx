@@ -7,6 +7,8 @@ import { StateIdField } from './Datapoints';
 import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
 import { blockedAsMixedContent, DEFAULT_CAMERA_INSTANCE } from './CameraView';
 import { useConnection, useStateValue } from '../iobroker/connect';
+import { robotObjects } from '../view3d/RobotControl';
+import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_MODE_VALUES } from '../model/behaviors';
 import type { CameraSource } from '../model/types';
 
@@ -18,6 +20,7 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     text: { label: 'Text', icon: 'T', w: 2, h: 1 },
     camera: { label: 'Kamera', icon: '📷', w: 3, h: 2 },
     thermostat: { label: 'Thermostat', icon: '🌡', w: 2, h: 2 },
+    robot: { label: 'Saugroboter', icon: '🤖', w: 3, h: 2 },
 };
 
 type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
@@ -80,6 +83,7 @@ export function MenuDesigner({
             ...(kind === 'value' ? { decimals: 1, unit: '' } : {}),
             ...(kind === 'slider' ? { min: 0, max: 100, step: 1, unit: '%', decimals: 0 } : {}),
             ...(kind === 'thermostat' ? { label: 'Heizung', min: 5, max: 30, step: 0.5, unit: '°C', decimals: 1 } : {}),
+            ...(kind === 'robot' ? { robotId: robotObjects(useEditor.getState().project)[0]?.id } : {}),
             ...(kind === 'camera' ? { camSource: 'cameras' as const, camInstance: DEFAULT_CAMERA_INSTANCE, camInterval: 2 } : {}),
         };
         setItems([...items, item]);
@@ -310,7 +314,8 @@ function ItemProps({
                     </div>
                 </>
             )}
-            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && (
+            {i.kind === 'robot' && <RobotItemProps item={i} onChange={onChange} />}
+            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}
@@ -509,6 +514,34 @@ function CameraProps({ item: i, onChange }: { item: MenuItem; onChange: (p: Part
             {!rtsp && source !== 'mjpeg' && (
                 <Num label="Neues Bild alle (s)" value={i.camInterval} fallback={2} step={0.5} onChange={v => onChange({ camInterval: Math.max(0.5, v) })} />
             )}
+        </>
+    );
+}
+
+/** Menu element "Saugroboter": which robot (an object with the robot vacuum behaviour). */
+function RobotItemProps({ item: i, onChange }: { item: MenuItem; onChange: (p: Partial<MenuItem>) => void }) {
+    const robots = useEditor(useShallow(s => robotObjects(s.project).map(r => `${r.id}\u0000${r.name} (${r.floor})`)));
+    return (
+        <>
+            <label className="field compact">
+                <span>Roboter</span>
+                <select value={i.robotId ?? ''} onChange={e => onChange({ robotId: e.target.value || undefined })}>
+                    {!i.robotId && <option value="">{robots.length ? 'erster im Plan' : '– keiner im Plan –'}</option>}
+                    {robots.map(r => {
+                        const [id, name] = r.split('\u0000');
+                        return (
+                            <option key={id} value={id}>
+                                {name}
+                            </option>
+                        );
+                    })}
+                </select>
+            </label>
+            <div className="hint-small">
+                Zeigt Status und Akku und bietet die Befehle, die am Roboter-Objekt unter „Steuerung &amp; Status“ eingetragen sind. Ab 2 Zeilen Höhe
+                auch „Hinfahren“ und „Räume“ (danach im Plan tippen). Ein Roboter-Objekt bekommt man, indem man den Saugroboter aus der
+                Bibliothek platziert und ihm das Verhalten „Saugroboter (Position)“ gibt.
+            </div>
         </>
     );
 }

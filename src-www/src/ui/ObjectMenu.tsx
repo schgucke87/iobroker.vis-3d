@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CameraTile } from './CameraView';
 import { create } from 'zustand';
 import type { Behavior, MenuDef, MenuItem, Opening } from '../model/types';
@@ -7,6 +7,7 @@ import { numberOf } from '../model/roomSensors';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { normalizeValue } from '../iobroker/backend';
 import { useEditor } from '../model/store';
+import { RobotMenuExtras, RobotTile, robotMenu, useRobotPick } from '../view3d/RobotControl';
 
 export type MenuBehavior = Extract<Behavior, { type: 'menu' }>;
 
@@ -98,17 +99,26 @@ export const menuRows = (items: MenuItem[]) => Math.max(1, ...items.map(i => i.y
 /** The menu popup in the viewer: flies open from the tapped object. */
 export function ObjectMenuPopup() {
     const open = useObjectMenu(s => s.open);
-    const menu = useEditor(s => {
+    const found = useEditor(s => {
         if (!open) return null;
         if (open.menu) return open.menu;
         if (!open.objectId) return null;
         for (const f of s.project.floors) {
             const o = f.objects[open.objectId];
             const b = o?.behaviors?.find((x: Behavior) => x.id === open.behaviorId);
-            if (b?.type === 'menu') return b;
+            if (b?.type === 'menu' || b?.type === 'robot') return b;
         }
         return null;
     });
+    const robotName = useEditor(s => (open?.objectId ? s.project.floors.find(f => f.objects[open.objectId!])?.objects[open.objectId!]?.name : undefined));
+    const robot = found && 'type' in found && found.type === 'robot' ? found : null;
+    const menu = useMemo(() => (robot ? robotMenu(robot, robotName || 'Saugroboter') : (found as MenuDef | null)), [found, robot, robotName]);
+    const closeMenu = () => useObjectMenu.setState({ open: null });
+    // picking for a robot (from its menu element) needs the view free
+    const picking = useRobotPick(s => !!s.pick);
+    useEffect(() => {
+        if (picking) useObjectMenu.setState({ open: null });
+    }, [picking]);
     const ref = useRef<HTMLDivElement>(null);
     const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
     useEffect(() => {
@@ -144,7 +154,8 @@ export function ObjectMenuPopup() {
                         ×
                     </button>
                 </div>
-                <MenuGrid menu={menu} live />
+                {menu.items.length > 0 && <MenuGrid menu={menu} live />}
+                {robot && open.objectId && <RobotMenuExtras b={robot} objectId={open.objectId} close={closeMenu} />}
             </div>
         </div>
     );
@@ -209,6 +220,8 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
             return <CameraTile item={i} live={live} />;
         case 'thermostat':
             return <Thermostat item={i} live={live} value={v} />;
+        case 'robot':
+            return <RobotTile item={i} live={live} />;
         case 'text':
             return (
                 <div className="menu-item mi-text" style={accent}>

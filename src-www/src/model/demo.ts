@@ -1,7 +1,7 @@
 import type { Behavior, Floor, Opening, Project, RoomMeta, Vec2 } from './types';
 import { DEFAULT_ROOF } from '../geometry/roof';
 import { newBehavior } from './behaviors';
-import { DEMO_DOCK, DEMO_ROBOT_POSITION, demoRobotMap } from '../iobroker/demoRobot';
+import { DEMO_DOCK, DEMO_ROBOT, DEMO_ROBOT_IDS as RI, DEMO_ROBOT_POSITION, demoRobotMap } from '../iobroker/demoRobot';
 import * as ops from './ops';
 import { newFloor } from './store';
 import { projectOnSegment } from '../geometry/vec';
@@ -199,6 +199,20 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
         unit: 'mm',
         trail: true,
         refs: centres.map(([name, plan]) => ({ robot: demoRobotMap(plan), plan, label: `Raum: ${name}` })),
+        statusId: RI.status,
+        batteryId: RI.battery,
+        commands: { start: RI.start, pause: RI.pause, stop: RI.stop, dock: RI.dock, locate: RI.locate },
+        gotoXId: RI.gotoX,
+        gotoYId: RI.gotoY,
+        gotoStartId: RI.gotoStart,
+        roomStartId: RI.roomStart,
+        rooms: [
+            ['room-1', 'Wohnzimmer', 'Wohnzimmer'],
+            ['kitchen', 'Küche', 'Küche'],
+            ['room-3', 'WC', 'Gäste-WC'],
+            ['corridor', 'Flur', 'Flur'],
+            ['utility-room', 'Hauswirtschaftsraum', 'Hauswirtschaft'],
+        ].map(([sw, label, plan]) => ({ id: `${DEMO_ROBOT}.remote.custom-room-cleaning.map-3.${sw}`, label, plan })),
     }] : []);
 
     const og = newFloor('Obergeschoss');
@@ -258,6 +272,7 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
                   { id: 'fav2', kind: 'button' as const, label: 'Küche', icon: '💡', stateId: 'demo.0.licht.kueche', mode: 'toggle' as const, x: 1, y: 0, w: 1, h: 1 },
                   { id: 'fav3', kind: 'value' as const, label: 'PV', icon: '☀', stateId: 'demo.0.energie.pv_leistung', unit: 'W', decimals: 0, x: 2, y: 0, w: 1, h: 1 },
                   { id: 'fav4', kind: 'slider' as const, label: 'Rollladen Wohnen', icon: '🪟', stateId: 'demo.0.rollladen.wohnzimmer', unit: '%', decimals: 0, min: 0, max: 100, step: 10, x: 0, y: 1, w: 3, h: 1 },
+                  { id: 'fav5', kind: 'robot' as const, label: 'Saugroboter', icon: '🤖', x: 0, y: 2, w: 3, h: 2 },
               ],
           }
         : undefined;

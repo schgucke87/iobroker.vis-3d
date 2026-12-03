@@ -138,6 +138,15 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   bei Dreame „🗺 Räume vom Roboter laden“ – die Räume der Roboterkarte werden nach Namen (oder Raumtyp) den Räumen des Stockwerks
   zugeordnet –, sonst „📍 Roboter steht hier“ an zwei weit entfernten Stellen. Feinjustieren (Verschieben/Drehen) möglich;
   im Editor zeigt ein blauer Ring die berechnete Position. Pro Stockwerk ein Roboter mit seiner Karte
+  - **Steuerung**: unter „Steuerung & Status“ (bei Dreame mit „⚙ Dreame-Steuerung einrichten“ automatisch ausgefüllt)
+    Status- und Akku-Datenpunkt (Label über dem Roboter, z. B. „Saugt · 🔋 72 %“; Zahlen werden über `common.states`
+    bzw. die Dreame-Statusliste benannt) und Befehle (Saugen, Pause, Stopp, Zur Station, Finden – mit `true` ausgelöst).
+    Roboter antippen öffnet das Menü
+  - **📍 Hinfahren**: danach auf den Boden tippen – der Punkt wird über die Kalibrierung in Roboter-Koordinaten umgerechnet
+    und an `remote.go-to-point.x/y` geschrieben, dann `start`; eine orange Fahne markiert das Ziel
+  - **🧹 Räume saugen**: Räume im Plan antippen (oder in der Leiste wählen), „Saugen“ setzt die Raumschalter
+    (`remote.custom-room-cleaning.map-N.…`, nach Namen/Raumtyp zugeordnet) und startet
+  - Menüelement **Saugroboter** (Menü-Designer, Favoriten): Status, ▶ ⏸ 🏠 ⏹ und ab zwei Zeilen Höhe Hinfahren/Räume
 - **Rollläden per Fenster**: Fenster mit Rollladen-Datenpunkt antippen → Menü mit Auf, Halb (oder Stopp, wenn ein
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,

@@ -816,6 +816,13 @@ button.menu-item:active { transform: scale(0.97); }
 .camera-hint { background: var(--overlay); border-radius: 6px; padding: 6px 8px; }
 .mi-text { background: none; border-color: transparent; font-weight: 600; font-size: 13px; flex-direction: row; gap: 6px; }
 .mi-slider { align-items: stretch; }
+.mi-robot { gap: 4px; justify-content: flex-start; }
+.mi-robot .mi-label { font-size: 12px; }
+.mi-robot .mi-state { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.mi-robot-buttons { display: flex; gap: 4px; width: 100%; justify-content: center; }
+.mi-robot-buttons button { flex: 1; min-width: 0; padding: 4px 2px; border-radius: 8px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi-robot.row { flex-direction: row; flex-wrap: wrap; }
+.mi-robot.row .mi-robot-buttons { width: auto; flex: 1; }
 .mi-thermostat { gap: 2px; padding: 6px; justify-content: flex-start; }
 .mi-thermostat .mi-label { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
 .mi-thermo-dial { position: relative; flex: 1; width: 100%; min-height: 0; display: flex; justify-content: center; }
@@ -1086,3 +1093,19 @@ button.menu-item:active { transform: scale(0.97); }
 .robot-adjust > span { width: 100%; }
 .robot-adjust label { display: flex; align-items: center; gap: 3px; }
 .robot-adjust input { width: 54px; }
+
+/* ---------- robot vacuum control ---------- */
+.robot-menu { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.robot-menu-status { font-size: 13px; text-align: center; color: var(--muted); }
+.robot-menu button { padding: 8px 10px; border-radius: 10px; }
+.robot-pick-bar {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 95;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px;
+    max-width: calc(100vw - 32px); padding: 10px 14px;
+    background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25); font-size: 13px;
+}
+.robot-pick-rooms { display: flex; flex-wrap: wrap; gap: 4px; }
+.robot-pick-rooms button { border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+.robot-pick-rooms button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+body.robot-picking canvas { cursor: crosshair !important; }

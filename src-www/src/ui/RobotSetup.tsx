@@ -7,7 +7,7 @@ import type { Behavior, Vec2 } from '../model/types';
 import { activeFloor, useEditor } from '../model/store';
 import { useConnection, useStateValue } from '../iobroker/connect';
 import { detectRooms } from '../geometry/rooms';
-import { dreameAreaPrefix, dreameDevice, dreameRooms, fitRobotTransform, matchRooms, parseRobotPosition, type RobotRoom, type RobotUnit } from '../model/robot';
+import { dreameAreaPrefix, dreameControl, dreameDevice, dreameRooms, dreameRoomSwitches, dreameRoomTypes, fitRobotTransform, matchRooms, parseRobotPosition, type RobotRoom, type RobotUnit } from '../model/robot';
 import { StateIdField } from './Datapoints';
 
 type RobotB = Extract<Behavior, { type: 'robot' }>;
@@ -140,6 +140,7 @@ export function RobotFields({ b, update }: { b: RobotB; update: (p: Partial<Robo
                 </div>
                 <div className="hint-small">Im Editor zeigt ein blauer Ring, wo der Roboter laut Kalibrierung gerade ist; in der Ansicht fährt das Objekt selbst dorthin.</div>
             </div>
+            <RobotControlFields b={b} update={update} device={device} />
             <label className="field check">
                 <input type="checkbox" checked={!!b.trail} onChange={e => update({ trail: e.target.checked || undefined })} />
                 <span>Gefahrene Spur anzeigen</span>
@@ -230,5 +231,111 @@ function DreameRooms({ device, b, update }: { device: string; b: RobotB; update:
                 </>
             )}
         </div>
+    );
+}
+
+const COMMAND_FIELDS: { key: keyof NonNullable<RobotB['commands']>; label: string }[] = [
+    { key: 'start', label: '▶ Saugen starten' },
+    { key: 'pause', label: '⏸ Pause' },
+    { key: 'stop', label: '⏹ Stopp' },
+    { key: 'dock', label: '🏠 Zur Station' },
+    { key: 'locate', label: '🔊 Finden' },
+];
+
+/** Status, buttons, "drive there" and room cleaning; for Dreame filled in with one click. */
+function RobotControlFields({ b, update, device }: { b: RobotB; update: (p: Partial<RobotB>) => void; device: string | null }) {
+    const backend = useConnection(s => s.backend);
+    const floor = useEditor(activeFloor);
+    const planNames = useMemo(() => detectRooms(floor).flatMap(r => (r.meta ? [r.meta.name] : [])), [floor]);
+    const [busy, setBusy] = useState(false);
+    const [note, setNote] = useState<string | null>(null);
+    const commands = b.commands ?? {};
+    const configured = !!(b.statusId || Object.values(commands).some(Boolean) || b.gotoXId || b.rooms?.length);
+
+    const setupDreame = async () => {
+        if (!device || !backend?.getStates) return setNote('Keine ioBroker-Verbindung');
+        setBusy(true);
+        setNote(null);
+        try {
+            const ids = (await backend.listDatapoints()).map(d => d.id).filter(id => id.startsWith(`${device}.`));
+            const c = dreameControl(device, ids);
+            const areaIds = ids.filter(id => id.startsWith(dreameAreaPrefix(device)));
+            const values = areaIds.length ? await backend.getStates(areaIds) : {};
+            const robotRooms = dreameRooms(device, values);
+            const switches = dreameRoomSwitches(device, ids, robotRooms, dreameRoomTypes(device, values));
+            const named = switches.map(sw => ({ id: sw.id, name: sw.room?.name ?? sw.id.slice(sw.id.lastIndexOf('.') + 1) }));
+            const pairs = matchRooms(named, planNames);
+            const rooms = named.map(r => ({ id: r.id, label: r.name, ...(pairs[r.id] !== undefined ? { plan: planNames[pairs[r.id]] } : {}) }));
+            update({
+                statusId: c.statusId,
+                batteryId: c.batteryId,
+                commands: c.commands,
+                gotoXId: c.gotoXId,
+                gotoYId: c.gotoYId,
+                gotoStartId: c.gotoStartId,
+                roomStartId: c.roomStartId,
+                rooms: rooms.length ? rooms : undefined,
+            });
+            setNote(`${Object.keys(c.commands).length} Befehle, ${rooms.length} Räume (${rooms.filter(r => r.plan).length} im Plan zugeordnet) übernommen.`);
+        } catch (e) {
+            setNote(e instanceof Error ? e.message : String(e));
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <details className="robot-calib" open={!configured || undefined}>
+            <summary>
+                <strong>Steuerung &amp; Status</strong>
+            </summary>
+            <div className="hint-small">Antippen des Roboters in der Ansicht öffnet ein Menü mit Status, Befehlen, „Hinfahren“ und „Räume saugen“.</div>
+            {device && (
+                <button onClick={() => void setupDreame()} disabled={busy}>
+                    {busy ? 'Lade …' : '⚙ Dreame-Steuerung einrichten'}
+                </button>
+            )}
+            {note && <div className="hint-small">{note}</div>}
+            <StateIdField label="Status" value={b.statusId ?? ''} onChange={statusId => update({ statusId: statusId || undefined })} />
+            <StateIdField label="Akku (%)" value={b.batteryId ?? ''} onChange={batteryId => update({ batteryId: batteryId || undefined })} />
+            <div className="hint-small">Befehle (werden mit true ausgelöst):</div>
+            {COMMAND_FIELDS.map(c => (
+                <StateIdField key={c.key} label={c.label} value={commands[c.key] ?? ''} onChange={id => update({ commands: { ...commands, [c.key]: id || undefined } })} />
+            ))}
+            <div className="hint-small">Hinfahren (Ziel in Roboter-Koordinaten, dann Start):</div>
+            <StateIdField label="Ziel x" value={b.gotoXId ?? ''} onChange={id => update({ gotoXId: id || undefined })} />
+            <StateIdField label="Ziel y" value={b.gotoYId ?? ''} onChange={id => update({ gotoYId: id || undefined })} />
+            <StateIdField label="Ziel anfahren" value={b.gotoStartId ?? ''} onChange={id => update({ gotoStartId: id || undefined })} />
+            <div className="hint-small">Räume saugen (je Raum ein Schalter, dann Start):</div>
+            <StateIdField label="Raumreinigung starten" value={b.roomStartId ?? ''} onChange={id => update({ roomStartId: id || undefined })} />
+            {!!b.rooms?.length && (
+                <div className="robot-rooms">
+                    <table>
+                        <tbody>
+                            {b.rooms.map((r, i) => (
+                                <tr key={r.id}>
+                                    <td title={r.id}>{r.label}</td>
+                                    <td>→</td>
+                                    <td>
+                                        <select
+                                            value={r.plan ?? ''}
+                                            onChange={e => update({ rooms: b.rooms!.map((x, j) => (j === i ? { ...x, plan: e.target.value || undefined } : x)) })}
+                                        >
+                                            <option value="">nicht im Plan</option>
+                                            {planNames.map(n => (
+                                                <option key={n} value={n}>
+                                                    {n}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                    <div className="hint-small">Räume, die im Plan zugeordnet sind, lassen sich in der Ansicht antippen.</div>
+                </div>
+            )}
+        </details>
     );
 }

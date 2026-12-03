@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.39.0",
+    "version": "0.40.0",
     "news": {
+      "0.40.0": {
+        "en": "Robot vacuum control: menu with status and commands, tap to send it somewhere, tap rooms to clean, robot menu element",
+        "de": "Saugroboter steuern: Menü mit Status und Befehlen, Hinfahren per Tippen, Räume antippen und saugen, Menüelement Saugroboter"
+      },
       "0.39.0": {
         "en": "Robot vacuum: live position in the building (Dreame and others), calibration via rooms, driving trail",
         "de": "Saugroboter: Live-Position im Gebäude (Dreame und andere), Kalibrierung über Räume, Fahrspur"
@@ -78,10 +82,6 @@
       "0.22.0": {
         "en": "2D | 3D: movable divider; values are read again after a lost connection and when returning to the page",
         "de": "2D | 3D: Trennlinie verschiebbar; Werte werden nach Verbindungsabbruch und beim Zurückkehren auf die Seite neu gelesen"
-      },
-      "0.21.2": {
-        "en": "Labels hide behind walls, slabs and roof (also of other storeys) and no longer show above favourites and menus",
-        "de": "Labels verschwinden hinter Wänden, Decken und Dach (auch anderer Stockwerke) und liegen nicht mehr über Favoriten und Menüs"
       }
     },
     "titleLang": {

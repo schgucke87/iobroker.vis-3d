@@ -66,6 +66,8 @@ export function parseRobotPosition(v: StateValue | undefined, y?: StateValue | u
 export interface RobotTransform {
     /** Robot map point (robot unit) → plan point (metres). */
     apply(p: Vec2): Vec2;
+    /** Plan point (metres) → robot map point (robot unit), e.g. to send the robot somewhere. */
+    invert(p: Vec2): Vec2;
     mirrored: boolean;
     /** Scale against the expected unit (1 = the robot's map has the plan's size). */
     scale: number;
@@ -117,7 +119,7 @@ export function fitRobotTransform(refs: RobotRef[], unit: RobotUnit = 'mm', mirr
             return [w[0] + t[0], w[1] + t[1]];
         };
         const residual = refs.reduce((s, r) => s + Math.hypot(map(r.robot)[0] - r.plan[0], map(r.robot)[1] - r.plan[1]), 0) / n;
-        return { map, a, residual, center: wc, mirrored };
+        return { map, a, t, residual, center: wc, mirrored };
     };
     let best;
     if (mirror !== undefined || refs.length === 2) best = fit(mirror ?? true);
@@ -127,7 +129,7 @@ export function fitRobotTransform(refs: RobotRef[], unit: RobotUnit = 'mm', mirr
         best = !m ? p : !p ? m : p.residual < m.residual - 1e-6 ? p : m;
     }
     if (!best) return null;
-    const { map, a, residual, center, mirrored } = best;
+    const { map, a, t, residual, center, mirrored } = best;
     const rot = ((adjust?.rot ?? 0) * Math.PI) / 180;
     const cos = Math.cos(rot);
     const sin = Math.sin(rot);
@@ -140,6 +142,17 @@ export function fitRobotTransform(refs: RobotRef[], unit: RobotUnit = 'mm', mirr
             const rx = x - center[0];
             const ry = y - center[1];
             return [center[0] + rx * cos - ry * sin + dx, center[1] + rx * sin + ry * cos + dy];
+        },
+        invert([x, y]) {
+            // undo the shift and the turn around the centre, then the fit
+            const rx = x - dx - center[0];
+            const ry = y - dy - center[1];
+            const q: C = [center[0] + rx * cos + ry * sin - t[0], center[1] - rx * sin + ry * cos - t[1]];
+            const n2 = a[0] * a[0] + a[1] * a[1];
+            let z = mul(q, conj(a));
+            z = [z[0] / n2, z[1] / n2];
+            if (mirrored) z = conj(z);
+            return [z[0] / k, z[1] / k];
         },
         mirrored,
         scale: Math.hypot(a[0], a[1]),
@@ -268,6 +281,136 @@ export function matchRooms(robotRooms: { id: string; name: string }[], planNames
         if (c.id in out || used.has(c.idx)) continue;
         out[c.id] = c.idx;
         used.add(c.idx);
+    }
+    return out;
+}
+
+// ---------------- status and control ----------------
+
+/** Dreame status numbers (status.status), as the robot reports them. */
+export const DREAME_STATUS: Record<number, string> = {
+    0: 'Bereit',
+    1: 'Pausiert',
+    2: 'Saugt',
+    3: 'Fährt zur Station',
+    4: 'Saugt Bereich',
+    5: 'Saugt Kanten',
+    6: 'Lädt',
+    7: 'Update',
+    10: 'Aus',
+    12: 'Fehler',
+    13: 'Fernsteuerung',
+    14: 'Schläft',
+    17: 'Bereit',
+    18: 'Saugt Räume',
+    19: 'Saugt Zone',
+    20: 'Saugt Stelle',
+    21: 'Kartiert',
+    22: 'Fährt Route',
+    23: 'Fährt zum Ziel',
+    24: 'Saugt',
+};
+
+/** The status as text: the datapoint's value list (common.states) first, then the Dreame list, else the value itself. */
+export function robotStatusText(v: StateValue | undefined, states?: Record<string, string> | null, dreame = false): string | null {
+    if (v === undefined || v === null || v === '') return null;
+    const named = states?.[String(v)];
+    if (named) return named;
+    const n = typeof v === 'number' ? v : Number(v);
+    if (dreame && Number.isFinite(n) && DREAME_STATUS[n]) return DREAME_STATUS[n];
+    return String(v);
+}
+
+/** Room switch names of the Dreame adapter (custom-room-cleaning) for rooms without their own name, by room type. */
+const DREAME_TYPE_SLUGS: Record<string, number> = {
+    'living-room': 1,
+    'primary-bedroom': 2,
+    'master-bedroom': 2,
+    study: 3,
+    kitchen: 4,
+    'dining-hall': 5,
+    'dining-room': 5,
+    bathroom: 6,
+    balcony: 7,
+    corridor: 8,
+    'utility-room': 9,
+    laundry: 9,
+    'closed-balcony': 7,
+    cloakroom: 10,
+    'meeting-room': 11,
+    office: 12,
+    'fitness-area': 13,
+    'recreation-area': 14,
+    'secondary-bedroom': 15,
+};
+
+/** Datapoints of a Dreame robot that the menu can use (only those the device has). */
+export function dreameControl(device: string, ids: string[]) {
+    const has = new Set(ids);
+    const pick = (...cands: string[]) => cands.map(c => `${device}.${c}`).find(id => has.has(id));
+    const commands = {
+        start: pick('remote.startCleaning', 'remote.start-sweep', 'remote.start-clean'),
+        pause: pick('remote.pause'),
+        stop: pick('remote.stop', 'remote.stop-sweeping'),
+        dock: pick('remote.return-to-dock', 'remote.start-charge'),
+        locate: pick('remote.locate'),
+    };
+    return {
+        statusId: pick('status.status', 'status.state'),
+        batteryId: pick('status.battery-level'),
+        commands: Object.fromEntries(Object.entries(commands).filter(([, v]) => v)) as Partial<typeof commands>,
+        gotoXId: pick('remote.go-to-point.x'),
+        gotoYId: pick('remote.go-to-point.y'),
+        gotoStartId: pick('remote.go-to-point.start'),
+        roomStartId: pick('remote.custom-room-cleaning.start'),
+    };
+}
+
+/**
+ * The room switches of a Dreame robot (remote.custom-room-cleaning.map-N.<room>)
+ * paired with the rooms of its map: "room-5" is area 5 (a room with its own
+ * name), "kitchen" the area of that type. With several maps the one whose
+ * rooms fit the current map best is taken.
+ */
+export function dreameRoomSwitches(device: string, ids: string[], rooms: RobotRoom[], types: Record<string, number>): { id: string; room?: RobotRoom }[] {
+    const prefix = `${device}.remote.custom-room-cleaning.map-`;
+    const maps = new Map<string, string[]>();
+    for (const id of ids) {
+        if (!id.startsWith(prefix)) continue;
+        const rest = id.slice(prefix.length);
+        const dot = rest.indexOf('.');
+        if (dot < 0 || rest.indexOf('.', dot + 1) >= 0) continue;
+        const list = maps.get(rest.slice(0, dot)) ?? [];
+        list.push(id);
+        maps.set(rest.slice(0, dot), list);
+    }
+    const pair = (id: string) => {
+        const key = id.slice(id.lastIndexOf('.') + 1);
+        const m = /^room-(\d+)$/.exec(key);
+        if (m) return rooms.find(r => r.id === m[1]);
+        const type = DREAME_TYPE_SLUGS[key];
+        return type ? rooms.find(r => types[r.id] === type) : undefined;
+    };
+    let best: { id: string; room?: RobotRoom }[] = [];
+    let score = -1;
+    for (const list of maps.values()) {
+        const paired = list.map(id => ({ id, room: pair(id) }));
+        const n = paired.filter(p => p.room).length * 100 - Math.abs(list.length - rooms.length);
+        if (n > score) {
+            score = n;
+            best = paired;
+        }
+    }
+    return best;
+}
+
+/** Room types of a Dreame map (areaInfo.N.areaType.type), by area id. */
+export function dreameRoomTypes(device: string, values: Record<string, StateValue | null | undefined>): Record<string, number> {
+    const prefix = dreameAreaPrefix(device);
+    const out: Record<string, number> = {};
+    for (const [id, v] of Object.entries(values)) {
+        const m = id.startsWith(prefix) ? /^(\d+)\.areaType\.type$/.exec(id.slice(prefix.length)) : null;
+        if (m && Number.isFinite(Number(v))) out[m[1]] = Number(v);
     }
     return out;
 }

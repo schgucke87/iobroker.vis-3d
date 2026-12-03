@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dreameDevice, dreameRooms, fitRobotTransform, matchRooms, parseRobotPosition, roomNameScore } from './robot';
+import { dreameControl, dreameDevice, dreameRooms, dreameRoomSwitches, dreameRoomTypes, fitRobotTransform, matchRooms, parseRobotPosition, robotStatusText, roomNameScore } from './robot';
 import { DEMO_ROBOT, demoRobotMap, demoRobotStates } from '../iobroker/demoRobot';
 import type { Vec2 } from './types';
 
@@ -52,6 +52,12 @@ describe('fitRobotTransform', () => {
         expect(t.mirrored).toBe(false);
         close(t.apply(map([4, 4])), [4, 4]);
     });
+    it('turns plan points back into robot coordinates', () => {
+        const t = fitRobotTransform(refs(3), 'mm', undefined, { dx: 0.3, dy: -0.1, rot: 7 })!;
+        for (const p of [[1, 1], [9, 7.5], [4.2, 0.3]] as Vec2[]) close(t.apply(t.invert(p)), p, 1e-6);
+        const plain = fitRobotTransform(refs(3))!;
+        close(plain.invert([5.5, 0.45]), demoRobotMap([5.5, 0.45]), 0.5);
+    });
     it('applies the fine adjustment', () => {
         const t = fitRobotTransform(refs(3), 'mm', undefined, { dx: 0.1, dy: -0.2, rot: 0 })!;
         close(t.apply(demoRobotMap([2, 2])), [2.1, 1.8]);
@@ -83,5 +89,52 @@ describe('Dreame rooms', () => {
         ];
         const plan = ['Flur', 'Wohnzimmer', 'Küche', 'Gäste-WC', 'Hauswirtschaft'];
         expect(matchRooms(robot, plan)).toEqual({ '1': 1, '2': 2, '3': 3, '4': 0, '5': 4 });
+    });
+});
+
+describe('Dreame control', () => {
+    const d = 'dreame.0.996256870';
+    const ids = [
+        `${d}.remote.startCleaning`, `${d}.remote.start-clean`, `${d}.remote.pause`, `${d}.remote.stop`, `${d}.remote.return-to-dock`, `${d}.remote.locate`,
+        `${d}.remote.go-to-point.x`, `${d}.remote.go-to-point.y`, `${d}.remote.go-to-point.start`, `${d}.remote.custom-room-cleaning.start`,
+        `${d}.status.status`, `${d}.status.state`, `${d}.status.battery-level`,
+        ...['corridor', 'dining-hall', 'kitchen', 'living-room', 'room-5', 'room-7'].map(k => `${d}.remote.custom-room-cleaning.map-11.${k}`),
+    ];
+    it('finds the datapoints of the menu', () => {
+        const c = dreameControl(d, ids);
+        expect(c.commands).toEqual({
+            start: `${d}.remote.startCleaning`,
+            pause: `${d}.remote.pause`,
+            stop: `${d}.remote.stop`,
+            dock: `${d}.remote.return-to-dock`,
+            locate: `${d}.remote.locate`,
+        });
+        expect(c.statusId).toBe(`${d}.status.status`);
+        expect(c.gotoStartId).toBe(`${d}.remote.go-to-point.start`);
+        expect(c.roomStartId).toBe(`${d}.remote.custom-room-cleaning.start`);
+    });
+    it('pairs the room switches with the rooms of the map (like Mrs. Schrubbes)', () => {
+        const prefix = `${d}.map.maps.current.info.areaInfo`;
+        const values: Record<string, string | number> = {};
+        const area = (n: number, type: number, name = '') => {
+            Object.assign(values, { [`${prefix}.${n}.areaName`]: name, [`${prefix}.${n}.areaType.type`]: type, [`${prefix}.${n}.centerX`]: n * 100, [`${prefix}.${n}.centerY`]: 0 });
+        };
+        area(1, 4);
+        area(2, 5);
+        area(3, 8);
+        area(4, 1);
+        area(5, 0, 'WC');
+        area(7, 0, 'Heizraum');
+        const rooms = dreameRooms(d, values);
+        const sw = dreameRoomSwitches(d, ids, rooms, dreameRoomTypes(d, values));
+        const by = Object.fromEntries(sw.map(s => [s.id.slice(s.id.lastIndexOf('.') + 1), s.room?.name]));
+        expect(by).toEqual({ corridor: 'Flur', 'dining-hall': 'Esszimmer', kitchen: 'Küche', 'living-room': 'Wohnzimmer', 'room-5': 'WC', 'room-7': 'Heizraum' });
+    });
+    it('names the status', () => {
+        expect(robotStatusText(6, null, true)).toBe('Lädt');
+        expect(robotStatusText(2, { 2: 'Cleaning' }, true)).toBe('Cleaning');
+        expect(robotStatusText(99, null, true)).toBe('99');
+        expect(robotStatusText('Saugt')).toBe('Saugt');
+        expect(robotStatusText(undefined)).toBeNull();
     });
 });

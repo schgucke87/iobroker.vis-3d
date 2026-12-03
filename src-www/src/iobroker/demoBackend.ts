@@ -1,6 +1,6 @@
 import { DEMO_METERS, demoMeterHistory } from './demoMeters';
 import type { Backend, DatapointInfo, EnumInfo, StateInfo, StateValue } from './backend';
-import { demoRobotStates, runDemoRobot } from './demoRobot';
+import { DemoRobot, demoRobotStates } from './demoRobot';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
 /**
@@ -117,7 +117,7 @@ const POINTS: DemoPoint[] = [
     // the current hour of the daswetter adapter (weather simulation); writable here to try out weather
     ...weatherHour('daswetter.0.location_1.ForecastHourly.Current'),
     // a robot vacuum shaped like the Dreame adapter's (see demoRobot)
-    ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: false })),
+    ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write })),
 ];
 
 function weatherHour(base: string): DemoPoint[] {
@@ -156,6 +156,7 @@ export class DemoBackend implements Backend {
     label = 'Demo-Daten (kein ioBroker verbunden)';
     files = null;
     private states = new Map<string, StateInfo>();
+    private robot: DemoRobot;
     private subs = new Set<{ ids: Set<string>; cb: (id: string, s: StateInfo | null) => void }>();
 
     constructor() {
@@ -163,7 +164,7 @@ export class DemoBackend implements Backend {
         for (const p of POINTS) this.states.set(p.id, { val: p.val, ack: true, ts: now });
         this.meters();
         setInterval(() => this.drift(), 4000);
-        runDemoRobot((id, val) => this.set(id, val));
+        this.robot = new DemoRobot(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
     }
 
     private emit(id: string) {
@@ -289,6 +290,7 @@ export class DemoBackend implements Backend {
     async setState(id: string, val: StateValue) {
         this.states.set(id, { val, ack: false, ts: Date.now() });
         this.emit(id);
+        this.robot.command(id, val);
         // the "device" confirms shortly after
         setTimeout(() => {
             this.states.set(id, { val, ack: true, ts: Date.now() });

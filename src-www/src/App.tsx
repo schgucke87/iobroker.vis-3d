@@ -19,6 +19,7 @@ import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
 import { EnergyCard } from './ui/Energy';
 import { ObjectMenuPopup } from './ui/ObjectMenu';
+import { RobotPickBar } from './view3d/RobotControl';
 import { FavoritesPanel, LabelFilterButton } from './ui/Favorites';
 import { weatherSummary } from './model/weather';
 import { WalkHud } from './ui/WalkHud';
@@ -396,6 +397,7 @@ function ViewerApp() {
                 <FavoritesPanel inline />
             </div>
             <ObjectMenuPopup />
+            <RobotPickBar />
         </div>
     );
 }

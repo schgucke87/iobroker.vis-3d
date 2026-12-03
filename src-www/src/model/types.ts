@@ -224,6 +224,18 @@ export type Behavior =
           adjust?: { dx: number; dy: number; rot: number };
           /** Draw the way it drove on the floor. */
           trail?: boolean;
+          /** Status (number or text; numbers are named by common.states or the Dreame list) and battery (%), shown above the robot. */
+          statusId?: string;
+          batteryId?: string;
+          /** Buttons the menu offers (written with true). */
+          commands?: { start?: string; pause?: string; stop?: string; dock?: string; locate?: string };
+          /** Drive to a point: x and y in robot map coordinates, then start. */
+          gotoXId?: string;
+          gotoYId?: string;
+          gotoStartId?: string;
+          /** Room cleaning: one switch per room (set true for the chosen ones), then start. */
+          roomStartId?: string;
+          rooms?: { id: string; label: string; plan?: string }[];
       }
     | {
           id: string;
@@ -243,7 +255,7 @@ export interface MenuDef {
     items: MenuItem[];
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -286,6 +298,8 @@ export interface MenuItem {
     modeCool?: string;
     modeAuto?: string;
     modeOff?: string;
+    /** robot: the object with the robot vacuum behaviour it controls. */
+    robotId?: string;
     /** camera: source and its settings. */
     camSource?: CameraSource;
     /** cameras adapter instance (default cameras.0) and camera name. */

@@ -9,7 +9,8 @@ import { cloneInstance, loadAsset, onAssetsChanged } from '../assets/assetStore'
 import { setStateValue, useConnection } from '../iobroker/connect';
 import { isTruthy, normalizeValue, type StateValue } from '../iobroker/backend';
 import { actionValue, formatMeasurement, lightColor, lightLevel } from '../model/behaviors';
-import { openObjectMenu } from '../ui/ObjectMenu';
+import { openObjectMenu, useObjectMenu } from '../ui/ObjectMenu';
+import { RobotPicker, robotHasMenu, useRobotStatus } from './RobotControl';
 import { INDOOR_DECAY, OUTDOOR_DECAY } from './LightCulling';
 import { LampLight } from './LightPool';
 import { useLabelFilter } from '../ui/Favorites';
@@ -171,6 +172,9 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
     const robot = behaviors.find((b): b is RobotBehavior => b.type === 'robot');
     const { target: robotAt } = useRobotTarget(robot);
     const driving = !!robot && !!interactive && !!robotAt;
+    const robotStatus = useRobotStatus(robot);
+    if (robotStatus && !ghost) labels.push({ id: 'robot-status', name: '', text: robotStatus, offset: 0.15 });
+    const robotMenu = interactive && obj.id && robot && !menu && robotHasMenu(robot) ? robot : null;
     const ownGroup = useRef<THREE.Group | null>(null);
     const setGroup = useCallback(
         (g: THREE.Group | null) => {
@@ -185,8 +189,13 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
 
     // a menu wins over a plain click action
     const openMenu = interactive && obj.id ? menu : null;
-    const runAction = interactive && (action || openMenu);
+    const runAction = interactive && (action || openMenu || robotMenu);
     const handleClick = (e: ThreeEvent<MouseEvent>) => {
+        if (robotMenu) {
+            e.stopPropagation();
+            useObjectMenu.setState({ open: { objectId: obj.id!, behaviorId: robotMenu.id, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY } });
+            return;
+        }
         if (openMenu) {
             e.stopPropagation();
             openObjectMenu(obj.id!, openMenu.id, e.nativeEvent.clientX, e.nativeEvent.clientY);
@@ -211,6 +220,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
         <>
         {robot?.trail && <RobotTrail id={obj.id ?? robot.id} target={robotAt} />}
         {robot && !interactive && !ghost && robotAt && <RobotMarker target={robotAt} />}
+        {robot && interactive && obj.id && <RobotPicker objectId={obj.id} b={robot} robotAt={robotAt} />}
         <group
             ref={setGroup}
             // a driving robot is moved by RobotDriver, not by the stored place
