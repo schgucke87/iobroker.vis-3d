@@ -16,6 +16,7 @@ import { formatValue, normalizeValue } from '../iobroker/backend';
 import { contactLevel, temperatureColor } from '../model/behaviors';
 import { LOCK_LABELS, ROOM_LABELS, useLabelShown } from '../ui/Favorites';
 import { blindMenu, blindValues, doorMenu, isLocked, openMenuAt } from '../ui/ObjectMenu';
+import { OPEN_REACH, useSmoothed, useWalkNear } from './walkOpen';
 
 export interface FloorModelProps {
     floor: Floor;
@@ -340,6 +341,11 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
     const state = useStateValue(opening.stateId);
     const level = opening.stateId ? contactLevel(state, opening.invert) : 0;
     const frameMat = level > 0 ? mats.frameOpen : mats.frame;
+    // Rundgang: doors open when the walker comes near, windows when standing right in front of them
+    const groupRef = useRef<THREE.Group>(null);
+    const walkNear = useWalkNear(groupRef, OPEN_REACH[o.type === 'door' ? 'door' : 'window'], o.sill);
+    const doorSwing = useSmoothed(o.type === 'door' ? Math.max(level, walkNear ? 1 : 0) : 0);
+    const windowSwing = useSmoothed(o.type === 'window' && walkNear && level < 1 ? 1 : 0);
     const sw = w - 2 * p; // sash / leaf width
     const blindVal = useStateValue(opening.blindId);
     const blindOpen = opening.blindId
@@ -355,13 +361,13 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
     const shutterH = (h - p) * (1 - blindOpen);
     const shutterZ = -Math.min(frame.wall.thickness / 2 - 0.01, 0.08);
     return (
-        <group position={[x, o.sill, z]} rotation={[0, yaw, 0]}>
+        <group ref={groupRef} position={[x, o.sill, z]} rotation={[0, yaw, 0]}>
             {bars.map(([cx, cy, sx, sy], i) => (
                 <mesh key={i} position={[cx, cy, 0]} material={frameMat} castShadow>
                     <boxGeometry args={[sx, sy, depth]} />
                 </mesh>
             ))}
-            {o.type === 'window' && <WindowSashes w={w} h={h} p={p} level={level} opening={o} mats={mats} />}
+            {o.type === 'window' && <WindowSashes w={w} h={h} p={p} level={level} swing={windowSwing} opening={o} mats={mats} />}
             {o.type === 'window' && shutterH > 0.005 && (
                 <mesh position={[0, h - p - shutterH / 2, shutterZ]} material={mats.shutter} castShadow>
                     <boxGeometry args={[w, shutterH, 0.025]} />
@@ -409,7 +415,7 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
             {o.type === 'door' &&
                 leavesOf(o, sw).map((lf, i) => (
                     // a door leaf turns around its hinge towards the swing side
-                    <group key={i} position={[lf.hinge, 0, 0]} rotation={[0, lf.turn * THREE.MathUtils.degToRad(80 * level), 0]}>
+                    <group key={i} position={[lf.hinge, 0, 0]} rotation={[0, lf.turn * THREE.MathUtils.degToRad(80 * doorSwing), 0]}>
                         <mesh position={[(lf.dir * lf.width) / 2, (h - p) / 2, 0]} material={mats.leaf} castShadow userData={{ noWalk: true }}>
                             <boxGeometry args={[lf.width, h - p, 0.04]} />
                         </mesh>
@@ -431,7 +437,7 @@ function leavesOf(o: Opening, sw: number): { hinge: number; dir: 1 | -1; width: 
 }
 
 /** Glass sashes of a window; open sashes turn on their hinges, a tilted one leans in at the top. */
-function WindowSashes({ w, h, p, level, opening, mats }: { w: number; h: number; p: number; level: number; opening: Opening; mats: OpeningMats }) {
+function WindowSashes({ w, h, p, level, swing, opening, mats }: { w: number; h: number; p: number; level: number; swing: number; opening: Opening; mats: OpeningMats }) {
     const sw = w - 2 * p;
     const gh = h - 2 * p;
     const leaves = leavesOf(opening, sw);
@@ -451,6 +457,16 @@ function WindowSashes({ w, h, p, level, opening, mats }: { w: number; h: number;
                     return (
                         <group key={i} position={[lf.hinge, 0, 0]} rotation={[0, lf.turn * THREE.MathUtils.degToRad(70), 0]}>
                             <mesh position={[(lf.dir * lf.width) / 2, h / 2, 0]} material={mats.glassOpen}>
+                                <boxGeometry args={[width, gh, 0.02]} />
+                            </mesh>
+                        </group>
+                    );
+                }
+                // opened by the walker (Rundgang): swings open, in its normal glass (not the "open" alert colour)
+                if (swing > 0.001) {
+                    return (
+                        <group key={i} position={[lf.hinge, 0, 0]} rotation={[0, lf.turn * THREE.MathUtils.degToRad(70 * swing), 0]}>
+                            <mesh position={[(lf.dir * lf.width) / 2, h / 2, 0]} material={mats.glass}>
                                 <boxGeometry args={[width, gh, 0.02]} />
                             </mesh>
                         </group>

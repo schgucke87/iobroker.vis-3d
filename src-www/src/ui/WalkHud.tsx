@@ -14,15 +14,20 @@ export function WalkHud() {
     }, []);
     return (
         <>
-            {touch && <Joystick />}
-            <div className="walk-hint">
-                {touch ? 'Joystick: gehen (ganz außen: rennen) · Ziehen: umsehen' : 'W A S D / Pfeiltasten: gehen · Umschalt: rennen · Leertaste: springen · Ziehen: umsehen · Esc: beenden'}
+            {touch && (
+                <>
+                    <Joystick side="left" onMove={(x, y) => ((walkInput.x = x), (walkInput.y = y))} />
+                    <Joystick side="right" onMove={(x, y) => ((walkInput.lookX = x), (walkInput.lookY = y))} />
+                </>
+            )}
+            <div className={`walk-hint ${touch ? 'touch' : ''}`}>
+                {touch ? 'Linker Joystick: gehen (ganz außen: rennen) · rechter Joystick oder Ziehen: umsehen' : 'W A S D / Pfeiltasten: gehen · Umschalt: rennen · Leertaste: springen · Ziehen: umsehen · Esc: beenden'}
             </div>
         </>
     );
 }
 
-function Joystick() {
+function Joystick({ side, onMove }: { side: 'left' | 'right'; onMove: (x: number, y: number) => void }) {
     const [knob, setKnob] = useState<[number, number]>([0, 0]);
     const base = useRef<HTMLDivElement>(null);
     const active = useRef<number | null>(null);
@@ -36,19 +41,19 @@ function Joystick() {
             dy *= RANGE / len;
         }
         setKnob([dx, dy]);
-        walkInput.x = dx / RANGE;
-        walkInput.y = -dy / RANGE;
+        onMove(dx / RANGE, -dy / RANGE);
     };
     const end = () => {
         active.current = null;
         setKnob([0, 0]);
-        walkInput.x = walkInput.y = 0;
+        onMove(0, 0);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     useEffect(() => end, []);
     return (
         <div
             ref={base}
-            className="walk-joystick"
+            className={`walk-joystick ${side}`}
             onPointerDown={e => {
                 active.current = e.pointerId;
                 e.currentTarget.setPointerCapture(e.pointerId);

@@ -6,10 +6,11 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { walkerPos } from './walkOpen';
 import { EYE, RUN_SPEED, WALK_SPEED, walkStep, type WalkWorld, type Walker as WalkerState } from './walkPhysics';
 
 /** Shared with the on-screen joystick (outside the canvas). */
-export const walkInput = { x: 0, y: 0 };
+export const walkInput = { x: 0, y: 0, lookX: 0, lookY: 0 };
 
 const KEYS: Record<string, [number, number]> = {
     KeyW: [0, 1],
@@ -115,7 +116,8 @@ export function Walker({ house }: { house: THREE.Box3 | null }) {
             camera.fov = fov;
             camera.near = near;
             camera.updateProjectionMatrix();
-            walkInput.x = walkInput.y = 0;
+            walkInput.x = walkInput.y = walkInput.lookX = walkInput.lookY = 0;
+            walkerPos.active = false;
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
@@ -189,6 +191,11 @@ export function Walker({ house }: { house: THREE.Box3 | null }) {
         }
         const run = keys.current.has('ShiftLeft') || keys.current.has('ShiftRight') || Math.hypot(walkInput.x, walkInput.y) > 0.95;
         const speed = (run ? RUN_SPEED : WALK_SPEED) * dt;
+        // the second joystick turns the view (full deflection: about a third of a turn per second)
+        if (walkInput.lookX || walkInput.lookY) {
+            look.current.yaw -= walkInput.lookX * 2.2 * dt;
+            look.current.pitch = THREE.MathUtils.clamp(look.current.pitch + walkInput.lookY * 1.4 * dt, -1.3, 1.3);
+        }
         const { yaw, pitch } = look.current;
         // forward is where the camera looks (yaw 0 looks along -z)
         const sin = Math.sin(yaw);
@@ -198,6 +205,10 @@ export function Walker({ house }: { house: THREE.Box3 | null }) {
         const jump = keys.current.has('Space');
         const next = walkStep(s, [mx, mz], dt, world.current!, jump);
         state.current = next;
+        walkerPos.active = true;
+        walkerPos.x = next.x;
+        walkerPos.y = next.y;
+        walkerPos.z = next.z;
 
         // the eye follows the feet smoothly (steps would otherwise jerk the view)
         const target = next.y + EYE;
@@ -207,7 +218,7 @@ export function Walker({ house }: { house: THREE.Box3 | null }) {
         camera.rotation.set(pitch, yaw, 0, 'YXZ');
         camera.updateMatrixWorld();
 
-        const busy = len > 0.01 || !next.grounded || Math.abs(target - e) > 0.002;
+        const busy = len > 0.01 || !!walkInput.lookX || !!walkInput.lookY || !next.grounded || Math.abs(target - e) > 0.002;
         if (busy) invalidate();
     });
 
