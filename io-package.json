@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.40.0",
+    "version": "0.40.1",
     "news": {
+      "0.40.1": {
+        "en": "Crash report: instead of a black screen the error is shown (to copy), or a note when the browser drops the 3D graphics",
+        "de": "Absturz-Anzeige: statt schwarzem Bild erscheint die Fehlermeldung (zum Kopieren) bzw. ein Hinweis, wenn der Browser die 3D-Grafik beendet"
+      },
       "0.40.0": {
         "en": "Robot vacuum control: menu with status and commands, tap to send it somewhere, tap rooms to clean, robot menu element",
         "de": "Saugroboter steuern: Menü mit Status und Befehlen, Hinfahren per Tippen, Räume antippen und saugen, Menüelement Saugroboter"
@@ -78,10 +82,6 @@
       "0.23.0": {
         "en": "Meter readings with own names, today's energies in the energy card and charts from the history adapter; PV array no longer flickers under snow",
         "de": "Zählerstände mit eigenen Namen, Tagesverbrauch im Energie-Widget und Auswertung als Diagramme aus dem History-Adapter; PV-Anlage flackert bei Schnee nicht mehr"
-      },
-      "0.22.0": {
-        "en": "2D | 3D: movable divider; values are read again after a lost connection and when returning to the page",
-        "de": "2D | 3D: Trennlinie verschiebbar; Werte werden nach Verbindungsabbruch und beim Zurückkehren auf die Seite neu gelesen"
       }
     },
     "titleLang": {

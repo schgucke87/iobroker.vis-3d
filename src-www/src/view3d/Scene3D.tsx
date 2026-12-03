@@ -1,3 +1,4 @@
+import { useGraphicsLost } from '../ui/CrashScreen';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { CameraControls, TransformControls } from '@react-three/drei';
@@ -332,7 +333,12 @@ export function Scene3D({ editable }: { editable: boolean }) {
             // own stacking layer: the labels (HTML above the canvas) stay below the menus around the view
             style={{ isolation: 'isolate', zIndex: 0 }}
             shadows
-            frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}>
+            frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}
+            onCreated={({ gl }) => {
+                // the browser can drop the 3D graphics (out of graphics memory): say so instead of a black picture
+                gl.domElement.addEventListener('webglcontextlost', () => useGraphicsLost.setState({ lost: true }));
+                gl.domElement.addEventListener('webglcontextrestored', () => useGraphicsLost.setState({ lost: false }));
+            }}>
             {/* the ground hides the basement: fade it out while a basement is selected */}
             {!NO_LIGHT_CULL && <LightCulling project={project} />}
             <ShadowUpdater />

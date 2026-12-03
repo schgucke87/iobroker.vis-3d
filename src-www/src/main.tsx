@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { setRecompressAssets } from './assets/assetStore';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { CrashBoundary, GraphicsLost } from './ui/CrashScreen';
 import { useEditor } from './model/store';
 import { loadLocal, loadProject, saveProject, useFileStore } from './storage/local';
 import { demoProject } from './model/demo';
@@ -75,7 +76,10 @@ async function start() {
 
     root.render(
         <StrictMode>
-            <App edit={edit} />
+            <CrashBoundary>
+                <App edit={edit} />
+                <GraphicsLost />
+            </CrashBoundary>
         </StrictMode>,
     );
 }
