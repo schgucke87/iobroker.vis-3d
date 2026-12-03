@@ -7,6 +7,7 @@ import { activeFloor, findAsset, floorElevations, selectedObjectIds, useEditor }
 import { MOUNT_LABELS } from './Library';
 import { BehaviorList } from './Behaviors';
 import { MenuDesigner } from './MenuDesigner';
+import { comfortHumidity, comfortTemp, TEMP_PRESETS } from '../model/roomSensors';
 import { StateIdField } from './Datapoints';
 import { detectRooms, wallSideRooms } from '../geometry/rooms';
 import { ColorField } from './Style';
@@ -17,7 +18,7 @@ import { surfaceTexture } from '../view3d/textures';
 import { pointInPolygon } from '../geometry/vec';
 import { computeWallGeometry } from '../geometry/walls';
 import { readImageFile } from '../storage/local';
-import type { FloorMaterial, GroundMaterial, MaterialTexture, MenuDef, Opening, Vec2, Roof, RoofFeature, RoofType } from '../model/types';
+import type { FloorMaterial, GroundMaterial, MaterialTexture, MenuDef, RoomMeta, Opening, Vec2, Roof, RoofFeature, RoofType } from '../model/types';
 import { HOUSE_ROOFS, isShapeId, parseShapeId, SHAPE_KINDS, shapeAssetId, shapeTop, type HouseRoof, type ShapeKind, type ShapeParams } from '../geometry/shapes';
 import { defaultStair, defaultSteps, parseStairId, RAILINGS, STAIR_TYPES, stairAssetId, isStairId, type Railing, type StairParams, type StairType } from '../geometry/stairs';
 import { DEFAULT_ROOF, ROOF_TYPES, roofFrame, roofTop, roomRoofs, type RoofFrame } from '../geometry/roof';
@@ -318,8 +319,10 @@ export function PropertiesPanel() {
                         roleHint="value.pm25"
                         onChange={id => s().updateRoom(selection.anchor, { particlesId: id || undefined })}
                     />
+                    <ComfortFields anchor={selection.anchor} meta={room.meta} />
                     <div className="hint-small">
-                        Werte erscheinen am Raum-Label. CO₂ und Feinstaub mit Ampel: CO₂ grün unter 1000 ppm, gelb bis 2000, rot darüber;
+                        Werte erscheinen am Raum-Label mit Ampel. Temperatur und Luftfeuchte: grün im Wohlfühlbereich, gelb knapp daneben
+                        (2 °C kälter / 3 °C wärmer, ±10 %), rot darüber hinaus. CO₂ grün unter 1000 ppm, gelb bis 2000, rot darüber;
                         PM2.5 grün bis 15 µg/m³, gelb bis 35, rot darüber.
                     </div>
                     </Section>
@@ -1227,6 +1230,73 @@ function RoofProps() {
 }
 
 /** Roof on a single room: a garden shed, a garage, a carport, an annex. */
+/** Comfort ranges of a room for the traffic lights: a kind of room (or automatic by the name) or own values. */
+function ComfortFields({ anchor, meta }: { anchor: Vec2; meta: RoomMeta | undefined }) {
+    const comfort = meta?.comfort;
+    const temp = comfortTemp(meta);
+    const hum = comfortHumidity(meta);
+    const auto = TEMP_PRESETS.find(p => p.match.test((meta?.name ?? '').toLowerCase()))!;
+    const preset = comfort?.temp ? TEMP_PRESETS.find(p => p.range[0] === comfort.temp![0] && p.range[1] === comfort.temp![1]) : undefined;
+    const set = (patch: Partial<NonNullable<RoomMeta['comfort']>>) => {
+        const next = { ...comfort, ...patch };
+        if (!next.temp) delete next.temp;
+        if (!next.humidity) delete next.humidity;
+        useEditor.getState().updateRoom(anchor, { comfort: next.temp || next.humidity ? next : undefined });
+    };
+    const range = (label: string, unit: string, value: [number, number], step: number, onChange: (r: [number, number]) => void) => (
+        <div className="field comfort-range">
+            <span>{label}</span>
+            <input
+                type="number"
+                step={step}
+                value={value[0]}
+                onChange={e => {
+                    const v = parseFloat(e.target.value);
+                    if (Number.isFinite(v)) onChange([v, Math.max(v, value[1])]);
+                }}
+            />
+            <span className="unit">bis</span>
+            <input
+                type="number"
+                step={step}
+                value={value[1]}
+                onChange={e => {
+                    const v = parseFloat(e.target.value);
+                    if (Number.isFinite(v)) onChange([Math.min(value[0], v), v]);
+                }}
+            />
+            <span className="unit">{unit}</span>
+        </div>
+    );
+    return (
+        <>
+            <label className="field comfort-select">
+                <span>Wohlfühlbereich (Ampel)</span>
+                <select
+                    value={!comfort?.temp ? '' : preset ? preset.name : 'custom'}
+                    onChange={e => {
+                        const p = TEMP_PRESETS.find(x => x.name === e.target.value);
+                        if (e.target.value === '') set({ temp: undefined, humidity: undefined });
+                        else if (p) set({ temp: [...p.range] });
+                    }}
+                >
+                    <option value="">
+                        Automatisch ({auto.name}, {auto.range[0]}–{auto.range[1]} °C)
+                    </option>
+                    {TEMP_PRESETS.map(p => (
+                        <option key={p.name} value={p.name}>
+                            {p.name} ({p.range[0]}–{p.range[1]} °C)
+                        </option>
+                    ))}
+                    {comfort?.temp && !preset && <option value="custom">Eigener Bereich</option>}
+                </select>
+            </label>
+            {range('Temperatur', '°C', temp, 0.5, temp => set({ temp }))}
+            {range('Luftfeuchte', '%', hum, 5, humidity => set({ humidity }))}
+        </>
+    );
+}
+
 /** The menu that opens when the room label is tapped in the view (designed like an object menu). */
 function RoomMenuProps({ anchor, name }: { anchor: Vec2; name: string }) {
     const [open, setOpen] = useState(false);

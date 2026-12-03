@@ -469,6 +469,12 @@ button.small { padding: 2px 8px; font-size: 12px; }
 .room-label-3d.has-menu { pointer-events: auto; cursor: pointer; }
 .room-label-3d.column { display: flex; flex-direction: column; align-items: flex-start; padding: 3px 7px; }
 .room-label-3d.column .room-values { font-size: 11px; line-height: 1.4; }
+.comfort-range { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.comfort-range > span:first-child { width: 100%; }
+.comfort-range input { flex: 1; min-width: 0; width: auto; }
+.field.comfort-select { flex-direction: column; align-items: stretch; gap: 3px; }
+.field.comfort-select select { width: 100%; }
+.comfort-range .unit { font-size: 11px; color: var(--label); }
 .label-layout { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); font-size: 12px; }
 .label-layout .segmented { display: flex; gap: 0; }
 .label-layout .segmented button { flex: 1; font-size: 12px; padding: 4px 6px; border-radius: 0; }

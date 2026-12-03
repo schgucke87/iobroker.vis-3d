@@ -14,7 +14,7 @@ import { DEFAULT_STYLE } from '../model/style';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { formatValue, normalizeValue } from '../iobroker/backend';
 import { contactLevel, temperatureColor } from '../model/behaviors';
-import { AIR_COLORS, co2Level, humidityLevel, temperatureLevel, numberOf, particlesLevel, sensorActive } from '../model/roomSensors';
+import { AIR_COLORS, co2Level, comfortHumidity, comfortTemp, humidityLevel, temperatureLevel, numberOf, particlesLevel, sensorActive } from '../model/roomSensors';
 import { LOCK_LABELS, ROOM_LABELS, useLabelFilter, useLabelShown } from '../ui/Favorites';
 import { blindMenu, blindValues, doorMenu, isLocked, openMenuAt } from '../ui/ObjectMenu';
 import { OPEN_REACH, useSmoothed, useWalkNear } from './walkOpen';
@@ -361,17 +361,19 @@ function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: bo
     const moving = !!m.motionId && sensorActive(motion);
     const menu = interactive && m.menu?.items.length ? m.menu : undefined;
     const parts: ReactNode[] = [];
+    const tRange = comfortTemp(m);
+    const hRange = comfortHumidity(m);
     if (temp !== undefined)
         parts.push(
-            <span key="temp" title="Temperatur (ideal 19–23 °C)">
-                <i className="air-dot" style={{ background: AIR_COLORS[temperatureLevel(temp)] }} />
+            <span key="temp" title={`Temperatur (Wohlfühlbereich ${tRange[0]}–${tRange[1]} °C)`}>
+                <i className="air-dot" style={{ background: AIR_COLORS[temperatureLevel(temp, tRange)] }} />
                 {formatValue(temp, 1, '°C')}
             </span>,
         );
     if (hum !== undefined)
         parts.push(
-            <span key="hum" title="Luftfeuchte (ideal 40–60 %)">
-                <i className="air-dot" style={{ background: AIR_COLORS[humidityLevel(hum)] }} />
+            <span key="hum" title={`Luftfeuchte (Wohlfühlbereich ${hRange[0]}–${hRange[1]} %)`}>
+                <i className="air-dot" style={{ background: AIR_COLORS[humidityLevel(hum, hRange)] }} />
                 {formatValue(hum, 0, '%')}
             </span>,
         );

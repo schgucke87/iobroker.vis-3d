@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { co2Level, humidityLevel, temperatureLevel, numberOf, particlesLevel, sensorActive } from './roomSensors';
+import { co2Level, comfortHumidity, comfortTemp, humidityLevel, temperatureLevel, numberOf, particlesLevel, sensorActive } from './roomSensors';
 
 describe('room sensors', () => {
     it('rates CO₂ like the Umweltbundesamt', () => {
@@ -23,11 +23,24 @@ describe('room sensors', () => {
         expect(temperatureLevel(15)).toBe('poor');
         expect(temperatureLevel(27)).toBe('poor');
     });
+    it('uses the comfort range of the room', () => {
+        expect(comfortTemp({ name: 'Schlafzimmer' })).toEqual([16, 19]);
+        expect(comfortTemp({ name: 'Gäste-WC' })).toEqual([21, 24]);
+        expect(comfortTemp({ name: 'Wohnzimmer' })).toEqual([19, 23]);
+        expect(comfortTemp({ name: 'Schlafzimmer', comfort: { temp: [15, 17] } })).toEqual([15, 17]);
+        expect(comfortHumidity({ name: 'Bad' })).toEqual([40, 70]);
+        expect(comfortHumidity({ name: 'Küche' })).toEqual([40, 60]);
+        expect(temperatureLevel(18, comfortTemp({ name: 'Schlafzimmer' }))).toBe('good');
+        expect(temperatureLevel(23.7, comfortTemp({ name: 'Bad' }))).toBe('good');
+        expect(humidityLevel(68, comfortHumidity({ name: 'Bad' }))).toBe('good');
+    });
     it('rates humidity by the comfort range', () => {
         expect(humidityLevel(45)).toBe('good');
         expect(humidityLevel(60)).toBe('good');
         expect(humidityLevel(35)).toBe('fair');
+        expect(humidityLevel(29)).toBe('poor');
         expect(humidityLevel(65)).toBe('fair');
+        expect(humidityLevel(72)).toBe('poor');
         expect(humidityLevel(25)).toBe('poor');
         expect(humidityLevel(78)).toBe('poor');
     });

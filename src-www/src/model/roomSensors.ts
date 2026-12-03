@@ -17,16 +17,45 @@ export function particlesLevel(ug: number): AirLevel {
     return ug <= 15 ? 'good' : ug <= 35 ? 'fair' : 'poor';
 }
 
-/** Room temperature in °C: 19–23 comfortable, 17–19 and 23–26 still acceptable, colder or warmer poor. */
-export function temperatureLevel(t: number): AirLevel {
-    if (t >= 19 && t <= 23) return 'good';
-    return t >= 17 && t <= 26 ? 'fair' : 'poor';
+export type Range = [number, number];
+
+/** Comfort temperatures by kind of room (°C), first match of the name wins. */
+export const TEMP_PRESETS: { name: string; match: RegExp; range: Range }[] = [
+    { name: 'Schlafzimmer', match: /schlaf|bedroom|sleep/, range: [16, 19] },
+    { name: 'Kinderzimmer', match: /kind|nursery|baby/, range: [20, 22] },
+    { name: 'Bad', match: /bad|dusch|bath|shower|wc|toilet/, range: [21, 24] },
+    { name: 'Küche', match: /küche|kueche|kitchen/, range: [18, 22] },
+    { name: 'Flur / Treppenhaus', match: /flur|diele|treppe|eingang|corridor|hall|stair/, range: [17, 21] },
+    { name: 'Keller / Hauswirtschaft', match: /keller|hauswirt|wasch|heizung|vorrat|abstell|lager|basement|laundry|storage/, range: [14, 20] },
+    { name: 'Garage / Werkstatt', match: /garage|werkstatt|schuppen|gartenhaus|carport|workshop|shed/, range: [5, 18] },
+    { name: 'Wohnraum / Büro', match: /./, range: [19, 23] },
+];
+export const DEFAULT_HUMIDITY: Range = [40, 60];
+/** Bathrooms are allowed to be damper for a while after a shower. */
+const BATH_HUMIDITY: Range = [40, 70];
+
+/** The comfort temperature of a room: its own setting, else by its name. */
+export function comfortTemp(meta: { name?: string; comfort?: { temp?: Range } } | undefined): Range {
+    if (meta?.comfort?.temp) return meta.comfort.temp;
+    const n = (meta?.name ?? '').toLowerCase();
+    return TEMP_PRESETS.find(p => p.match.test(n))!.range;
 }
 
-/** Relative humidity in %: 40–60 comfortable, 30–40 and 60–70 still acceptable, drier or damper (mould) poor. */
-export function humidityLevel(rh: number): AirLevel {
-    if (rh >= 40 && rh <= 60) return 'good';
-    return rh >= 30 && rh <= 70 ? 'fair' : 'poor';
+export function comfortHumidity(meta: { name?: string; comfort?: { humidity?: Range } } | undefined): Range {
+    if (meta?.comfort?.humidity) return meta.comfort.humidity;
+    return /bad|dusch|bath|shower/.test((meta?.name ?? '').toLowerCase()) ? BATH_HUMIDITY : DEFAULT_HUMIDITY;
+}
+
+/** Room temperature: inside the comfort range good, up to 2 °C colder or 3 °C warmer still acceptable, beyond poor. */
+export function temperatureLevel(t: number, [lo, hi]: Range = [19, 23]): AirLevel {
+    if (t >= lo && t <= hi) return 'good';
+    return t >= lo - 2 && t <= hi + 3 ? 'fair' : 'poor';
+}
+
+/** Relative humidity in %: inside the comfort range (default 40–60) good, 10 % beyond still acceptable, else poor (dry air, mould). */
+export function humidityLevel(rh: number, [lo, hi]: Range = DEFAULT_HUMIDITY): AirLevel {
+    if (rh >= lo && rh <= hi) return 'good';
+    return rh >= lo - 10 && rh <= hi + 10 ? 'fair' : 'poor';
 }
 
 export const AIR_COLORS: Record<AirLevel, string> = { good: '#2e8b57', fair: '#d4a017', poor: '#c0392b' };

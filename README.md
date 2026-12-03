@@ -142,8 +142,11 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Tür- und Fensterkontakte: Fenster öffnen sich bzw. kippen sichtbar (inkl. Drehgriff-Sensoren 0/1/2), Türen schwingen auf
 - Raumtemperatur und Luftfeuchte am Raum-Label, Heatmap-Ansicht
 - **Raumsensoren** (Raum anklicken → „Raumklima & Luft“ und „Melder“):
-  - **Temperatur** mit Ampel: grün 19–23 °C, gelb 17–19 °C und 23–26 °C, rot darunter/darüber
-  - **Luftfeuchte** mit Ampel: grün im Wohlfühlbereich 40–60 %, gelb 30–40 % und 60–70 %, rot darunter/darüber
+  - **Temperatur** und **Luftfeuchte** mit Ampel: grün im **Wohlfühlbereich** des Raums, gelb knapp daneben (2 °C kälter /
+    3 °C wärmer, ±10 %), rot darüber hinaus. Der Wohlfühlbereich wird automatisch nach dem Raumnamen gewählt
+    (Wohnraum/Büro 19–23 °C, Schlafzimmer 16–19 °C, Kinderzimmer 20–22 °C, Bad 21–24 °C, Küche 18–22 °C, Flur 17–21 °C,
+    Keller/Hauswirtschaft 14–20 °C, Garage/Werkstatt 5–18 °C; Luftfeuchte 40–60 %, im Bad 40–70 %) und lässt sich pro Raum
+    unter „Raumklima & Luft“ ändern – Raumtyp wählen oder eigene Werte eintragen
   - **CO₂** (ppm) und **Feinstaub PM2.5** (µg/m³) am Raum-Label mit Ampel – CO₂ grün unter 1000 ppm, gelb bis 2000, rot
     darüber (Umweltbundesamt); PM2.5 grün bis 15 µg/m³ (WHO), gelb bis 35, rot darüber
   - **Bewegungsmelder**: der Boden des Raums leuchtet blau, das Label zeigt 🚶

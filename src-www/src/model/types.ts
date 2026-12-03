@@ -92,6 +92,8 @@ export interface RoomMeta {
     /** Temperature datapoint: shown on the room label and in the heat map. */
     temperatureId?: string;
     humidityId?: string;
+    /** Comfort ranges for the traffic lights on the room label (default: by the room's name). */
+    comfort?: { temp?: [number, number]; humidity?: [number, number] };
     /** Motion detector: the room lights up while it reports motion. */
     motionId?: string;
     /** Smoke detector: the room flashes red while it raises the alarm. */
