@@ -115,6 +115,11 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
     Taster (Wert beim Drücken/Loslassen), Regler, Messwerte und Texte frei auf einem Raster platziert
     (ziehen, Größe an der Ecke), mit Symbol und Farbe; „Ausprobieren“ bedient es schon im Editor;
     „⭐ Zu Favoriten“ übernimmt ein Element ins Favoriten-Menü
+  - *Kamerabilder* im Menü (und in den Favoriten), Antippen zeigt das Bild groß: Quelle **Kamera-Adapter**
+    (cameras.0 – Kamera aus der Liste wählen, neues Bild alle n Sekunden über die ioBroker-Verbindung, auch für Kameras mit
+    Anmeldung), **MJPEG-Stream** (URL, läuft live) oder **Bild-URL** (wird alle n Sekunden neu geladen). RTSP können
+    Browser nicht abspielen: die Kamera dafür im Kamera-Adapter als RTSP-Kamera anlegen oder einen MJPEG-Umsetzer
+    (z. B. go2rtc) verwenden. Läuft die Visualisierung über https, blockiert der Browser http-Kameraadressen.
 - **Rollläden per Fenster**: Fenster mit Rollladen-Datenpunkt antippen → Menü mit Auf, Halb (oder Stopp, wenn ein
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,

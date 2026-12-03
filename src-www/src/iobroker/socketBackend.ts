@@ -119,6 +119,24 @@ export class SocketBackend implements Backend {
             .finally(() => (this.refreshing = false));
     }
 
+    async cameraImage(instance: string, name: string, width?: number): Promise<string> {
+        const res = await this.conn.sendTo<{ data?: string; contentType?: string; error?: unknown }>(instance, 'image', {
+            name,
+            ...(width ? { width: Math.round(width) } : {}),
+            noCache: true,
+        });
+        if (!res || res.error || !res.data) {
+            const why = res?.error ? (typeof res.error === 'string' ? res.error : JSON.stringify(res.error)) : 'keine Antwort';
+            throw new Error(`${instance}: ${why}`);
+        }
+        return `data:${res.contentType || 'image/jpeg'};base64,${res.data}`;
+    }
+
+    async listCameras(instance: string): Promise<string[]> {
+        const obj = (await this.conn.getObject(`system.adapter.${instance}`).catch(() => null)) as { native?: { cameras?: { name?: string; enabled?: boolean }[] } } | null;
+        return (obj?.native?.cameras ?? []).filter(c => c.name && c.enabled !== false).map(c => c.name!);
+    }
+
     setState(id: string, val: StateValue) {
         return this.conn.setState(id, val as ioBroker.StateValue, false);
     }

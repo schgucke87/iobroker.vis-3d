@@ -197,6 +197,42 @@ export class DemoBackend implements Backend {
         return () => void this.subs.delete(sub);
     }
 
+    async listCameras() {
+        return ['einfahrt', 'garten'];
+    }
+
+    /** A drawn test picture with the time, so the camera tile can be tried without a camera. */
+    async cameraImage(_instance: string, name: string, width = 480): Promise<string> {
+        const w = Math.max(160, Math.min(1280, Math.round(width)));
+        const h = Math.round((w * 9) / 16);
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const g = c.getContext('2d')!;
+        const sky = g.createLinearGradient(0, 0, 0, h);
+        sky.addColorStop(0, '#8fb8de');
+        sky.addColorStop(1, '#dfe9f2');
+        g.fillStyle = sky;
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = name === 'garten' ? '#6f9e4f' : '#a39e94';
+        g.fillRect(0, h * 0.62, w, h * 0.38);
+        g.fillStyle = '#d9d2c7';
+        g.fillRect(w * 0.55, h * 0.3, w * 0.3, h * 0.34);
+        g.fillStyle = '#8a3b2a';
+        g.beginPath();
+        g.moveTo(w * 0.52, h * 0.31);
+        g.lineTo(w * 0.7, h * 0.12);
+        g.lineTo(w * 0.88, h * 0.31);
+        g.fill();
+        const t = new Date();
+        g.fillStyle = 'rgba(0,0,0,0.55)';
+        g.fillRect(0, 0, w, h * 0.11);
+        g.fillStyle = '#fff';
+        g.font = `${Math.round(h * 0.07)}px monospace`;
+        g.fillText(`${name.toUpperCase()}  ${t.toLocaleDateString('de-DE')} ${t.toLocaleTimeString('de-DE')}`, w * 0.02, h * 0.08);
+        return c.toDataURL('image/jpeg', 0.8);
+    }
+
     async setState(id: string, val: StateValue) {
         this.states.set(id, { val, ack: false, ts: Date.now() });
         this.emit(id);

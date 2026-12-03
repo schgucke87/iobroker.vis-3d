@@ -212,7 +212,10 @@ export interface MenuDef {
     items: MenuItem[];
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera';
+
+/** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
+export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
 
 /** An element of an object menu, placed on its grid (cells from 0). */
 export interface MenuItem {
@@ -243,6 +246,15 @@ export interface MenuItem {
     min?: number;
     max?: number;
     step?: number;
+    /** camera: source and its settings. */
+    camSource?: CameraSource;
+    /** cameras adapter instance (default cameras.0) and camera name. */
+    camInstance?: string;
+    camName?: string;
+    /** mjpeg / snapshot: the URL. */
+    camUrl?: string;
+    /** cameras / snapshot: seconds between pictures (default 2). */
+    camInterval?: number;
 }
 
 export type BehaviorType = Behavior['type'];

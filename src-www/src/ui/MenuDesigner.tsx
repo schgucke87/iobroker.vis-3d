@@ -5,6 +5,9 @@ import { freeMenuCell } from '../model/behaviors';
 import { uid } from '../model/ops';
 import { StateIdField } from './Datapoints';
 import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
+import { blockedAsMixedContent, DEFAULT_CAMERA_INSTANCE } from './CameraView';
+import { useConnection } from '../iobroker/connect';
+import type { CameraSource } from '../model/types';
 
 export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: number; h: number }> = {
     button: { label: 'Schalter', icon: '⏻', w: 1, h: 1 },
@@ -12,6 +15,7 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     value: { label: 'Messwert', icon: '🌡', w: 1, h: 1 },
     slider: { label: 'Regler', icon: '☰', w: 2, h: 1 },
     text: { label: 'Text', icon: 'T', w: 2, h: 1 },
+    camera: { label: 'Kamera', icon: '📷', w: 3, h: 2 },
 };
 
 type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
@@ -73,6 +77,7 @@ export function MenuDesigner({
             ...(kind === 'button' ? { mode: 'toggle' as const } : {}),
             ...(kind === 'value' ? { decimals: 1, unit: '' } : {}),
             ...(kind === 'slider' ? { min: 0, max: 100, step: 1, unit: '%', decimals: 0 } : {}),
+            ...(kind === 'camera' ? { camSource: 'cameras' as const, camInstance: DEFAULT_CAMERA_INSTANCE, camInterval: 2 } : {}),
         };
         setItems([...items, item]);
         setSel(item.id);
@@ -275,7 +280,8 @@ function ItemProps({
             </label>
             <Text label="Beschriftung" value={i.label} onChange={label => onChange({ label })} />
             <Text label="Symbol" value={i.icon} placeholder="z. B. 💡 ⏻ 🔥" onChange={icon => onChange({ icon: icon || undefined })} />
-            {i.kind !== 'text' && (
+            {i.kind === 'camera' && <CameraProps item={i} onChange={onChange} />}
+            {i.kind !== 'text' && i.kind !== 'camera' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}
@@ -341,6 +347,107 @@ function ItemProps({
                     Löschen
                 </button>
             </div>
+        </>
+    );
+}
+
+const CAMERA_SOURCES: Record<CameraSource | 'rtsp', string> = {
+    cameras: 'Kamera-Adapter (cameras)',
+    mjpeg: 'MJPEG-Stream (URL)',
+    snapshot: 'Bild-URL (wird neu geladen)',
+    rtsp: 'RTSP-Stream …',
+};
+
+/** Settings of a camera tile. */
+function CameraProps({ item: i, onChange }: { item: MenuItem; onChange: (p: Partial<MenuItem>) => void }) {
+    const backend = useConnection(s => s.backend);
+    const [rtsp, setRtsp] = useState(false);
+    const [cams, setCams] = useState<string[] | null>(null);
+    const source = i.camSource ?? 'cameras';
+    const instance = i.camInstance?.trim() || DEFAULT_CAMERA_INSTANCE;
+    useEffect(() => {
+        let alive = true;
+        setCams(null);
+        if (source !== 'cameras' || !backend?.listCameras) return;
+        void backend
+            .listCameras(instance)
+            .then(list => alive && setCams(list))
+            .catch(() => alive && setCams([]));
+        return () => {
+            alive = false;
+        };
+    }, [backend, instance, source]);
+    return (
+        <>
+            <label className="field compact">
+                <span>Quelle</span>
+                <select
+                    value={rtsp ? 'rtsp' : source}
+                    onChange={e => {
+                        const v = e.target.value as CameraSource | 'rtsp';
+                        setRtsp(v === 'rtsp');
+                        if (v !== 'rtsp') onChange({ camSource: v });
+                    }}
+                >
+                    {Object.entries(CAMERA_SOURCES).map(([k, label]) => (
+                        <option key={k} value={k}>
+                            {label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            {rtsp && (
+                <div className="hint-small camera-hint">
+                    Browser können RTSP nicht direkt abspielen. So geht es trotzdem:
+                    <br />1. Die Kamera im <b>Kamera-Adapter</b> (cameras) als RTSP-Kamera anlegen – er holt die Bilder per ffmpeg –
+                    und hier Quelle „Kamera-Adapter“ wählen.
+                    <br />2. Oder einen Umsetzer nutzen, der MJPEG liefert (z. B. go2rtc, auch im Kamera-Adapter zuschaltbar), und
+                    dessen MJPEG-Adresse als „MJPEG-Stream“ eintragen.
+                    <div className="row">
+                        <button onClick={() => (setRtsp(false), onChange({ camSource: 'cameras' }))}>Kamera-Adapter</button>
+                        <button onClick={() => (setRtsp(false), onChange({ camSource: 'mjpeg' }))}>MJPEG-Stream</button>
+                    </div>
+                </div>
+            )}
+            {!rtsp && source === 'cameras' && (
+                <>
+                    <Text label="Instanz" value={i.camInstance} placeholder={DEFAULT_CAMERA_INSTANCE} onChange={v => onChange({ camInstance: v.trim() || undefined })} />
+                    {cams && cams.length > 0 ? (
+                        <label className="field compact">
+                            <span>Kamera</span>
+                            <select value={i.camName ?? ''} onChange={e => onChange({ camName: e.target.value || undefined, label: i.label === 'Kamera' || !i.label ? e.target.value : i.label })}>
+                                <option value="">– wählen –</option>
+                                {cams.map(c => (
+                                    <option key={c} value={c}>
+                                        {c}
+                                    </option>
+                                ))}
+                                {i.camName && !cams.includes(i.camName) && <option value={i.camName}>{i.camName}</option>}
+                            </select>
+                        </label>
+                    ) : (
+                        <Text label="Kamera" value={i.camName} placeholder="Name im Adapter, z. B. cam1" onChange={v => onChange({ camName: v.trim() || undefined })} />
+                    )}
+                    {cams && cams.length === 0 && <div className="hint-small">Keine Kameras in {instance} gefunden – Name von Hand eintragen.</div>}
+                </>
+            )}
+            {!rtsp && (source === 'mjpeg' || source === 'snapshot') && (
+                <>
+                    <Text
+                        label={source === 'mjpeg' ? 'Stream-URL' : 'Bild-URL'}
+                        value={i.camUrl}
+                        placeholder={source === 'mjpeg' ? 'http://kamera/video.mjpg' : 'http://kamera/snapshot.jpg'}
+                        onChange={v => onChange({ camUrl: v.trim() || undefined })}
+                    />
+                    {blockedAsMixedContent(i.camUrl) && (
+                        <div className="hint-small camera-hint">Diese Seite läuft über https: http-Adressen blockiert der Browser. Eine https-Adresse verwenden.</div>
+                    )}
+                    <div className="hint-small">Kameras mit Anmeldung: Browser schicken Benutzer/Passwort aus der Adresse nicht mit – dann die Kamera im Kamera-Adapter anlegen.</div>
+                </>
+            )}
+            {!rtsp && source !== 'mjpeg' && (
+                <Num label="Neues Bild alle (s)" value={i.camInterval} fallback={2} step={0.5} onChange={v => onChange({ camInterval: Math.max(0.5, v) })} />
+            )}
         </>
     );
 }

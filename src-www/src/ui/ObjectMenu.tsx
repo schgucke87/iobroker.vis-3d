@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { CameraTile } from './CameraView';
 import { create } from 'zustand';
 import type { Behavior, MenuDef, MenuItem, Opening } from '../model/types';
 import { formatMeasurement, menuButtonValue, parseConfiguredValue } from '../model/behaviors';
@@ -203,6 +204,8 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
             );
         case 'slider':
             return <Slider item={i} live={live} value={v} />;
+        case 'camera':
+            return <CameraTile item={i} live={live} />;
         case 'text':
             return (
                 <div className="menu-item mi-text" style={accent}>

@@ -65,6 +65,10 @@ export interface Backend {
     /** Devices per room, detected with ioBroker's type-detector. */
     detectDevices(): Promise<DetectionResult>;
     files: FileStore | null;
+    /** A current picture of a camera of the cameras adapter, as data URL. */
+    cameraImage?(instance: string, name: string, width?: number): Promise<string>;
+    /** Names of the cameras configured in a cameras adapter instance. */
+    listCameras?(instance: string): Promise<string[]>;
 }
 
 /** Normalises a value to 0…1: booleans and on/off strings to 0/1, numbers relative to [min, max]. */
