@@ -982,3 +982,18 @@ button.menu-item:active { transform: scale(0.97); }
 .plan-hint .place-hint .seg button { padding: 4px 10px; }
 .plan-hint .place-hint .seg button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
 .row.tight { gap: 4px; margin: 0; } .row.tight button { min-width: 34px; padding: 4px 8px; }
+
+/* ---------- Rundgang ---------- */
+.walk-hint {
+    position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 5; pointer-events: none;
+    animation: walk-hint 9s forwards;
+    background: var(--overlay); color: var(--muted); font-size: 12px; padding: 5px 12px; border-radius: 14px;
+    max-width: calc(100% - 32px); text-align: center;
+}
+@keyframes walk-hint { 0%, 80% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+.walk-joystick {
+    position: absolute; left: 24px; bottom: 52px; z-index: 5; width: 120px; height: 120px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25); border: 2px solid rgba(255, 255, 255, 0.6); touch-action: none;
+    display: flex; align-items: center; justify-content: center; backdrop-filter: blur(3px);
+}
+.walk-knob { width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); pointer-events: none; }

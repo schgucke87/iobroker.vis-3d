@@ -21,6 +21,7 @@ import { EnergyCard } from './ui/Energy';
 import { ObjectMenuPopup } from './ui/ObjectMenu';
 import { FavoritesPanel, LabelFilterButton } from './ui/Favorites';
 import { weatherSummary } from './model/weather';
+import { WalkHud } from './ui/WalkHud';
 
 const TOOLS: { id: Tool; label: string; key: string; icon: string }[] = [
     { id: 'select', label: 'Auswählen', key: 'V', icon: '↖' },
@@ -65,6 +66,8 @@ function EditorApp() {
             // dialogs (furniture editor, pickers) have their own keys
             if (document.querySelector('.modal-backdrop')) return;
             const mod = e.ctrlKey || e.metaKey;
+            // walking through the house: the letters move the walker, not the editor tools
+            if (s().walk && !mod) return;
             if (mod && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
                 if (e.shiftKey) redo();
@@ -302,7 +305,22 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
     const focus = useEditor(s => s.focusFloorId);
     const explode = useEditor(s => s.explode);
     const heatmap = useEditor(s => s.heatmap);
+    const walk = useEditor(s => s.walk);
     const s = useEditor.getState;
+    if (walk)
+        return (
+            <>
+                <nav className="floor-nav">
+                    <button className="active" onClick={() => s().setWalk(false)} title="Zurück zur Hausansicht (Esc)">
+                        ✕ Rundgang beenden
+                    </button>
+                    <LabelFilterButton />
+                    <WeatherChip />
+                    <EnergyCard />
+                </nav>
+                <WalkHud />
+            </>
+        );
     return (
         <nav className="floor-nav">
             <button className={focus === null ? 'active' : ''} onClick={() => s().setFocusFloor(null)}>
@@ -325,6 +343,9 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
                     ⇕ Explosion
                 </button>
             )}
+            <button onClick={() => s().setWalk(true)} title="Wie ein Fußgänger durchs Haus laufen">
+                🚶 Rundgang
+            </button>
             <button className={heatmap ? 'active' : ''} onClick={() => s().setHeatmap(!heatmap)} title="Räume nach Temperatur einfärben">
                 🌡 Heatmap
             </button>
@@ -357,7 +378,7 @@ function ViewerApp() {
         if (storeys < 2) return;
         const t = setTimeout(() => {
             const now = useEditor.getState();
-            if (now.focusFloorId === null && !now.explode) now.setExplode(true);
+            if (now.focusFloorId === null && !now.explode && !now.walk) now.setExplode(true);
         }, OPENING_EXPLODE_DELAY);
         return () => clearTimeout(t);
     }, []);

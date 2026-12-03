@@ -231,6 +231,10 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   Abwicklung des Modells auf jeder Seite gleich groß auf (Modelle ohne Abwicklung bekommen das automatisch)
 
 **3D-Ansicht**
+- **Rundgang** (🚶 rechts bei den Stockwerken): wie in einem Videospiel in Augenhöhe ums Haus und hindurch laufen.
+  W A S D / Pfeiltasten gehen, Umschalt rennt, Leertaste springt, Ziehen mit Maus oder Finger schaut sich um, Esc beendet;
+  auf Touch-Geräten mit Joystick (ganz außen: rennen). Wände, Fenster und Möbel halten auf, Türen sind begehbar,
+  Treppen, Stufen und Terrassen werden hinauf- und hinuntergegangen (auch in den Keller)
 - Gesamtes Gebäude → Stockwerk → Raum: Kamera fliegt jeweils weich auf das Ziel, obere Stockwerke fliegen samt Dach
   nach oben weg (und zurück, wenn man sie wieder wählt);
   Stockwerke und Räume nahezu von oben, gerade ausgerichtet und formatfüllend ins Display eingepasst

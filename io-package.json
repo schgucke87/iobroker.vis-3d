@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.28.0",
+    "version": "0.29.0",
     "news": {
+      "0.29.0": {
+        "en": "Walk mode: walk around and through the house at eye level, stairs walkable, joystick on touch devices",
+        "de": "Rundgang: als Fußgänger ums und durchs Haus laufen, Treppen begehbar, Joystick auf Touch-Geräten"
+      },
       "0.28.0": {
         "en": "Textures per material: keep or remove the model's texture, apply a pattern or an own image, tiling and rotation",
         "de": "Texturen pro Material: Modelltextur behalten oder entfernen, Muster oder eigenes Bild auflegen, Kachelung und Drehung"
@@ -78,10 +82,6 @@
       "0.14.0": {
         "en": "Favourites menu (always visible, collapsible), hide labels by category",
         "de": "Favoriten-Menü (immer sichtbar, einklappbar), Labels nach Kategorie ausblenden"
-      },
-      "0.13.0": {
-        "en": "Measurement labels with name, free unit, colour and height; object menus with switches, push buttons, sliders and values (menu designer); collapsible energy flow",
-        "de": "Messwert-Labels mit Name, freier Einheit, Farbe und Höhe; Objekt-Menüs mit Schaltern, Tastern, Reglern und Messwerten (Menü-Designer); Energiefluss einklappbar"
       }
     },
     "titleLang": {

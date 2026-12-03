@@ -44,6 +44,9 @@ export interface EditorState {
     /** 3D navigation: null shows the whole building. */
     focusFloorId: string | null;
     explode: boolean;
+    /** 3D: walk through the house at eye level (Rundgang). */
+    walk: boolean;
+    setWalk(v: boolean): void;
     /** Colour rooms by temperature in 3D. */
     heatmap: boolean;
     setHeatmap(v: boolean): void;
@@ -181,6 +184,9 @@ export const useEditor = create<EditorState>()(
                 view: 'split',
                 focusFloorId: null,
                 explode: false,
+                walk: false,
+                // walking shows the whole house as it is: no storey picked, nothing taken apart
+                setWalk: walk => set(walk ? { walk, focusFloorId: null, explode: false, selection: null, multi: [] } : { walk }),
                 heatmap: false,
                 setHeatmap: heatmap => set({ heatmap }),
                 settings: { grid: 0.05, snap: true, wallThickness: 0.24, proportional: true },
@@ -246,11 +252,11 @@ export const useEditor = create<EditorState>()(
                     }),
                 setView: view => set({ view }),
                 select: selection => set({ selection, multi: [] }),
-                setFocusFloor: focusFloorId => set({ focusFloorId }),
-                setExplode: explode => set({ explode }),
+                setFocusFloor: focusFloorId => set({ focusFloorId, walk: false }),
+                setExplode: explode => set(explode ? { explode, walk: false } : { explode }),
                 updateSettings: patch => set(s => ({ settings: { ...s.settings, ...patch } })),
 
-                setActiveFloor: id => set({ activeFloorId: id, selection: null, multi: [], focusFloorId: id }),
+                setActiveFloor: id => set({ activeFloorId: id, selection: null, multi: [], focusFloorId: id, walk: false }),
                 addFloor: () => {
                     const s = get();
                     const names = ['Erdgeschoss', 'Obergeschoss', 'Dachgeschoss'];

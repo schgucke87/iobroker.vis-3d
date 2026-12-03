@@ -213,7 +213,7 @@ export function Environment({
                 shadow-camera-far={120}
                 shadow-bias={-0.0005}
             />
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]} receiveShadow material={ground}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]} receiveShadow material={ground} userData={{ walkGround: true }}>
                 <circleGeometry args={[80, 64]} />
             </mesh>
             {snowCover > 0 && groundOpacity >= 1 && <SnowCover opacity={snowCover} />}
@@ -265,7 +265,7 @@ function SnowCover({ opacity }: { opacity: number }) {
     useEffect(() => () => material.dispose(), [material]);
     applySnowOpacity(material, opacity);
     return (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y + 0.01, 0]} receiveShadow material={material} renderOrder={-1}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y + 0.01, 0]} receiveShadow material={material} renderOrder={-1} userData={{ walkGround: true }}>
             <circleGeometry args={[80, 64]} />
         </mesh>
     );

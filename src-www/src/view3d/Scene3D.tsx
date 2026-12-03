@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import { CameraControls, TransformControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -24,6 +24,7 @@ import { snowOpacity } from './textures';
 import { projectStyle } from '../model/style';
 import { ObjectInstance } from './Objects3D';
 import { computePlacement } from '../geometry/placement';
+import { Walker } from './Walker';
 
 /** Smallest air gap between storeys in the explosion view (m). */
 const EXPLODE_GAP = 5;
@@ -168,6 +169,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
     const gizmo = useEditor(s => s.gizmo);
     const settings = useEditor(s => s.settings);
     const heatmap = useEditor(s => s.heatmap);
+    const walk = useEditor(s => s.walk);
     const style = useMemo(() => projectStyle(project), [project]);
     const snow = snowOpacity(useSnowCover(style).amount, style.snowDensity);
     const [selectedGroup, setSelectedGroup] = useState<THREE.Group | null>(null);
@@ -175,6 +177,12 @@ export function Scene3D({ editable }: { editable: boolean }) {
 
     const quality = useQualitySettings();
     const controls = useRef<CameraControls>(null);
+    // the controls come and go (not while walking): flights wait until they exist (the canvas renders after this component)
+    const [controlsReady, setControlsReady] = useState<CameraControls | null>(null);
+    const controlsRef = useCallback((c: CameraControls | null) => {
+        controls.current = c;
+        setControlsReady(c);
+    }, []);
     const [focusRoom, setFocusRoom] = useState<DetectedRoom | null>(null);
     const [hover, setHover] = useState<{ floor: string; room: number } | null>(null);
 
@@ -217,14 +225,25 @@ export function Scene3D({ editable }: { editable: boolean }) {
         return box.isEmpty() ? undefined : { minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z, top: box.max.y };
     }, [project, elevations, explode]);
 
+    // the storeys' footprint (without the garden), for the walk: inside it the terrain is not walked on
+    const houseBox = useMemo(() => {
+        const box = new THREE.Box3();
+        project.floors.forEach((f, i) => {
+            if (f.kind === 'outdoor') return;
+            const b = floorBox(f, elevations[i], elevations[i] + storeyHeight(f), 0);
+            if (b) box.union(b);
+        });
+        return box.isEmpty() ? null : box;
+    }, [project, elevations]);
+
     // Camera flights. Only re-run when the navigation target changes, not on every edit.
     // (the floor ids change when another project is loaded, which also re-fits the camera)
-    const navKey = `${focusFloorId ?? 'building'}|${explode}|${focusRoom ? focusRoom.centroid.join(',') : ''}|${project.floors.map(f => f.id).join()}`;
+    const navKey = `${focusFloorId ?? 'building'}|${explode}|${walk}|${focusRoom ? focusRoom.centroid.join(',') : ''}|${project.floors.map(f => f.id).join()}`;
     const projectRef = useRef(project);
     projectRef.current = project;
     useEffect(() => {
         const c = controls.current;
-        if (!c) return;
+        if (!c || walk) return;
         const p = projectRef.current;
         const idx = p.floors.findIndex(f => f.id === focusFloorId);
         let box: THREE.Box3 | null;
@@ -252,7 +271,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
         const azimuth = idx < 0 ? c.azimuthAngle : alignedAzimuth(c.azimuthAngle, box, aspect);
         flyTo(c, box, polar, azimuth, idx < 0 ? 1.12 : 1.06);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [navKey]);
+    }, [navKey, controlsReady]);
 
     const selectedWallId = selection?.kind === 'wall' ? selection.id : undefined;
     const selectedObjectId = selection?.kind === 'object' ? selection.id : undefined;
@@ -341,7 +360,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                             snow={snow}
                             wallColor={style.wallExterior}
                             onClick={
-                                roofState === 'closed'
+                                roofState === 'closed' && !walk
                                     ? e => {
                                           e.stopPropagation();
                                           if (editable) setActiveFloor(f.id);
@@ -366,7 +385,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                         selectedWallId={isFocus || focusIndex < 0 ? selectedWallId : undefined}
                         hoverRoom={hover?.floor === f.id && !placing ? hover.room : null}
                         onFloorClick={
-                            focusIndex < 0 || (!isFocus && !hidden)
+                            !walk && (focusIndex < 0 || (!isFocus && !hidden))
                                 ? e => {
                                       e.stopPropagation();
                                       if (editable) setActiveFloor(f.id);
@@ -498,7 +517,11 @@ export function Scene3D({ editable }: { editable: boolean }) {
             )}
 
             <DebugHandle />
-            <CameraControls ref={controls} makeDefault minDistance={2} maxDistance={150} maxPolarAngle={Math.PI / 2 - 0.05} />
+            {walk ? (
+                <Walker house={houseBox} />
+            ) : (
+                <CameraControls ref={controlsRef} makeDefault minDistance={2} maxDistance={150} maxPolarAngle={Math.PI / 2 - 0.05} />
+            )}
         </Canvas>
     );
 }

@@ -410,7 +410,7 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
                 leavesOf(o, sw).map((lf, i) => (
                     // a door leaf turns around its hinge towards the swing side
                     <group key={i} position={[lf.hinge, 0, 0]} rotation={[0, lf.turn * THREE.MathUtils.degToRad(80 * level), 0]}>
-                        <mesh position={[(lf.dir * lf.width) / 2, (h - p) / 2, 0]} material={mats.leaf} castShadow>
+                        <mesh position={[(lf.dir * lf.width) / 2, (h - p) / 2, 0]} material={mats.leaf} castShadow userData={{ noWalk: true }}>
                             <boxGeometry args={[lf.width, h - p, 0.04]} />
                         </mesh>
                     </group>
