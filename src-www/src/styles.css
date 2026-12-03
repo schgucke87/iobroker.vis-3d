@@ -816,6 +816,26 @@ button.menu-item:active { transform: scale(0.97); }
 .camera-hint { background: var(--overlay); border-radius: 6px; padding: 6px 8px; }
 .mi-text { background: none; border-color: transparent; font-weight: 600; font-size: 13px; flex-direction: row; gap: 6px; }
 .mi-slider { align-items: stretch; }
+.mi-thermostat { gap: 2px; padding: 6px; justify-content: flex-start; }
+.mi-thermostat .mi-label { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+.mi-thermo-dial { position: relative; flex: 1; width: 100%; min-height: 0; display: flex; justify-content: center; }
+.mi-thermo-dial svg { height: 100%; max-width: 100%; aspect-ratio: 1; }
+.mi-thermo-dial circle { fill: none; stroke-width: 7; stroke-linecap: round; }
+.mi-thermo-dial .track { stroke: var(--border); }
+.mi-thermo-dial .fill { stroke: var(--accent-item); transition: stroke-dasharray 0.25s; }
+.mi-thermo-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.mi-thermo-set { font-size: 22px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--accent-item); line-height: 1.1; white-space: nowrap; }
+.mi-thermo-set small { font-size: 11px; font-weight: 500; margin-left: 1px; }
+.mi-thermostat.pending .mi-thermo-set { opacity: 0.65; }
+.mi-thermo-actual { font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mi-thermo-buttons { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; }
+.mi-thermo-btn { width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 18px; line-height: 1; font-weight: 600; display: grid; place-items: center; }
+.mi-thermostat.row { justify-content: center; padding: 4px; gap: 1px; }
+.mi-thermostat .mi-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-thermo-line { display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 2px; }
+.mi-thermostat.row .mi-thermo-set { font-size: 15px; }
+.mi-thermostat.row .mi-thermo-set small { font-size: 9px; }
+.mi-thermostat.row .mi-thermo-btn { width: 24px; height: 24px; font-size: 15px; flex: none; }
 .mi-slider .mi-label { display: flex; align-items: center; gap: 4px; justify-content: center; }
 .mi-slider .mi-label .mi-icon { font-size: 14px; }
 .mi-slider input { width: 100%; accent-color: var(--accent-item); }
@@ -1040,3 +1060,5 @@ button.menu-item:active { transform: scale(0.97); }
 .walk-joystick.left { left: 24px; }
 .walk-joystick.right { right: 24px; }
 .walk-knob { width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); pointer-events: none; }
+.mi-thermostat.row .mi-thermo-set small { display: none; }
+.mi-thermostat.row .mi-thermo-set::after { content: "°"; }

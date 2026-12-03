@@ -120,6 +120,9 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
     Taster (Wert beim Drücken/Loslassen), Regler, Messwerte und Texte frei auf einem Raster platziert
     (ziehen, Größe an der Ecke), mit Symbol und Farbe; „Ausprobieren“ bedient es schon im Editor;
     „⭐ Zu Favoriten“ übernimmt ein Element ins Favoriten-Menü
+  - *Thermostat* im Menü (und in den Favoriten): Solltemperatur auf einem Ring mit − / + (mehrfaches Tippen wird
+    gesammelt und einmal geschrieben), Ist-Temperatur darunter; mit Ventil-/Heizt-Datenpunkt wird es orange und zeigt 🔥.
+    Minimum, Maximum und Schrittweite einstellbar; bei einer Zeile Höhe kompakt ohne Ring
   - *Kamerabilder* im Menü (und in den Favoriten), Antippen zeigt das Bild groß: Quelle **Kamera-Adapter**
     (cameras.0 – Kamera aus der Liste wählen, neues Bild alle n Sekunden über die ioBroker-Verbindung, auch für Kameras mit
     Anmeldung), **MJPEG-Stream** (URL, läuft live) oder **Bild-URL** (wird alle n Sekunden neu geladen). RTSP können
@@ -152,7 +155,7 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   - **Bewegungsmelder**: der Boden des Raums leuchtet blau, das Label zeigt 🚶
   - **Rauchmelder**: bei Alarm blinkt der Raum rot, das Label meldet „🔥 Rauchalarm“
   - Werte am Raum-Label **nebeneinander** (eine Zeile) oder **untereinander** – umschaltbar im Menü „🏷 Labels“ (pro Gerät)
-- **Menü am Raum-Label**: pro Raum ein eigenes Menü (Schalter, Taster, Messwerte, Regler, Texte, Kamerabilder) gestalten –
+- **Menü am Raum-Label**: pro Raum ein eigenes Menü (Schalter, Taster, Messwerte, Regler, Thermostat, Texte, Kamerabilder) gestalten –
   in der Ansicht öffnet es sich beim Antippen des Raum-Labels (erkennbar am ☰)
 - Rollläden an Fenstern (Panzer fährt entsprechend der Position herunter)
 - **✨ Vorschläge**: erkennt mit dem ioBroker type-detector die Geräte in den ioBroker-Räumen (`enum.rooms`) und schlägt vor,

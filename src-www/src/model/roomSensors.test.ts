@@ -56,3 +56,15 @@ describe('room sensors', () => {
         expect(numberOf(null)).toBeUndefined();
     });
 });
+
+import { thermostatStep } from './behaviors';
+describe('thermostat', () => {
+    it('steps the set temperature within its range', () => {
+        expect(thermostatStep(21, 1)).toBe(21.5);
+        expect(thermostatStep(21, -1)).toBe(20.5);
+        expect(thermostatStep(21.3, 1)).toBe(22);
+        expect(thermostatStep(30, 1)).toBe(30);
+        expect(thermostatStep(5, -1, 1)).toBe(5);
+        expect(thermostatStep(19.9, 1, 0.1)).toBe(20);
+    });
+});

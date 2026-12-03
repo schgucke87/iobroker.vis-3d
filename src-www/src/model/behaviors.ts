@@ -259,10 +259,24 @@ export function lightColor(mode: LightColorMode | undefined, vals: (StateValue |
     }
 }
 
+/** All datapoint ids a menu element reads. */
+export function menuItemIds(i: MenuItem): string[] {
+    return [i.stateId, i.actualId, i.heatingId].filter((id): id is string => !!id);
+}
+
+/**
+ * Thermostat: the next set temperature after pressing − or + (`dir` −1/+1),
+ * snapped to the step and kept within min/max.
+ */
+export function thermostatStep(cur: number, dir: number, step = 0.5, min = 5, max = 30): number {
+    const next = Math.round((cur + dir * step) / step) * step;
+    return Math.min(max, Math.max(min, Math.round(next * 100) / 100));
+}
+
 /** All datapoint ids a behaviour reads. */
 export function behaviorStateIds(b: Behavior): string[] {
     const ids = [b.stateId];
-    if (b.type === 'menu') ids.push(...b.items.map(i => i.stateId ?? ''));
+    if (b.type === 'menu') ids.push(...b.items.flatMap(menuItemIds));
     if (b.type === 'light') {
         if (b.onId) ids.push(b.onId);
         ids.push(...(b.colorIds ?? []));

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CameraTile } from './CameraView';
 import { create } from 'zustand';
 import type { Behavior, MenuDef, MenuItem, Opening } from '../model/types';
-import { formatMeasurement, menuButtonValue, parseConfiguredValue } from '../model/behaviors';
+import { formatMeasurement, menuButtonValue, parseConfiguredValue, thermostatStep } from '../model/behaviors';
+import { numberOf } from '../model/roomSensors';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { normalizeValue } from '../iobroker/backend';
 import { useEditor } from '../model/store';
@@ -206,6 +207,8 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
             return <Slider item={i} live={live} value={v} />;
         case 'camera':
             return <CameraTile item={i} live={live} />;
+        case 'thermostat':
+            return <Thermostat item={i} live={live} value={v} />;
         case 'text':
             return (
                 <div className="menu-item mi-text" style={accent}>
@@ -214,6 +217,114 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
                 </div>
             );
     }
+}
+
+const ARC = 0.75; // the ring is open at the bottom (270°)
+const R = 40;
+const CIRC = 2 * Math.PI * R;
+
+/**
+ * Thermostat: the set temperature on a ring, − and + to change it (several
+ * taps are collected and written once), the measured temperature below and a
+ * flame while it heats.
+ */
+function Thermostat({ item: i, live, value }: { item: MenuItem; live: boolean; value: unknown }) {
+    const actual = numberOf(useStateValue(i.actualId || undefined));
+    const heatVal = useStateValue(i.heatingId || undefined);
+    const heating = !!i.heatingId && normalizeValue(heatVal) > 0;
+    const min = i.min ?? 5;
+    const max = i.max ?? 30;
+    const step = i.step ?? 0.5;
+    const set = numberOf(value as never);
+    const [pending, setPending] = useState<number | null>(null);
+    const write = useRef<ReturnType<typeof setTimeout>>(undefined);
+    const forget = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => {
+        // the new value arrived: show what the device reports again
+        if (pending !== null && set !== undefined && Math.abs(set - pending) < 1e-6) setPending(null);
+    }, [set, pending]);
+    useEffect(
+        () => () => {
+            clearTimeout(write.current);
+            clearTimeout(forget.current);
+        },
+        [],
+    );
+    const shown = pending ?? set;
+    const press = (dir: number) => {
+        if (!live || !i.stateId) return;
+        const next = thermostatStep(shown ?? actual ?? 20, dir, step, min, max);
+        setPending(next);
+        clearTimeout(write.current);
+        clearTimeout(forget.current);
+        write.current = setTimeout(() => {
+            setStateValue(i.stateId!, next);
+            forget.current = setTimeout(() => setPending(null), 5000);
+        }, 700);
+    };
+    const decimals = i.decimals ?? (step % 1 ? 1 : 0);
+    const unit = i.unit || '°C';
+    const frac = shown === undefined ? 0 : Math.min(1, Math.max(0, (shown - min) / (max - min || 1)));
+    const style = { ...(i.color ? { '--accent-item': i.color } : {}), ...(heating ? { '--accent-item': '#e8743b' } : {}) } as CSSProperties;
+    const minus = (
+        <button className="mi-thermo-btn" disabled={!live} onClick={() => press(-1)} title="kälter">
+            −
+        </button>
+    );
+    const plus = (
+        <button className="mi-thermo-btn" disabled={!live} onClick={() => press(1)} title="wärmer">
+            +
+        </button>
+    );
+    const setText = shown === undefined ? '–' : formatMeasurement(shown, { decimals, unit: '' }).trim();
+    const actualText = actual !== undefined ? `Ist ${formatMeasurement(actual, { decimals: 1, unit })}` : '';
+    if (i.h < 2) {
+        // one row: − set temperature +
+        return (
+            <div className={`menu-item mi-thermostat row ${pending !== null ? 'pending' : ''}`} style={style}>
+                <span className="mi-label">
+                    {i.icon && <span className="mi-icon">{i.icon}</span>}
+                    {i.label}
+                    {heating && ' 🔥'}
+                </span>
+                <div className="mi-thermo-line">
+                    {minus}
+                    <span className="mi-thermo-set">
+                        {setText}
+                        <small>{unit}</small>
+                    </span>
+                    {plus}
+                </div>
+                {actualText && <span className="mi-thermo-actual">{actualText}</span>}
+            </div>
+        );
+    }
+    return (
+        <div className={`menu-item mi-thermostat ${pending !== null ? 'pending' : ''}`} style={style}>
+            <span className="mi-label">
+                {i.icon && <span className="mi-icon">{i.icon}</span>}
+                {i.label}
+                {heating && <span title="heizt"> 🔥</span>}
+            </span>
+            <div className="mi-thermo-dial">
+                <svg viewBox="0 0 100 100">
+                    <circle className="track" cx="50" cy="50" r={R} strokeDasharray={`${ARC * CIRC} ${CIRC}`} transform="rotate(135 50 50)" />
+                    <circle className="fill" cx="50" cy="50" r={R} strokeDasharray={`${ARC * CIRC * frac} ${CIRC}`} transform="rotate(135 50 50)" />
+                </svg>
+                <div className="mi-thermo-center">
+                    <span className="mi-thermo-set">
+                        {setText}
+                        <small>{unit}</small>
+                    </span>
+                    {actualText && <span className="mi-thermo-actual">{actualText}</span>}
+                </div>
+                <div className="mi-thermo-buttons">
+                    {minus}
+                    {plus}
+                </div>
+            </div>
+        </div>
+    );
 }
 
 /** Taster: writes the press value while held, the release value when let go. */

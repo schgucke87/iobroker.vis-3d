@@ -72,6 +72,17 @@ const POINTS: DemoPoint[] = [
     P('fenster.kinderzimmer', 'Fenster Kinderzimmer', 'sensor.window', 'boolean', false, 'Kinderzimmer', 'Sicherheit', { write: true }),
     P('fenster.arbeitszimmer', 'Drehgriff Arbeitszimmer', 'value.window', 'number', 2, 'Arbeitszimmer', 'Sicherheit', { write: true, min: 0, max: 2 }),
     P('rauchmelder.kueche', 'Rauchmelder Küche', 'sensor.alarm.fire', 'boolean', false, 'Küche', 'Sicherheit', { write: true }),
+    P('heizung.wohnzimmer.soll', 'Heizung Wohnzimmer Solltemperatur', 'level.temperature', 'number', 21, 'Wohnzimmer', 'Heizung', {
+        unit: '°C',
+        min: 5,
+        max: 30,
+        channel: 'Heizung Wohnzimmer',
+    }),
+    P('heizung.wohnzimmer.ventil', 'Heizung Wohnzimmer Ventil', 'value.valve', 'number', 35, 'Wohnzimmer', 'Heizung', {
+        unit: '%',
+        write: false,
+        channel: 'Heizung Wohnzimmer',
+    }),
     P('co2.wohnzimmer', 'CO₂ Wohnzimmer', 'value.co2', 'number', 780, 'Wohnzimmer', 'Klima', { unit: 'ppm', write: false }),
     P('feinstaub.wohnzimmer', 'Feinstaub PM2.5 Wohnzimmer', 'value.pm25', 'number', 9, 'Wohnzimmer', 'Klima', { unit: 'µg/m³', write: false }),
     P('co2.schlafzimmer', 'CO₂ Schlafzimmer', 'value.co2', 'number', 1240, 'Schlafzimmer', 'Klima', { unit: 'ppm', write: false }),

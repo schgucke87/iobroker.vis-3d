@@ -1312,7 +1312,7 @@ function RoomMenuProps({ anchor, name }: { anchor: Vec2; name: string }) {
             </label>
             <div className="hint-small">
                 {menu.items.length ? `${menu.items.length} Elemente` : 'Noch leer'} · öffnet sich in der Ansicht beim Antippen des Raum-Labels (☰). Schalter,
-                Taster, Messwerte, Regler, Texte und Kamerabilder.
+                Taster, Messwerte, Regler, Thermostat, Texte und Kamerabilder.
             </div>
             <button className="primary" onClick={() => setOpen(true)}>
                 ☰ Menü gestalten …

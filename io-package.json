@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.36.0",
+    "version": "0.37.0",
     "news": {
+      "0.37.0": {
+        "en": "Thermostat menu element (set temperature with − / +, measured temperature, heating indicator)",
+        "de": "Thermostat als Menü-Element (Solltemperatur mit − / +, Ist-Temperatur, Heizen-Anzeige)"
+      },
       "0.36.0": {
         "en": "Comfort range for temperature and humidity per room (automatic by the room's name)",
         "de": "Wohlfühlbereich für Temperatur und Luftfeuchte pro Raum einstellbar (automatisch nach Raumname)"
@@ -78,10 +82,6 @@
       "0.21.0": {
         "en": "Upper storeys fly away and back when switching floors; the 3D view no longer draws when idle; models and export compressed",
         "de": "Obere Stockwerke fliegen beim Wechsel weg und zurück; 3D-Ansicht zeichnet im Stillstand nicht mehr; Modelle und Export komprimiert"
-      },
-      "0.20.0": {
-        "en": "Much smoother, especially on phones and tablets: merged models, shadows only redrawn on change, fixed number of lamp lights, per-device graphics quality",
-        "de": "Deutlich flüssiger, vor allem auf Handy und Tablet: Modelle zusammengefasst, Schatten nur bei Bewegung neu, feste Zahl Lampenlichter, Grafikqualität pro Gerät"
       }
     },
     "titleLang": {

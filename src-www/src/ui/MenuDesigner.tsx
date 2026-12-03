@@ -16,6 +16,7 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     slider: { label: 'Regler', icon: '☰', w: 2, h: 1 },
     text: { label: 'Text', icon: 'T', w: 2, h: 1 },
     camera: { label: 'Kamera', icon: '📷', w: 3, h: 2 },
+    thermostat: { label: 'Thermostat', icon: '🌡', w: 2, h: 2 },
 };
 
 type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
@@ -77,6 +78,7 @@ export function MenuDesigner({
             ...(kind === 'button' ? { mode: 'toggle' as const } : {}),
             ...(kind === 'value' ? { decimals: 1, unit: '' } : {}),
             ...(kind === 'slider' ? { min: 0, max: 100, step: 1, unit: '%', decimals: 0 } : {}),
+            ...(kind === 'thermostat' ? { label: 'Heizung', min: 5, max: 30, step: 0.5, unit: '°C', decimals: 1 } : {}),
             ...(kind === 'camera' ? { camSource: 'cameras' as const, camInstance: DEFAULT_CAMERA_INSTANCE, camInterval: 2 } : {}),
         };
         setItems([...items, item]);
@@ -281,7 +283,21 @@ function ItemProps({
             <Text label="Beschriftung" value={i.label} onChange={label => onChange({ label })} />
             <Text label="Symbol" value={i.icon} placeholder="z. B. 💡 ⏻ 🔥" onChange={icon => onChange({ icon: icon || undefined })} />
             {i.kind === 'camera' && <CameraProps item={i} onChange={onChange} />}
-            {i.kind !== 'text' && i.kind !== 'camera' && (
+            {i.kind === 'thermostat' && (
+                <>
+                    <StateIdField label="Solltemperatur" value={i.stateId} roleHint="level.temperature" onChange={stateId => onChange({ stateId: stateId || undefined })} />
+                    <StateIdField label="Ist-Temperatur (optional)" value={i.actualId} roleHint="value.temperature" onChange={actualId => onChange({ actualId: actualId || undefined })} />
+                    <StateIdField label="Heizt / Ventil (optional)" value={i.heatingId} roleHint="value.valve" onChange={heatingId => onChange({ heatingId: heatingId || undefined })} />
+                    <Num label="Minimum" value={i.min} fallback={5} step={0.5} onChange={min => onChange({ min })} />
+                    <Num label="Maximum" value={i.max} fallback={30} step={0.5} onChange={max => onChange({ max })} />
+                    <Num label="Schritt" value={i.step} fallback={0.5} step={0.1} onChange={step => onChange({ step: step > 0 ? step : 0.5 })} />
+                    <div className="hint-small">
+                        Mehrmaliges Tippen auf − / + wird gesammelt und einmal geschrieben. Ist ein Ventil- oder Heizt-Datenpunkt verknüpft,
+                        wird das Element orange und zeigt 🔥, solange geheizt wird. Bei 1 Zeile Höhe ohne Ring.
+                    </div>
+                </>
+            )}
+            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}

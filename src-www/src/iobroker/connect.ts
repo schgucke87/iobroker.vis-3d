@@ -4,7 +4,7 @@ import type { EnergyConfig } from '../model/types';
 import type { Backend, StateInfo, StateValue } from './backend';
 import { DemoBackend } from './demoBackend';
 import type { Project } from '../model/types';
-import { behaviorStateIds } from '../model/behaviors';
+import { behaviorStateIds, menuItemIds } from '../model/behaviors';
 import { weatherIds } from '../model/weather';
 
 /**
@@ -159,13 +159,13 @@ export function projectStateIds(p: Project): Set<string> {
         for (const r of Object.values(f.rooms)) {
             if (r.temperatureId) ids.add(r.temperatureId);
             for (const id of [r.humidityId, r.motionId, r.smokeId, r.particlesId, r.co2Id]) if (id) ids.add(id);
-            for (const i of r.menu?.items ?? []) if (i.stateId) ids.add(i.stateId);
+            for (const i of r.menu?.items ?? []) menuItemIds(i).forEach(id => ids.add(id));
         }
     }
     if (p.style?.weather === 'live' && p.style.weatherChannel) weatherIds(p.style.weatherChannel).forEach(id => ids.add(id));
     if (p.style?.weather === 'live' && p.style.snowStateId) ids.add(p.style.snowStateId);
     energyStateIds(p.style?.energy).forEach(id => ids.add(id));
     // the favourites menu is always on screen: its buttons show the current state
-    for (const i of p.style?.favorites?.items ?? []) if (i.stateId) ids.add(i.stateId);
+    for (const i of p.style?.favorites?.items ?? []) menuItemIds(i).forEach(id => ids.add(id));
     return ids;
 }

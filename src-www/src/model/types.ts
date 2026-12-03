@@ -225,7 +225,7 @@ export interface MenuDef {
     items: MenuItem[];
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -259,6 +259,9 @@ export interface MenuItem {
     min?: number;
     max?: number;
     step?: number;
+    /** thermostat: `stateId` is the set temperature; the measured temperature and whether it is heating (valve, boolean). */
+    actualId?: string;
+    heatingId?: string;
     /** camera: source and its settings. */
     camSource?: CameraSource;
     /** cameras adapter instance (default cameras.0) and camera name. */
