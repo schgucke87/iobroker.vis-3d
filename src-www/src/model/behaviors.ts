@@ -261,7 +261,7 @@ export function lightColor(mode: LightColorMode | undefined, vals: (StateValue |
 
 /** All datapoint ids a menu element reads. */
 export function menuItemIds(i: MenuItem): string[] {
-    return [i.stateId, i.actualId, i.heatingId].filter((id): id is string => !!id);
+    return [i.stateId, i.actualId, i.heatingId, i.modeId].filter((id): id is string => !!id);
 }
 
 /**
@@ -271,6 +271,41 @@ export function menuItemIds(i: MenuItem): string[] {
 export function thermostatStep(cur: number, dir: number, step = 0.5, min = 5, max = 30): number {
     const next = Math.round((cur + dir * step) / step) * step;
     return Math.min(max, Math.max(min, Math.round(next * 100) / 100));
+}
+
+export type ThermostatMode = 'heat' | 'cool' | 'auto' | 'off';
+export const MODE_INFO: Record<ThermostatMode, { label: string; icon: string }> = {
+    heat: { label: 'Heizen', icon: '🔥' },
+    cool: { label: 'Kühlen', icon: '❄️' },
+    auto: { label: 'Auto', icon: '🅰️' },
+    off: { label: 'Aus', icon: '⏻' },
+};
+export const DEFAULT_MODE_VALUES: Record<ThermostatMode, string> = { heat: 'heat', cool: 'cool', auto: 'auto', off: 'off' };
+
+/** The modes a thermostat offers, with the value written for each: heating and cooling always, auto and off when configured. */
+export function thermostatModes(i: MenuItem): { mode: ThermostatMode; value: string }[] {
+    const list: { mode: ThermostatMode; value: string }[] = [
+        { mode: 'heat', value: i.modeHeat?.trim() || DEFAULT_MODE_VALUES.heat },
+        { mode: 'cool', value: i.modeCool?.trim() || DEFAULT_MODE_VALUES.cool },
+    ];
+    if (i.modeAuto?.trim()) list.push({ mode: 'auto', value: i.modeAuto.trim() });
+    if (i.modeOff?.trim()) list.push({ mode: 'off', value: i.modeOff.trim() });
+    return list;
+}
+
+/** Which mode the datapoint's value stands for (undefined when it matches none). */
+export function thermostatMode(i: MenuItem, v: StateValue | undefined): ThermostatMode | undefined {
+    if (v === undefined || v === null) return undefined;
+    const norm = (x: StateValue) => String(x).trim().toLowerCase();
+    return thermostatModes(i).find(m => norm(parseConfiguredValue(m.value)) === norm(v))?.mode;
+}
+
+/** The mode after the current one (tapping the mode button cycles through them). */
+export function nextThermostatMode(i: MenuItem, cur: ThermostatMode | undefined): { mode: ThermostatMode; value: StateValue } {
+    const list = thermostatModes(i);
+    const at = list.findIndex(m => m.mode === cur);
+    const next = list[(at + 1) % list.length];
+    return { mode: next.mode, value: parseConfiguredValue(next.value) };
 }
 
 /** All datapoint ids a behaviour reads. */

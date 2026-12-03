@@ -68,3 +68,31 @@ describe('thermostat', () => {
         expect(thermostatStep(19.9, 1, 0.1)).toBe(20);
     });
 });
+
+import { nextThermostatMode, thermostatMode } from './behaviors';
+import { parseStatesList } from '../iobroker/socketBackend';
+describe('thermostat mode', () => {
+    const item = { id: 't', kind: 'thermostat' as const, label: '', x: 0, y: 0, w: 2, h: 2, modeId: 'x' };
+    it('knows heating and cooling with the default values', () => {
+        expect(thermostatMode(item, 'heat')).toBe('heat');
+        expect(thermostatMode(item, 'COOL')).toBe('cool');
+        expect(thermostatMode(item, 'off')).toBeUndefined();
+        expect(nextThermostatMode(item, 'heat')).toEqual({ mode: 'cool', value: 'cool' });
+        expect(nextThermostatMode(item, 'cool')).toEqual({ mode: 'heat', value: 'heat' });
+        expect(nextThermostatMode(item, undefined).mode).toBe('heat');
+    });
+    it('uses the numbers of the device and offers auto/off when set', () => {
+        const ac = { ...item, modeHeat: '1', modeCool: '3', modeOff: '0' };
+        expect(thermostatMode(ac, 3)).toBe('cool');
+        expect(thermostatMode(ac, '1')).toBe('heat');
+        expect(thermostatMode(ac, 0)).toBe('off');
+        expect(nextThermostatMode(ac, 'cool')).toEqual({ mode: 'off', value: 0 });
+        expect(nextThermostatMode(ac, 'off')).toEqual({ mode: 'heat', value: 1 });
+    });
+    it('reads value lists of datapoints', () => {
+        expect(parseStatesList('0:Aus;1:Heizen;3:Kühlen')).toEqual({ 0: 'Aus', 1: 'Heizen', 3: 'Kühlen' });
+        expect(parseStatesList({ heat: 'Heizen' })).toEqual({ heat: 'Heizen' });
+        expect(parseStatesList(['Aus', 'An'])).toEqual({ 0: 'Aus', 1: 'An' });
+        expect(parseStatesList(undefined)).toBeNull();
+    });
+});

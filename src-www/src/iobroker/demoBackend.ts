@@ -19,6 +19,8 @@ interface DemoPoint {
     val: StateValue;
     min?: number;
     max?: number;
+    /** Value list (common.states). */
+    states?: Record<string, string>;
     /** Name of the channel the datapoint belongs to (its parent id); the channel is the room member then. */
     channel?: string;
 }
@@ -82,6 +84,11 @@ const POINTS: DemoPoint[] = [
         unit: '%',
         write: false,
         channel: 'Heizung Wohnzimmer',
+    }),
+    P('heizung.wohnzimmer.modus', 'Heizung Wohnzimmer Modus', 'level.mode.thermostat', 'string', 'heat', 'Wohnzimmer', 'Heizung', {
+        write: true,
+        channel: 'Heizung Wohnzimmer',
+        states: { heat: 'Heizen', cool: 'Kühlen', auto: 'Automatik', off: 'Aus' },
     }),
     P('co2.wohnzimmer', 'CO₂ Wohnzimmer', 'value.co2', 'number', 780, 'Wohnzimmer', 'Klima', { unit: 'ppm', write: false }),
     P('feinstaub.wohnzimmer', 'Feinstaub PM2.5 Wohnzimmer', 'value.pm25', 'number', 9, 'Wohnzimmer', 'Klima', { unit: 'µg/m³', write: false }),
@@ -229,6 +236,10 @@ export class DemoBackend implements Backend {
         this.subs.add(sub);
         for (const id of ids) cb(id, this.states.get(id) ?? null);
         return () => void this.subs.delete(sub);
+    }
+
+    async stateValues(id: string) {
+        return POINTS.find(p => p.id === id)?.states ?? null;
     }
 
     async listCameras() {

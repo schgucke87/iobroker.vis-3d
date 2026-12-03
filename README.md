@@ -122,7 +122,10 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
     „⭐ Zu Favoriten“ übernimmt ein Element ins Favoriten-Menü
   - *Thermostat* im Menü (und in den Favoriten): Solltemperatur auf einem Ring mit − / + (mehrfaches Tippen wird
     gesammelt und einmal geschrieben), Ist-Temperatur darunter; mit Ventil-/Heizt-Datenpunkt wird es orange und zeigt 🔥.
-    Minimum, Maximum und Schrittweite einstellbar; bei einer Zeile Höhe kompakt ohne Ring
+    Minimum, Maximum und Schrittweite einstellbar; bei einer Zeile Höhe kompakt ohne Ring.
+    Optional ein **Modus-Datenpunkt**: der Modus-Knopf wechselt zwischen 🔥 Heizen und ❄️ Kühlen (und Auto/Aus, wenn dafür
+    Werte eingetragen sind); die Werte (Text oder Zahl, z. B. `heat`/`cool` oder `1`/`3`) werden passend zum Gerät eingetragen,
+    der Designer zeigt die Werteliste des Datenpunkts (`common.states`) an. Im Kühlbetrieb wird das Element blau
   - *Kamerabilder* im Menü (und in den Favoriten), Antippen zeigt das Bild groß: Quelle **Kamera-Adapter**
     (cameras.0 – Kamera aus der Liste wählen, neues Bild alle n Sekunden über die ioBroker-Verbindung, auch für Kameras mit
     Anmeldung), **MJPEG-Stream** (URL, läuft live) oder **Bild-URL** (wird alle n Sekunden neu geladen). RTSP können

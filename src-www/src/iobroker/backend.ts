@@ -59,6 +59,8 @@ export interface Backend {
     /** Reads all subscribed values again (after the page was in the background or the connection was lost). */
     refresh?(): void;
     listDatapoints(): Promise<DatapointInfo[]>;
+    /** The value list of a datapoint (common.states: value → name), or null when it has none. */
+    stateValues?(id: string): Promise<Record<string, string> | null>;
     listRooms(): Promise<EnumInfo[]>;
     /** Location configured in ioBroker (system settings), for the sun position. */
     getLocation(): Promise<{ latitude: number; longitude: number } | null>;

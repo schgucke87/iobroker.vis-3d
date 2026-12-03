@@ -6,7 +6,8 @@ import { uid } from '../model/ops';
 import { StateIdField } from './Datapoints';
 import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
 import { blockedAsMixedContent, DEFAULT_CAMERA_INSTANCE } from './CameraView';
-import { useConnection } from '../iobroker/connect';
+import { useConnection, useStateValue } from '../iobroker/connect';
+import { DEFAULT_MODE_VALUES } from '../model/behaviors';
 import type { CameraSource } from '../model/types';
 
 export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: number; h: number }> = {
@@ -287,13 +288,25 @@ function ItemProps({
                 <>
                     <StateIdField label="Solltemperatur" value={i.stateId} roleHint="level.temperature" onChange={stateId => onChange({ stateId: stateId || undefined })} />
                     <StateIdField label="Ist-Temperatur (optional)" value={i.actualId} roleHint="value.temperature" onChange={actualId => onChange({ actualId: actualId || undefined })} />
-                    <StateIdField label="Heizt / Ventil (optional)" value={i.heatingId} roleHint="value.valve" onChange={heatingId => onChange({ heatingId: heatingId || undefined })} />
+                    <StateIdField label="Aktiv: heizt/kühlt, Ventil (optional)" value={i.heatingId} roleHint="value.valve" onChange={heatingId => onChange({ heatingId: heatingId || undefined })} />
+                    <StateIdField label="Modus (optional)" value={i.modeId} roleHint="level.mode" onChange={modeId => onChange({ modeId: modeId || undefined })} />
+                    {i.modeId && (
+                        <>
+                            <Text label="Wert Heizen" value={i.modeHeat} placeholder={DEFAULT_MODE_VALUES.heat} onChange={modeHeat => onChange({ modeHeat: modeHeat || undefined })} />
+                            <Text label="Wert Kühlen" value={i.modeCool} placeholder={DEFAULT_MODE_VALUES.cool} onChange={modeCool => onChange({ modeCool: modeCool || undefined })} />
+                            <Text label="Wert Auto" value={i.modeAuto} placeholder="leer = nicht anbieten" onChange={modeAuto => onChange({ modeAuto: modeAuto || undefined })} />
+                            <Text label="Wert Aus" value={i.modeOff} placeholder="leer = nicht anbieten" onChange={modeOff => onChange({ modeOff: modeOff || undefined })} />
+                            <ModeValueHint id={i.modeId} />
+                        </>
+                    )}
                     <Num label="Minimum" value={i.min} fallback={5} step={0.5} onChange={min => onChange({ min })} />
                     <Num label="Maximum" value={i.max} fallback={30} step={0.5} onChange={max => onChange({ max })} />
                     <Num label="Schritt" value={i.step} fallback={0.5} step={0.1} onChange={step => onChange({ step: step > 0 ? step : 0.5 })} />
                     <div className="hint-small">
-                        Mehrmaliges Tippen auf − / + wird gesammelt und einmal geschrieben. Ist ein Ventil- oder Heizt-Datenpunkt verknüpft,
-                        wird das Element orange und zeigt 🔥, solange geheizt wird. Bei 1 Zeile Höhe ohne Ring.
+                        Mehrmaliges Tippen auf − / + wird gesammelt und einmal geschrieben. Der Modus-Knopf wechselt reihum zwischen
+                        Heizen, Kühlen (und Auto/Aus, wenn Werte eingetragen sind); die Werte sind die, die das Gerät im Modus-Datenpunkt
+                        erwartet (Text oder Zahl). Im Kühlbetrieb wird das Element blau. Ist der Aktiv-Datenpunkt verknüpft, zeigt es 🔥 bzw. ❄️,
+                        solange geheizt bzw. gekühlt wird. Bei 1 Zeile Höhe ohne Ring.
                     </div>
                 </>
             )}
@@ -364,6 +377,38 @@ function ItemProps({
                 </button>
             </div>
         </>
+    );
+}
+
+/** Shows the mode datapoint's current value and its value list (common.states), to fill in the values. */
+function ModeValueHint({ id }: { id: string }) {
+    const v = useStateValue(id);
+    const backend = useConnection(s => s.backend);
+    const [states, setStates] = useState<string | null>(null);
+    useEffect(() => {
+        let alive = true;
+        setStates(null);
+        void backend
+            ?.stateValues?.(id)
+            .then(st => {
+                if (!alive || !st) return;
+                setStates(Object.entries(st).map(([k, name]) => (name && name !== k ? `${k} = ${name}` : k)).join(' · '));
+            })
+            .catch(() => undefined);
+        return () => {
+            alive = false;
+        };
+    }, [backend, id]);
+    return (
+        <div className="hint-small">
+            Aktueller Wert: <b>{v === undefined ? '–' : String(v)}</b>
+            {states && (
+                <>
+                    <br />
+                    Mögliche Werte: {states}
+                </>
+            )}
+        </div>
     );
 }
 

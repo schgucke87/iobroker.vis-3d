@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { CameraTile } from './CameraView';
 import { create } from 'zustand';
 import type { Behavior, MenuDef, MenuItem, Opening } from '../model/types';
-import { formatMeasurement, menuButtonValue, parseConfiguredValue, thermostatStep } from '../model/behaviors';
+import { formatMeasurement, MODE_INFO, menuButtonValue, nextThermostatMode, parseConfiguredValue, thermostatMode, thermostatStep } from '../model/behaviors';
 import { numberOf } from '../model/roomSensors';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { normalizeValue } from '../iobroker/backend';
@@ -231,7 +231,13 @@ const CIRC = 2 * Math.PI * R;
 function Thermostat({ item: i, live, value }: { item: MenuItem; live: boolean; value: unknown }) {
     const actual = numberOf(useStateValue(i.actualId || undefined));
     const heatVal = useStateValue(i.heatingId || undefined);
-    const heating = !!i.heatingId && normalizeValue(heatVal) > 0;
+    const modeVal = useStateValue(i.modeId || undefined);
+    const mode = i.modeId ? thermostatMode(i, modeVal) : undefined;
+    const cooling = mode === 'cool';
+    const off = mode === 'off';
+    // the device is working (valve open, compressor running)
+    const active = !!i.heatingId && normalizeValue(heatVal) > 0 && !off;
+    const activeIcon = cooling ? '❄️' : '🔥';
     const min = i.min ?? 5;
     const max = i.max ?? 30;
     const step = i.step ?? 0.5;
@@ -265,7 +271,22 @@ function Thermostat({ item: i, live, value }: { item: MenuItem; live: boolean; v
     const decimals = i.decimals ?? (step % 1 ? 1 : 0);
     const unit = i.unit || '°C';
     const frac = shown === undefined ? 0 : Math.min(1, Math.max(0, (shown - min) / (max - min || 1)));
-    const style = { ...(i.color ? { '--accent-item': i.color } : {}), ...(heating ? { '--accent-item': '#e8743b' } : {}) } as CSSProperties;
+    const tint = off ? '#8a8f98' : active ? (cooling ? '#2f8fdd' : '#e8743b') : cooling ? '#2f8fdd' : i.color;
+    const style = (tint ? { '--accent-item': tint } : {}) as CSSProperties;
+    const modeButton = i.modeId ? (
+        <button
+            className="mi-thermo-mode"
+            disabled={!live}
+            title={`Modus: ${mode ? MODE_INFO[mode].label : 'unbekannt'} – antippen zum Wechseln`}
+            onClick={() => {
+                if (!live || !i.modeId) return;
+                setStateValue(i.modeId, nextThermostatMode(i, mode).value);
+            }}
+        >
+            {mode ? MODE_INFO[mode].icon : '?'}
+            <span>{mode ? MODE_INFO[mode].label : 'Modus'}</span>
+        </button>
+    ) : null;
     const minus = (
         <button className="mi-thermo-btn" disabled={!live} onClick={() => press(-1)} title="kälter">
             −
@@ -282,11 +303,15 @@ function Thermostat({ item: i, live, value }: { item: MenuItem; live: boolean; v
         // one row: − set temperature +
         return (
             <div className={`menu-item mi-thermostat row ${pending !== null ? 'pending' : ''}`} style={style}>
-                <span className="mi-label">
-                    {i.icon && <span className="mi-icon">{i.icon}</span>}
-                    {i.label}
-                    {heating && ' 🔥'}
-                </span>
+                {modeButton ? (
+                    <span className="mi-label">{modeButton}</span>
+                ) : (
+                    <span className="mi-label">
+                        {i.icon && <span className="mi-icon">{i.icon}</span>}
+                        {i.label}
+                        {active && ` ${activeIcon}`}
+                    </span>
+                )}
                 <div className="mi-thermo-line">
                     {minus}
                     <span className="mi-thermo-set">
@@ -304,7 +329,7 @@ function Thermostat({ item: i, live, value }: { item: MenuItem; live: boolean; v
             <span className="mi-label">
                 {i.icon && <span className="mi-icon">{i.icon}</span>}
                 {i.label}
-                {heating && <span title="heizt"> 🔥</span>}
+                {active && <span title={cooling ? 'kühlt' : 'heizt'}> {activeIcon}</span>}
             </span>
             <div className="mi-thermo-dial">
                 <svg viewBox="0 0 100 100">
@@ -320,6 +345,7 @@ function Thermostat({ item: i, live, value }: { item: MenuItem; live: boolean; v
                 </div>
                 <div className="mi-thermo-buttons">
                     {minus}
+                    {modeButton}
                     {plus}
                 </div>
             </div>

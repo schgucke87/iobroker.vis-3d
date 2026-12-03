@@ -262,6 +262,12 @@ export interface MenuItem {
     /** thermostat: `stateId` is the set temperature; the measured temperature and whether it is heating (valve, boolean). */
     actualId?: string;
     heatingId?: string;
+    /** thermostat: operating mode datapoint and the values it uses for each mode (auto/off only when set). */
+    modeId?: string;
+    modeHeat?: string;
+    modeCool?: string;
+    modeAuto?: string;
+    modeOff?: string;
     /** camera: source and its settings. */
     camSource?: CameraSource;
     /** cameras adapter instance (default cameras.0) and camera name. */

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.37.0",
+    "version": "0.38.0",
     "news": {
+      "0.38.0": {
+        "en": "Thermostat: switch the mode between heating and cooling (and auto/off)",
+        "de": "Thermostat: Modus Heizen/Kühlen (und Auto/Aus) umschaltbar"
+      },
       "0.37.0": {
         "en": "Thermostat menu element (set temperature with − / +, measured temperature, heating indicator)",
         "de": "Thermostat als Menü-Element (Solltemperatur mit − / +, Ist-Temperatur, Heizen-Anzeige)"
@@ -78,10 +82,6 @@
       "0.21.1": {
         "en": "Outer corners: walls of some lengths (e.g. 5.45 m) got no mitre, leaving a light strip at the corner",
         "de": "Außenecken: Wände mit manchen Längen (z. B. 5,45 m) bekamen keine Gehrung, ein heller Streifen stand an der Ecke"
-      },
-      "0.21.0": {
-        "en": "Upper storeys fly away and back when switching floors; the 3D view no longer draws when idle; models and export compressed",
-        "de": "Obere Stockwerke fliegen beim Wechsel weg und zurück; 3D-Ansicht zeichnet im Stillstand nicht mehr; Modelle und Export komprimiert"
       }
     },
     "titleLang": {

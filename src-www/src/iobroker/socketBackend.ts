@@ -137,6 +137,11 @@ export class SocketBackend implements Backend {
         return (obj?.native?.cameras ?? []).filter(c => c.name && c.enabled !== false).map(c => c.name!);
     }
 
+    async stateValues(id: string): Promise<Record<string, string> | null> {
+        const obj = (await this.conn.getObject(id).catch(() => null)) as { common?: { states?: unknown } } | null;
+        return parseStatesList(obj?.common?.states);
+    }
+
     setState(id: string, val: StateValue) {
         return this.conn.setState(id, val as ioBroker.StateValue, false);
     }
@@ -285,4 +290,20 @@ class IoBrokerFiles implements FileStore {
             // already gone
         }
     }
+}
+
+/** common.states as an object: either { value: name } or the old "value:name;value:name" text. Arrays list the names by index. */
+export function parseStatesList(st: unknown): Record<string, string> | null {
+    if (!st) return null;
+    if (typeof st === 'string') {
+        const out: Record<string, string> = {};
+        for (const part of st.split(';')) {
+            const at = part.indexOf(':');
+            if (at > 0) out[part.slice(0, at).trim()] = part.slice(at + 1).trim();
+        }
+        return Object.keys(out).length ? out : null;
+    }
+    if (Array.isArray(st)) return Object.fromEntries(st.map((name, i) => [String(i), String(name)]));
+    if (typeof st === 'object') return Object.fromEntries(Object.entries(st as Record<string, unknown>).map(([k, v]) => [k, String(v)]));
+    return null;
 }
