@@ -956,3 +956,11 @@ button.menu-item:active { transform: scale(0.97); }
 .series-color-pop input[type='color'] { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: none; }
 .meter-derived { background: var(--surface-2); }
 .meter-derived-name { font-weight: 600; }
+
+/* properties panel: what is selected, then its foldable sections */
+.panel h3.panel-title {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 14px; font-weight: 600;
+    text-transform: none; letter-spacing: 0; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.panel .panel-title + .info { margin: -2px 0 8px; }
+.panel .style-section-body > h3:first-child { margin-top: 0; }

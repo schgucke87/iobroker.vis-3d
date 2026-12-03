@@ -1,4 +1,5 @@
 import { HIT_AREAS, QUALITY, QUALITY_LABELS, resolveQuality, setHitArea, setQuality, useQuality, usePrefs, type HitArea, type Quality } from './prefs';
+import { de, linked, PanelTitle, Section } from './Section';
 import { detectFromTemplate, useWallProposals } from '../editor2d/wallProposals';
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -99,7 +100,7 @@ export function PropertiesPanel() {
     if (selection?.kind === 'wall' && floor.walls[selection.id]?.boundary) {
         content = (
             <>
-                <h3>Bereichsgrenze</h3>
+                <PanelTitle icon="┆">Bereichsgrenze</PanelTitle>
                 <div className="hint-small">Unsichtbare Grenze: trennt Bereiche wie eine Wand, ist in 3D aber nicht zu sehen.</div>
                 <button className="danger" onClick={() => s().deleteSelection()}>
                     Grenze löschen
@@ -111,17 +112,22 @@ export function PropertiesPanel() {
         const fr = geometry.frames[w.id];
         content = (
             <>
-                <h3>Wand</h3>
-                <div className="info">Länge: {fr ? fr.length.toFixed(2).replace('.', ',') : '–'} m</div>
-                <NumberField label="Stärke" unit="m" value={w.thickness} min={0.05} onChange={v => s().updateWall(w.id, { thickness: Math.max(0.05, v) })} />
-                <div className="presets">
-                    {[0.115, 0.175, 0.24, 0.365].map(t => (
-                        <button key={t} onClick={() => s().updateWall(w.id, { thickness: t })}>{(t * 100).toFixed(1).replace('.0', '').replace('.', ',')} cm</button>
-                    ))}
+                <PanelTitle icon="🧱">Wand</PanelTitle>
+                <div className="info">
+                    Länge {fr ? de(fr.length) : '–'} m · {w.openings.length} Öffnung(en)
                 </div>
-                <NumberField label="Höhe" unit="m" value={w.height} min={0.3} onChange={v => s().updateWall(w.id, { height: Math.max(0.3, v) })} />
-                <WallColors wallId={w.id} />
-                <div className="info">{w.openings.length} Öffnung(en)</div>
+                <Section id="wall.size" icon="📏" title="Maße" summary={`${de(w.thickness * 100, 1)} cm stark · ${de(w.height)} m hoch`} defaultOpen>
+                    <NumberField label="Stärke" unit="m" value={w.thickness} min={0.05} onChange={v => s().updateWall(w.id, { thickness: Math.max(0.05, v) })} />
+                    <div className="presets">
+                        {[0.115, 0.175, 0.24, 0.365].map(t => (
+                            <button key={t} onClick={() => s().updateWall(w.id, { thickness: t })}>{(t * 100).toFixed(1).replace('.0', '').replace('.', ',')} cm</button>
+                        ))}
+                    </div>
+                    <NumberField label="Höhe" unit="m" value={w.height} min={0.3} onChange={v => s().updateWall(w.id, { height: Math.max(0.3, v) })} />
+                </Section>
+                <Section id="wall.color" icon="🎨" title="Farbe" summary={w.colorLeft || w.colorRight ? 'eigene Farbe' : 'Standard'}>
+                    <WallColors wallId={w.id} />
+                </Section>
                 <button className="danger" onClick={() => s().deleteSelection()}>Wand löschen</button>
             </>
         );
@@ -131,11 +137,19 @@ export function PropertiesPanel() {
             const up = (patch: Partial<Opening>) => s().updateOpening(selection.wallId, o.id, patch);
             content = (
                 <>
-                    <h3>{o.type === 'door' ? 'Tür' : 'Fenster'}</h3>
-                    <NumberField label="Breite" unit="m" value={o.width} min={0.3} onChange={v => up({ width: Math.max(0.3, v) })} />
-                    <NumberField label="Höhe" unit="m" value={o.height} min={0.2} onChange={v => up({ height: Math.max(0.2, v) })} />
-                    <NumberField label="Brüstung" unit="m" value={o.sill} min={0} onChange={v => up({ sill: Math.max(0, v) })} />
-                    <NumberField label="Position" unit="m" value={o.offset} onChange={v => up({ offset: v })} />
+                    <PanelTitle icon={o.type === 'door' ? '🚪' : '🪟'}>{o.type === 'door' ? 'Tür' : 'Fenster'}</PanelTitle>
+                    <Section id="opening.size" icon="📏" title="Maße & Lage" summary={`${de(o.width)} × ${de(o.height)} m${o.sill ? ` · Brüstung ${de(o.sill)} m` : ''}`} defaultOpen>
+                        <NumberField label="Breite" unit="m" value={o.width} min={0.3} onChange={v => up({ width: Math.max(0.3, v) })} />
+                        <NumberField label="Höhe" unit="m" value={o.height} min={0.2} onChange={v => up({ height: Math.max(0.2, v) })} />
+                        <NumberField label="Brüstung" unit="m" value={o.sill} min={0} onChange={v => up({ sill: Math.max(0, v) })} />
+                        <NumberField label="Position" unit="m" value={o.offset} onChange={v => up({ offset: v })} />
+                    </Section>
+                    <Section
+                        id="opening.kind"
+                        icon="↔"
+                        title={o.type === 'door' ? 'Flügel & Anschlag' : 'Ausführung & Öffnung'}
+                        summary={o.type === 'door' ? (o.leaves === 2 ? 'Zweiflügelig' : 'Einflügelig') : o.leaves === 2 ? 'Doppelfenster' : 'Einfach'}
+                    >
                     <div className="field">
                         <span>{o.type === 'door' ? 'Flügel' : 'Ausführung'}</span>
                         <span className="chips">
@@ -163,17 +177,18 @@ export function PropertiesPanel() {
                     <div className="hint-small">
                         {o.type === 'door' ? 'Der Bogen im Grundriss zeigt, wohin die Tür aufgeht.' : 'Bestimmt, wie das Fenster in 3D aufgeht, wenn der Kontakt „offen“ meldet.'}
                     </div>
-                    <h3>{o.type === 'door' ? 'Türkontakt' : 'Fensterkontakt'}</h3>
-                    <StateIdField label="Datenpunkt" value={o.stateId} roleHint="sensor" onChange={stateId => up({ stateId: stateId || undefined })} />
-                    {o.stateId && (
-                        <label className="field check">
-                            <input type="checkbox" checked={!!o.invert} onChange={e => up({ invert: e.target.checked })} />
-                            <span>Umkehren (wahr = geschlossen)</span>
-                        </label>
-                    )}
+                    </Section>
+                    <Section id="opening.contact" icon="📡" title={o.type === 'door' ? 'Türkontakt' : 'Fensterkontakt'} summary={linked(o.stateId)}>
+                        <StateIdField label="Datenpunkt" value={o.stateId} roleHint="sensor" onChange={stateId => up({ stateId: stateId || undefined })} />
+                        {o.stateId && (
+                            <label className="field check">
+                                <input type="checkbox" checked={!!o.invert} onChange={e => up({ invert: e.target.checked })} />
+                                <span>Umkehren (wahr = geschlossen)</span>
+                            </label>
+                        )}
+                    </Section>
                     {o.type === 'door' && (
-                        <>
-                            <h3>Schloss &amp; Türöffner</h3>
+                        <Section id="opening.lock" icon="🔑" title="Schloss & Türöffner" summary={linked(o.lockId, o.openerId)}>
                             <StateIdField label="Schloss" value={o.lockId} roleHint="switch.lock" onChange={lockId => up({ lockId: lockId || undefined })} />
                             {o.lockId && (
                                 <label className="field check">
@@ -186,11 +201,10 @@ export function PropertiesPanel() {
                                 Schloss nach ioBroker-Standard (switch.lock): wahr = aufgeschlossen. Der Türöffner wird beim Drücken auf wahr und beim Loslassen auf falsch gesetzt.
                                 In der Ansicht öffnet Antippen der Tür ein Menü mit Status, Abschließen/Aufschließen und Türöffner.
                             </div>
-                        </>
+                        </Section>
                     )}
                     {o.type === 'window' && (
-                        <>
-                            <h3>Rollladen</h3>
+                        <Section id="opening.blind" icon="🪟" title="Rollladen" summary={linked(o.blindId)}>
                             <StateIdField label="Position (0 = zu, 100 = offen)" value={o.blindId} roleHint="level.blind" onChange={blindId => up({ blindId: blindId || undefined })} />
                             {o.blindId && (
                                 <label className="field check">
@@ -210,7 +224,7 @@ export function PropertiesPanel() {
                                     </label>
                                 </>
                             )}
-                        </>
+                        </Section>
                     )}
                     <button className="danger" onClick={() => s().deleteSelection()}>Löschen</button>
                 </>
@@ -220,7 +234,7 @@ export function PropertiesPanel() {
         const n = floor.nodes[selection.id];
         content = (
             <>
-                <h3>Eckpunkt</h3>
+                <PanelTitle icon="⌖">Eckpunkt</PanelTitle>
                 <NumberField label="X" unit="m" value={n.x} onChange={v => s().editFloor(f => void (f.nodes[n.id].x = v))} />
                 <NumberField label="Y" unit="m" value={n.y} onChange={v => s().editFloor(f => void (f.nodes[n.id].y = v))} />
                 <button className="danger" onClick={() => s().deleteSelection()}>Punkt und Wände löschen</button>
@@ -231,7 +245,9 @@ export function PropertiesPanel() {
         if (room) {
             content = (
                 <>
-                    <h3>{outdoor ? 'Bereich' : 'Raum'}</h3>
+                    <PanelTitle icon={outdoor ? '🌿' : '🏠'}>{room.meta?.name || (outdoor ? 'Bereich' : 'Raum')}</PanelTitle>
+                    <div className="info">Fläche: {room.area.toFixed(2).replace('.', ',')} m²</div>
+                    <Section id="room.main" icon="🏷" title="Name & ioBroker-Raum" summary={room.meta?.enumId ? room.meta.enumId.replace(/^enum\.rooms\./, '') : 'kein ioBroker-Raum'} defaultOpen>
                     <label className="field">
                         <span>Name</span>
                         <input value={room.meta?.name ?? ''} placeholder="Raum" onChange={e => s().updateRoom(selection.anchor, { name: e.target.value })} />
@@ -240,7 +256,13 @@ export function PropertiesPanel() {
                         <span>ioBroker-Raum</span>
                         <input value={room.meta?.enumId ?? ''} placeholder="enum.rooms.…" onChange={e => s().updateRoom(selection.anchor, { enumId: e.target.value || undefined })} />
                     </label>
-                    <h3>Boden</h3>
+                    </Section>
+                    <Section
+                        id="room.floor"
+                        icon="🟫"
+                        title="Boden"
+                        summary={room.meta?.floorMaterial ? ((outdoor ? OUTDOOR_MATERIALS : FLOOR_MATERIALS) as Record<string, string>)[room.meta.floorMaterial] : 'Standard'}
+                    >
                     <label className="field">
                         <span>Belag</span>
                         <select
@@ -266,8 +288,8 @@ export function PropertiesPanel() {
                         swatches={outdoor ? [...SWATCHES.ground, '#8b5e3c', '#b8b4ad'] : SWATCHES.floor}
                         onChange={floorColor => s().updateRoom(selection.anchor, { floorColor })}
                     />
-                    <div className="info">Fläche: {room.area.toFixed(2).replace('.', ',')} m²</div>
-                    <h3>Raumklima</h3>
+                    </Section>
+                    <Section id="room.climate" icon="🌡" title="Raumklima" summary={linked(room.meta?.temperatureId, room.meta?.humidityId)}>
                     <StateIdField
                         label="Temperatur"
                         value={room.meta?.temperatureId}
@@ -280,6 +302,7 @@ export function PropertiesPanel() {
                         roleHint="value.humidity"
                         onChange={id => s().updateRoom(selection.anchor, { humidityId: id || undefined })}
                     />
+                    </Section>
                 </>
             );
         }
@@ -290,14 +313,30 @@ export function PropertiesPanel() {
     } else if (selection?.kind === 'object' && floor.objects[selection.id]) {
         content = <ObjectProps id={selection.id} />;
     } else if (selection?.kind === 'background' && floor.background) {
-        content = <BackgroundProps />;
+        content = (
+            <>
+                <PanelTitle icon="🖼">Grundriss-Vorlage</PanelTitle>
+                <BackgroundProps />
+            </>
+        );
     }
 
     return (
         <div className="panel">
             {content ?? (
                 <>
-                    <h3>{outdoor ? 'Außenbereich' : floor.kind === 'basement' ? 'Keller' : 'Stockwerk'}</h3>
+                    <PanelTitle icon={outdoor ? '🌳' : floor.kind === 'basement' ? '⬇' : '🏢'}>{floor.name || (outdoor ? 'Außenbereich' : floor.kind === 'basement' ? 'Keller' : 'Stockwerk')}</PanelTitle>
+                    <Section
+                        id="floor.main"
+                        icon="📏"
+                        title={outdoor ? 'Außenbereich' : floor.kind === 'basement' ? 'Keller' : 'Stockwerk'}
+                        summary={
+                            outdoor
+                                ? `${rooms.length} Bereiche`
+                                : `${de(floor.height)} m Raumhöhe · ${Object.keys(floor.walls).length} Wände · ${rooms.length} Räume`
+                        }
+                        defaultOpen
+                    >
                     <label className="field">
                         <span>Name</span>
                         <input value={floor.name} onChange={e => s().updateFloor(floor.id, { name: e.target.value })} />
@@ -326,11 +365,16 @@ export function PropertiesPanel() {
                     <button className="danger" disabled={floorsCount <= 1} onClick={() => confirm(`Stockwerk „${floor.name}“ löschen?`) && s().removeFloor(floor.id)}>
                         Stockwerk löschen
                     </button>
+                    </Section>
 
                     {!outdoor && <StairAdd />}
-                    {!outdoor && <RoofProps />}
+                    {!outdoor && (
+                        <Section id="floor.roof" icon="🏠" title="Dach" summary={floor.roof ? `${ROOF_TYPES[floor.roof.type]}${floor.roof.type !== 'flat' ? ` · ${floor.roof.pitch}°` : ''}${floor.roof.features?.length ? ` · ${floor.roof.features.length} Elemente` : ''}` : 'kein Dach'}>
+                            <RoofProps />
+                        </Section>
+                    )}
 
-                    <h3>Grundriss-Vorlage</h3>
+                    <Section id="floor.background" icon="🖼" title="Grundriss-Vorlage" summary={floor.background ? (floor.background.calibrated ? 'geladen, kalibriert' : 'geladen') : 'keine'}>
                     {floor.background ? (
                         <BackgroundProps />
                     ) : (
@@ -347,14 +391,16 @@ export function PropertiesPanel() {
                             Bild laden …
                         </button>
                     )}
+                    </Section>
 
-                    <h3>Neue Wände</h3>
+                    <Section id="floor.newWalls" icon="✏" title="Zeichnen" summary={`Wände ${de(settings.wallThickness * 100, 1)} cm · Raster ${de(settings.grid * 100, 1)} cm${settings.snap ? ' · Fangen' : ''}`}>
                     <NumberField label="Wandstärke" unit="m" value={settings.wallThickness} min={0.05} onChange={v => s().updateSettings({ wallThickness: Math.max(0.05, v) })} />
                     <NumberField label="Raster" unit="m" value={settings.grid} min={0.01} onChange={v => s().updateSettings({ grid: Math.max(0.01, v) })} />
                     <label className="field check">
                         <input type="checkbox" checked={settings.snap} onChange={e => s().updateSettings({ snap: e.target.checked })} />
                         <span>Fangen (Shift hält es temporär aus)</span>
                     </label>
+                    </Section>
                     <HitAreaField />
                 </>
             )}
@@ -365,9 +411,9 @@ export function PropertiesPanel() {
 /** How big the click area around (small) objects is, in 2D and 3D. */
 function HitAreaField() {
     const hitArea = usePrefs(st => st.hitArea);
+    const quality = useQuality(st => st.quality);
     return (
-        <>
-            <h3>Bedienung</h3>
+        <Section id="floor.controls" icon="🖱" title="Bedienung & Grafik" summary={`Klickfläche ${HIT_AREAS[hitArea].label} · Grafik ${QUALITY_LABELS[quality]}`}>
             <label className="field">
                 <span>Klickfläche Objekte</span>
                 <select value={hitArea} onChange={e => setHitArea(e.target.value as HitArea)}>
@@ -380,7 +426,7 @@ function HitAreaField() {
             </label>
             <div className="hint-small">Vergrößert den Bereich, in dem ein Klick ein Objekt trifft – hilfreich bei kleinen Objekten wie Spots oder Sensoren. Gilt für Grundriss und 3D.</div>
             <QualityField />
-        </>
+        </Section>
     );
 }
 
@@ -439,14 +485,13 @@ function ObjectProps({ id }: { id: string }) {
     const setUniform = (target: number) => scaleBy(target / uniform);
     return (
         <>
-            <h3>Objekt</h3>
+            <PanelTitle icon={stair ? '🪜' : '📦'}>{o.name || asset?.name || 'Objekt'}</PanelTitle>
+            <div className="info">{asset ? `${asset.name} · ${MOUNT_LABELS[asset.mount]}` : 'Modell fehlt'}</div>
+            <Section id="object.main" icon="📍" title="Name & Lage" summary={`${de(o.x)} / ${de(o.y)} m${o.elevation ? ` · ${de(o.elevation)} m hoch` : ''} · ${deg}°`} defaultOpen>
             <label className="field">
                 <span>Name</span>
                 <input value={o.name ?? ''} placeholder={asset?.name} onChange={e => up({ name: e.target.value || undefined })} />
             </label>
-            <div className="info">
-                {asset ? `${asset.name} · ${MOUNT_LABELS[asset.mount]}` : 'Modell fehlt'}
-            </div>
             <NumberField label="X" unit="m" value={o.x} onChange={v => up({ x: v })} />
             <NumberField label="Y" unit="m" value={o.y} onChange={v => up({ y: v })} />
             <NumberField label="Höhe über Boden" unit="m" value={o.elevation} min={0} onChange={v => up({ elevation: Math.max(0, v) })} />
@@ -460,11 +505,16 @@ function ObjectProps({ id }: { id: string }) {
                     </button>
                 )}
             </div>
+            </Section>
             {stair && <StairProps id={id} />}
+            {!stair && (
+                <Section id="object.behaviors" icon="⚙" title="Verhalten (ioBroker)" summary={o.behaviors?.length ? `${o.behaviors.length} Verhalten` : 'keine'} defaultOpen>
+                    <BehaviorList behaviors={o.behaviors ?? []} onChange={behaviors => up({ behaviors })} />
+                </Section>
+            )}
             <ObjectColors id={id} />
             {!stair && (
-                <>
-                    <h3>Größe</h3>
+                <Section id="object.size" icon="📐" title="Größe" summary={`${dims.map(v => de(v)).join(' × ')} m`}>
                     <label className="field check">
                         <input type="checkbox" checked={proportional} onChange={e => setProportional(e.target.checked)} />
                         <span>🔗 Proportional (Seitenverhältnis beibehalten)</span>
@@ -486,9 +536,7 @@ function ObjectProps({ id }: { id: string }) {
                     <button disabled={o.scale.every(v => v === 1)} onClick={() => up({ scale: [1, 1, 1] })}>
                         Originalgröße
                     </button>
-                    <h3>Verhalten (ioBroker)</h3>
-                    <BehaviorList behaviors={o.behaviors ?? []} onChange={behaviors => up({ behaviors })} />
-                </>
+                </Section>
             )}
             <GizmoModes />
             <div className="row">
@@ -573,7 +621,6 @@ function WallColors({ wallId }: { wallId: string }) {
     );
     return (
         <>
-            <h3>Farbe</h3>
             {side('colorLeft', sides.left)}
             {side('colorRight', sides.right)}
         </>
@@ -606,9 +653,9 @@ function ObjectColors({ id }: { id: string }) {
         }
         useEditor.getState().updateObject(id, { materialColors: Object.keys(materialColors).length ? materialColors : undefined });
     };
+    const custom = Object.keys(o.materialColors ?? {}).length;
     return (
-        <>
-            <h3>Farben</h3>
+        <Section id="object.colors" icon="🎨" title="Farben" summary={`${groups.size} Materialien${custom ? ` · ${custom} angepasst` : ''}`}>
             {[...groups].map(([name, list]) => (
                 <ColorField
                     key={name}
@@ -623,7 +670,7 @@ function ObjectColors({ id }: { id: string }) {
                     Alle Farben zurücksetzen
                 </button>
             )}
-        </>
+        </Section>
     );
 }
 
@@ -680,8 +727,7 @@ function StairAdd() {
     };
     if (floor.kind === 'outdoor') return null;
     return (
-        <>
-            <h3>Treppe</h3>
+        <Section id="floor.stairs" icon="🪜" title="Treppe hinzufügen" summary={above ? `ins ${above.floor.name}` : 'kein Stockwerk darüber'}>
             <div className="row">
                 <button onClick={() => add('straight')} disabled={!above} title={above ? `Treppe ins ${above.floor.name}` : 'Kein Stockwerk darüber'}>
                     + Treppe
@@ -695,7 +741,7 @@ function StairAdd() {
                     ? `Führt ins ${above.floor.name}; dort entsteht automatisch die Deckenöffnung. Art, Stufen und Maße in den Eigenschaften der Treppe.`
                     : 'Zuerst ein Stockwerk oder einen Dachboden darüber anlegen.'}
             </div>
-        </>
+        </Section>
     );
 }
 
@@ -704,9 +750,9 @@ function GizmoModes() {
     const gizmo = useEditor(st => st.gizmo);
     const proportional = useEditor(st => st.settings.proportional);
     const s = useEditor.getState;
+    const modes = { none: 'Box', translate: 'Pfeile', rotate: 'Drehen', free: 'Frei ziehen' } as Record<string, string>;
     return (
-        <>
-            <h3>In 3D bewegen</h3>
+        <Section id="object.gizmo" icon="✥" title="In 3D bewegen" summary={`${modes[gizmo] ?? gizmo}${proportional ? ' · proportional' : ''}`}>
             <div className="row">
                 <button className={gizmo === 'none' ? 'active' : ''} onClick={() => useEditor.setState({ gizmo: 'none' })} title="Markieren und an der Box ziehen: Ecken/Kanten = Größe, oben = Höhe, Pfeil = anheben">
                     ⬚ Box
@@ -732,7 +778,7 @@ function GizmoModes() {
                 <input type="checkbox" checked={proportional} onChange={e => s().updateSettings({ proportional: e.target.checked })} />
                 <span>🔗 Proportional (Seitenverhältnis beibehalten)</span>
             </label>
-        </>
+        </Section>
     );
 }
 
@@ -779,7 +825,7 @@ function MultiObjectProps() {
     };
     return (
         <>
-            <h3>{objects.length} Objekte ausgewählt</h3>
+            <PanelTitle icon="▦">{objects.length} Objekte ausgewählt</PanelTitle>
             <div className="hint-small">
                 {objects.map(o => o.name ?? findAsset(project, o.assetId)?.name ?? 'Objekt').join(', ')}
                 <br />
@@ -792,7 +838,7 @@ function MultiObjectProps() {
                     ⇋ Spiegeln
                 </button>
             </div>
-            <h3>Farbe für alle</h3>
+            <Section id="multi.color" icon="🎨" title="Farbe für alle" summary={materials ? `${[...names].filter(([, c]) => c > 1).length} gemeinsame Materialien` : 'lädt …'} defaultOpen>
             {materials ? (
                 <>
                     <ColorField label="Gesamtes Objekt" value={undefined} fallback={firstColor()} swatches={SWATCHES.floor} onChange={c => paint(c)} />
@@ -808,6 +854,7 @@ function MultiObjectProps() {
             ) : (
                 <div className="hint-small">Lade Materialien …</div>
             )}
+            </Section>
             <GizmoModes />
             <div className="row">
                 <button onClick={() => s().setObjectsHidden(ids, true)} title="Alle ausgewählten ausblenden (H)">
@@ -835,8 +882,7 @@ function StairProps({ id }: { id: string }) {
     const cm = (m: number) => `${(m * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} cm`;
     const pace = 2 * rise + p.going;
     return (
-        <>
-            <h3>{p.type === 'loft' ? 'Dachbodentreppe' : 'Treppe'}</h3>
+        <Section id="object.stair" icon="🪜" title={p.type === 'loft' ? 'Dachbodentreppe' : 'Treppe'} summary={`${STAIR_TYPES[p.type]} · ${p.steps} Steigungen`} defaultOpen>
             <label className="field">
                 <span>Art</span>
                 <select
@@ -881,7 +927,7 @@ function StairProps({ id }: { id: string }) {
                 {p.type !== 'loft' && p.type !== 'spiral' && (pace < 0.59 || pace > 0.65) && ' – bequem sind 59–65 cm (2 Steigungen + 1 Auftritt)'}
                 {p.type !== 'loft' && rise > 0.21 && ' – die Steigung ist sehr steil'}
             </div>
-        </>
+        </Section>
     );
 }
 
@@ -896,7 +942,6 @@ function RoofProps() {
     const frame = useMemo(() => (roof ? roofFrame(floor) : null), [floor, roof]);
     return (
         <>
-            <h3>Dach</h3>
             <label className="field">
                 <span>Dachform</span>
                 <select value={roof?.type ?? ''} onChange={e => set(e.target.value ? { type: e.target.value as RoofType } : null)}>
@@ -969,10 +1014,11 @@ function PvProps({ f, up }: { f: RoofFeature; up: (patch: Partial<RoofFeature>) 
         up({ width: Math.round((Math.max(1, cols) * (layout.mw + g) + 0.01) * 100) / 100, length: Math.round((Math.max(1, rows) * (layout.ml + g) + 0.01) * 100) / 100 });
     return (
         <>
-            <h3>PV-Anlage</h3>
+            <PanelTitle icon="☀">PV-Anlage</PanelTitle>
             <div className="info">
                 {layout.count} Module ({layout.cols} × {layout.rows}) · {layout.kwp.toFixed(2).replace('.', ',')} kWp
             </div>
+            <Section id="pv.modules" icon="▦" title="Module" summary={`${layout.cols} × ${layout.rows} · ${f.landscape ? 'quer' : 'hoch'} · ${f.panelWp ?? PV_DEFAULT_WP} Wp`} defaultOpen>
             <NumberField label="Module nebeneinander" step={1} min={1} value={layout.cols} onChange={v => fit(Math.round(v), layout.rows)} />
             <NumberField label="Reihen" step={1} min={1} value={layout.rows} onChange={v => fit(layout.cols, Math.round(v))} />
             <label className="field">
@@ -992,13 +1038,17 @@ function PvProps({ f, up }: { f: RoofFeature; up: (patch: Partial<RoofFeature>) 
                 </select>
             </label>
             <NumberField label="Leistung je Modul" unit="Wp" step={5} min={50} value={f.panelWp ?? PV_DEFAULT_WP} onChange={v => up({ panelWp: Math.max(50, Math.round(v)) })} />
-            <NumberField label="X" unit="m" value={f.x} onChange={v => up({ x: v })} />
-            <NumberField label="Y" unit="m" value={f.y} onChange={v => up({ y: v })} />
-            <h3>Leistung</h3>
+            </Section>
+            <Section id="pv.position" icon="📍" title="Lage" summary={`${de(f.x)} / ${de(f.y)} m`}>
+                <NumberField label="X" unit="m" value={f.x} onChange={v => up({ x: v })} />
+                <NumberField label="Y" unit="m" value={f.y} onChange={v => up({ y: v })} />
+            </Section>
+            <Section id="pv.power" icon="⚡" title="Leistung" summary={f.stateId ? 'eigener Datenpunkt' : 'Gesamtleistung'}>
             <StateIdField label="Leistung dieses Feldes (W)" value={f.stateId} roleHint="value.power" onChange={stateId => up({ stateId: stateId || undefined })} />
             <div className="hint-small">
-                Optional, z. B. ein String des Wechselrichters. Ohne Datenpunkt zeigt das erste PV-Feld die Gesamtleistung aus Gestaltung → Energie.
+                Optional, z. B. ein String des Wechselrichters. Ohne Datenpunkt zeigt das erste PV-Feld die Gesamtleistung aus Gestaltung → Energiefluss.
             </div>
+            </Section>
             <button className="danger" onClick={() => s().deleteSelection()}>
                 Löschen
             </button>
@@ -1016,7 +1066,8 @@ function RoofFeatureProps({ id }: { id: string }) {
     if (f.type === 'pv') return <PvProps f={f} up={up} />;
     return (
         <>
-            <h3>{f.type === 'window' ? 'Dachfenster' : 'Gaube'}</h3>
+            <PanelTitle icon={f.type === 'window' ? '🪟' : '🏠'}>{f.type === 'window' ? 'Dachfenster' : 'Gaube'}</PanelTitle>
+            <Section id="roofFeature.size" icon="📏" title="Maße & Lage" summary={`${de(f.width)} m breit · ${de(f.x)} / ${de(f.y)} m`} defaultOpen>
             {f.type === 'dormer' && (
                 <label className="field">
                     <span>Form</span>
@@ -1034,14 +1085,16 @@ function RoofFeatureProps({ id }: { id: string }) {
             )}
             <NumberField label="X" unit="m" value={f.x} onChange={v => up({ x: v })} />
             <NumberField label="Y" unit="m" value={f.y} onChange={v => up({ y: v })} />
-            <h3>Fensterkontakt</h3>
-            <StateIdField label="Datenpunkt" value={f.stateId} roleHint="sensor" onChange={stateId => up({ stateId: stateId || undefined })} />
-            {f.stateId && (
-                <label className="field check">
-                    <input type="checkbox" checked={!!f.invert} onChange={e => up({ invert: e.target.checked })} />
-                    <span>Umkehren (wahr = geschlossen)</span>
-                </label>
-            )}
+            </Section>
+            <Section id="roofFeature.contact" icon="📡" title="Fensterkontakt" summary={linked(f.stateId)}>
+                <StateIdField label="Datenpunkt" value={f.stateId} roleHint="sensor" onChange={stateId => up({ stateId: stateId || undefined })} />
+                {f.stateId && (
+                    <label className="field check">
+                        <input type="checkbox" checked={!!f.invert} onChange={e => up({ invert: e.target.checked })} />
+                        <span>Umkehren (wahr = geschlossen)</span>
+                    </label>
+                )}
+            </Section>
             <button className="danger" onClick={() => s().deleteSelection()}>
                 Löschen
             </button>

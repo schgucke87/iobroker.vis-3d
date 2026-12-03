@@ -11,6 +11,7 @@ import { useSnowCover } from '../view3d/useSnowCover';
 import { StateIdField } from './Datapoints';
 import { EnergySettings, MeterSettings } from './Energy';
 import { FavoritesSettings } from './Favorites';
+import { Section } from './Section';
 
 /** Colour picker with a row of suggested colours and an optional "default" reset. */
 export function ColorField(props: {
@@ -51,59 +52,18 @@ export function ColorField(props: {
     );
 }
 
-/** Open sections of the design tab, remembered in the browser. */
-const SECTIONS_KEY = 'vis3d.styleSections';
-function loadOpen(): string[] {
-    try {
-        const v = JSON.parse(localStorage.getItem(SECTIONS_KEY) ?? 'null');
-        return Array.isArray(v) ? v : ['sky'];
-    } catch {
-        return ['sky'];
-    }
-}
-
-/** A foldable section: icon, title and what is set now; opens to its settings. */
-function Section(props: { id: string; icon: string; title: string; summary?: string; open: string[]; onToggle: (id: string) => void; children: React.ReactNode }) {
-    const open = props.open.includes(props.id);
-    return (
-        <section className={`style-section ${open ? 'open' : ''}`}>
-            <button className="style-section-head" aria-expanded={open} onClick={() => props.onToggle(props.id)}>
-                <span className="ss-icon">{props.icon}</span>
-                <span className="ss-text">
-                    <span className="ss-title">{props.title}</span>
-                    {props.summary && <span className="ss-summary">{props.summary}</span>}
-                </span>
-                <span className="ss-chev">{open ? '▾' : '▸'}</span>
-            </button>
-            {open && <div className="style-section-body">{props.children}</div>}
-        </section>
-    );
-}
-
 /** Project-wide look and the house's extras, in foldable sections. */
 export function StylePanel() {
     const project = useEditor(s => s.project);
     const style = projectStyle(project);
     const set = useEditor.getState().updateStyle;
-    const [open, setOpen] = useState(loadOpen);
-    const toggle = (id: string) =>
-        setOpen(cur => {
-            const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
-            try {
-                localStorage.setItem(SECTIONS_KEY, JSON.stringify(next));
-            } catch {
-                /* storage blocked */
-            }
-            return next;
-        });
     const energy = style.energy;
     const powerPoints = [energy?.pvPower, energy?.housePower, energy?.batterySoc, energy?.batteryPower, energy?.gridPower].filter(Boolean).length;
     const meters = energy?.meters?.length ?? 0;
     const favs = style.favorites?.items.length ?? 0;
-    const common = { open, onToggle: toggle };
     return (
         <div className="panel style-panel">
-            <Section id="sky" icon="🌤" title="Himmel & Sonne" summary={SKY_MODES[style.sky]} {...common}>
+            <Section id="style.sky" defaultOpen icon="🌤" title="Himmel & Sonne" summary={SKY_MODES[style.sky]}>
                 <div className="chips">
                     {(Object.keys(SKY_MODES) as SkyMode[]).map(m => (
                         <button key={m} className={style.sky === m ? 'active' : ''} onClick={() => set({ sky: m })}>
@@ -143,19 +103,19 @@ export function StylePanel() {
                 </label>
                 <div className="hint-small">0° = Norden zeigt im Grundriss nach oben, 90° = nach rechts. Bestimmt, von wo die Sonne scheint.</div>
             </Section>
-            <Section id="weather" icon="🌧" title="Wetter & Schnee" summary={WEATHER_MODES[style.weather]} {...common}>
+            <Section id="style.weather" icon="🌧" title="Wetter & Schnee" summary={WEATHER_MODES[style.weather]}>
                 <WeatherSettings />
             </Section>
-            <Section id="favorites" icon="⭐" title="Favoriten" summary={favs ? `${favs} Elemente` : 'leer'} {...common}>
+            <Section id="style.favorites" icon="⭐" title="Favoriten" summary={favs ? `${favs} Elemente` : 'leer'}>
                 <FavoritesSettings />
             </Section>
-            <Section id="energy" icon="⚡" title="Energiefluss" summary={powerPoints ? `${powerPoints} Datenpunkte` : 'nicht eingerichtet'} {...common}>
+            <Section id="style.energy" icon="⚡" title="Energiefluss" summary={powerPoints ? `${powerPoints} Datenpunkte` : 'nicht eingerichtet'}>
                 <EnergySettings />
             </Section>
-            <Section id="meters" icon="📈" title="Zählerstände" summary={meters ? `${meters} Zähler` : 'keine'} {...common}>
+            <Section id="style.meters" icon="📈" title="Zählerstände" summary={meters ? `${meters} Zähler` : 'keine'}>
                 <MeterSettings />
             </Section>
-            <Section id="house" icon="🏡" title="Haus & Grundstück" summary={`Grundstück ${GROUND_MATERIALS[style.groundMaterial]} · Böden ${FLOOR_MATERIALS[style.floorMaterial]}`} {...common}>
+            <Section id="style.house" icon="🏡" title="Haus & Grundstück" summary={`Grundstück ${GROUND_MATERIALS[style.groundMaterial]} · Böden ${FLOOR_MATERIALS[style.floorMaterial]}`}>
                 <h4 className="sub-head">Grundstück</h4>
                 <label className="field">
                     <span>Oberfläche</span>

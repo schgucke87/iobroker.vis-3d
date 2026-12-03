@@ -107,6 +107,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   Abschließen/Aufschließen und Türöffner (Taster); über der Tür zeigt 🔒/🔓 den Schlosszustand (im Label-Filter ausblendbar)
 - **Gestaltung**-Reiter in aufklappbaren Bereichen (Himmel & Sonne, Wetter & Schnee, Favoriten, Energiefluss, Zählerstände,
   Haus & Grundstück), jeweils mit dem aktuellen Stand in der Kopfzeile; welche offen sind, merkt sich der Browser
+- **Eigenschaften-Leiste** ebenso gegliedert: oben was ausgewählt ist (Wand, Fenster, Raum, Objekt, Stockwerk …), darunter
+  aufklappbare Bereiche wie Maße & Lage, Farben, Fensterkontakt, Rollladen oder Verhalten mit einer Kurzinfo (z. B. „verknüpft“)
 - **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
   Ansicht immer oben links unter den Schnellschaltern steht (im Editor unten links) und sich einklappen lässt
 - **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei
