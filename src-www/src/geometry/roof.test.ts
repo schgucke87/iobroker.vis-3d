@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Floor, Roof, Vec2 } from '../model/types';
 import * as ops from '../model/ops';
-import { roofFrame, roofHeightAt, roofPlanes, roofTop, wallTopProfile } from './roof';
+import { roofFrame, roofHeightAt, roofPlanes, roofTop, roomRoofAt, roomRoofs, wallTopProfile } from './roof';
 
 const P = (point: Vec2) => ({ kind: 'point' as const, point });
 /** A 10 × 6 m house (outer wall faces from −0.2 to 10.2 / −0.2 to 6.2 with 40 cm walls). */
@@ -131,5 +131,42 @@ describe('roof windows and dormers', () => {
         expect(g.roof.length).toBe(2);
         const flat = roofFrame(house({ type: 'flat' }))!;
         expect(dormerShape(roofPointAt(flat, [5, 5]), { id: 'd', type: 'dormer', x: 5, y: 5, width: 1.6 })).toBeNull();
+    });
+});
+
+describe('roofs on single rooms (garden shed)', () => {
+    /** A garden with a 4 × 3 m shed (24 cm walls, 2.2 m high) and a lone garden wall elsewhere. */
+    function garden(): Floor {
+        const f: Floor = { id: 'g', name: 'Garten', kind: 'outdoor', height: 2.5, slab: 0.1, nodes: {}, walls: {}, rooms: {}, objects: {} };
+        const d = { thickness: 0.24, height: 2.2 };
+        const pts: Vec2[] = [[20, 0], [24, 0], [24, 3], [20, 3]];
+        for (let i = 0; i < 4; i++) ops.addWall(f, P(pts[i]), P(pts[(i + 1) % 4]), d);
+        ops.addWall(f, P([0, 10]), P([8, 10]), { thickness: 0.24, height: 1.2 });
+        f.rooms.r = { id: 'r', name: 'Gartenhaus', anchor: [22, 1.5], roof: { type: 'gable', pitch: 30, overhang: 0.3, ridge: 'auto', color: '#000' } };
+        return f;
+    }
+
+    it('rests on the shed walls and covers only the shed', () => {
+        const [r, ...more] = roomRoofs(garden());
+        expect(more).toHaveLength(0);
+        expect(r.walls.size).toBe(4);
+        expect(r.frame.base).toBeCloseTo(2.2);
+        expect(r.box[0]).toBeCloseTo(19.88);
+        expect(r.box[2]).toBeCloseTo(24.12);
+        expect(r.box[3]).toBeCloseTo(3.12);
+        expect(r.frame.alongX).toBe(true);
+        // ridge: half the depth (3.24 / 2) at 30°, plus the roof's thickness
+        expect(roofTop(r.frame)).toBeCloseTo(2.2 + 1.62 * Math.tan(Math.PI / 6) + 0.22, 2);
+        expect(roomRoofAt([r], [22, 1])).toBe(r);
+        expect(roomRoofAt([r], [4, 10])).toBeUndefined();
+    });
+
+    it('needs a room meta roof, and a storey roof takes precedence', () => {
+        const f = garden();
+        delete f.rooms.r.roof;
+        expect(roomRoofs(f)).toHaveLength(0);
+        const g = garden();
+        g.roof = { type: 'flat', pitch: 0, overhang: 0, ridge: 'auto', color: '#000' };
+        expect(roomRoofs(g)).toHaveLength(0);
     });
 });

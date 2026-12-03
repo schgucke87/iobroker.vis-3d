@@ -5,7 +5,8 @@
  * height). Overhangs continue the slopes downwards.
  */
 import type { Floor, Roof, RoofType, Vec2 } from '../model/types';
-import { computeWallGeometry } from './walls';
+import { computeWallGeometry, type WallFrame } from './walls';
+import { detectRooms, wallSideRooms } from './rooms';
 import { segmentIntersection } from './vec';
 
 export const ROOF_TYPES: Record<RoofType, string> = {
@@ -39,7 +40,11 @@ export interface RoofFrame {
 export function roofFrame(floor: Floor): RoofFrame | null {
     const roof = floor.roof;
     if (!roof) return null;
-    const frames = Object.values(computeWallGeometry(floor).frames);
+    return frameOver(roof, Object.values(computeWallGeometry(floor).frames), floor.height);
+}
+
+/** A roof over the outer faces of the given walls, resting at height `base`. */
+function frameOver(roof: Roof, frames: WallFrame[], base: number): RoofFrame | null {
     if (!frames.length) return null;
     let minX = Infinity;
     let maxX = -Infinity;
@@ -62,7 +67,47 @@ export function roofFrame(floor: Floor): RoofFrame | null {
     const tan = roof.type === 'flat' ? 0 : Math.tan((Math.min(Math.max(roof.pitch, 0), 75) * Math.PI) / 180);
     const len = u1 - u0;
     const wid = v1 - v0;
-    return { roof, base: floor.height, alongX, u0, u1, v0, v1, tan, tanEnds: len > 0 ? (tan * wid) / len : tan };
+    return { roof, base, alongX, u0, u1, v0, v1, tan, tanEnds: len > 0 ? (tan * wid) / len : tan };
+}
+
+/** A roof on a single room (a small building in the garden, a carport, an annex). */
+export interface RoomRoof {
+    /** The room's metadata id. */
+    roomId: string;
+    frame: RoofFrame;
+    /** The room's own walls: they rise up to the roof (gables). */
+    walls: Set<string>;
+    /** Outline of the area under the roof (outer faces of the walls), [minX, minY, maxX, maxY]. */
+    box: [number, number, number, number];
+}
+
+/**
+ * The roofs of single rooms of a storey (RoomMeta.roof). Only on storeys
+ * without a roof of their own. The roof rests on the room's walls (at the
+ * highest of them) and covers the rectangle around their outer faces.
+ */
+export function roomRoofs(floor: Floor): RoomRoof[] {
+    if (floor.roof || !Object.values(floor.rooms).some(r => r.roof)) return [];
+    const frames = computeWallGeometry(floor).frames;
+    const rooms = detectRooms(floor);
+    const sides = wallSideRooms(frames, rooms);
+    const out: RoomRoof[] = [];
+    for (const room of rooms) {
+        const roof = room.meta?.roof;
+        if (!roof) continue;
+        const own = Object.values(frames).filter(fr => !fr.wall.boundary && (sides[fr.wall.id]?.left === room || sides[fr.wall.id]?.right === room));
+        if (!own.length) continue;
+        const frame = frameOver(roof, own, Math.max(...own.map(fr => fr.wall.height)));
+        if (!frame) continue;
+        const [x0, x1, y0, y1] = frame.alongX ? [frame.u0, frame.u1, frame.v0, frame.v1] : [frame.v0, frame.v1, frame.u0, frame.u1];
+        out.push({ roomId: room.meta!.id, frame, walls: new Set(own.map(fr => fr.wall.id)), box: [x0, y0, x1, y1] });
+    }
+    return out;
+}
+
+/** The room roof a plan point lies under (inside its walls' outline), if any. */
+export function roomRoofAt(roofs: RoomRoof[], p: Vec2): RoomRoof | undefined {
+    return roofs.find(r => p[0] >= r.box[0] - 1e-6 && p[0] <= r.box[2] + 1e-6 && p[1] >= r.box[1] - 1e-6 && p[1] <= r.box[3] + 1e-6);
 }
 
 const toUV = (f: RoofFrame, [x, y]: Vec2): Vec2 => (f.alongX ? [x, y] : [y, x]);

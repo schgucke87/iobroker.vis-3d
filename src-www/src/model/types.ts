@@ -92,6 +92,8 @@ export interface RoomMeta {
     /** Temperature datapoint: shown on the room label and in the heat map. */
     temperatureId?: string;
     humidityId?: string;
+    /** A roof on just this room (e.g. a garden shed or garage), on storeys without a roof of their own. */
+    roof?: Roof;
 }
 
 export interface BackgroundImage {

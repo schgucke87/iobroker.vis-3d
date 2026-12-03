@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.31.0",
+    "version": "0.32.0",
     "news": {
+      "0.32.0": {
+        "en": "Own roof for single rooms, e.g. a garden shed or garage in the garden",
+        "de": "Eigenes Dach für einzelne Räume, z. B. Gartenhaus oder Garage im Garten"
+      },
       "0.31.0": {
         "en": "Camera pictures in menus and favourites: cameras adapter, MJPEG stream or picture URL, full-size view",
         "de": "Kamerabilder in Menüs und Favoriten: Kamera-Adapter, MJPEG-Stream oder Bild-URL, Großansicht"
@@ -78,10 +82,6 @@
       "0.16.1": {
         "en": "Favourites show the current state in the viewer (datapoints were not subscribed)",
         "de": "Favoriten zeigen in der Ansicht den aktuellen Zustand (Datenpunkte wurden nicht abonniert)"
-      },
-      "0.16.0": {
-        "en": "Doors with lock and opener: tapping opens a menu, lock state shown above the door; menus stay fully on screen",
-        "de": "Türen mit Schloss und Türöffner: Antippen öffnet ein Menü, Schlosszustand über der Tür; Menüs bleiben vollständig im Bild"
       }
     },
     "titleLang": {

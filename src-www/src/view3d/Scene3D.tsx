@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { CameraControls, TransformControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { findAsset, floorElevations, normalizeAngle, useEditor } from '../model/store';
@@ -16,7 +16,7 @@ import { detectRooms } from '../geometry/rooms';
 import { pointInPolygon } from '../geometry/vec';
 import { FreeDrag, type FreeDragHandle } from './FreeDrag';
 import { TransformBox } from './TransformBox';
-import { roofFrame, roofTop } from '../geometry/roof';
+import { roofFrame, roofTop, roomRoofs } from '../geometry/roof';
 import { Environment, GROUND_Y } from './Environment';
 import { useSnowCover } from './useSnowCover';
 import { stairOpenings } from '../model/stairOpenings';
@@ -66,7 +66,8 @@ function floorBox(floor: Floor, y0: number, y1: number, pad = 0.5): THREE.Box3 |
 /** Height of a storey including its roof (gables reach up to the ridge). */
 function storeyHeight(f: Floor): number {
     const rf = f.roof ? roofFrame(f) : null;
-    return rf ? Math.max(f.height, roofTop(rf)) : f.height;
+    const rooms = roomRoofs(f).map(r => roofTop(r.frame));
+    return Math.max(rf ? Math.max(f.height, roofTop(rf)) : f.height, ...rooms);
 }
 
 function buildingBox(project: Project, offsets: number[], elevations: number[], roofLift: number[]): THREE.Box3 {
@@ -187,6 +188,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
     const [hover, setHover] = useState<{ floor: string; room: number } | null>(null);
 
     const elevations = useMemo(() => floorElevations(project), [project]);
+    const roofs = useMemo(() => project.floors.map(f => ({ main: roofFrame(f), rooms: roomRoofs(f) })), [project]);
     const openings = useMemo(() => stairOpenings(project, elevations), [project, elevations]);
     const focusIndex = project.floors.findIndex(f => f.id === focusFloorId);
     // explosion: storeys move apart in their stacking order; the garden stays on the ground
@@ -350,26 +352,48 @@ export function Scene3D({ editable }: { editable: boolean }) {
                 const fly = hidden ? FLY_AWAY + Math.max(0, elevations[i] - focusElevation) * 1.5 : 0;
                 return (
                     <group key={f.id}>
-                    {f.roof && (
-                        <Roof3D
-                            floor={f}
-                            elevation={elevations[i]}
-                            offset={offsets[i] + roofLift[i] + fly}
-                            state={roofState}
-                            spread={roofLift[i] > 0}
-                            snow={snow}
-                            wallColor={style.wallExterior}
-                            onClick={
-                                roofState === 'closed' && !walk
-                                    ? e => {
-                                          e.stopPropagation();
-                                          if (editable) setActiveFloor(f.id);
-                                          else setFocusFloor(f.id);
-                                      }
-                                    : undefined
-                            }
-                        />
-                    )}
+                    {(() => {
+                        const roofClick =
+                            roofState === 'closed' && !walk
+                                ? (e: ThreeEvent<MouseEvent>) => {
+                                      e.stopPropagation();
+                                      if (editable) setActiveFloor(f.id);
+                                      else setFocusFloor(f.id);
+                                  }
+                                : undefined;
+                        return (
+                            <>
+                                {f.roof && (
+                                    <Roof3D
+                                        roof={f.roof}
+                                        frame={roofs[i].main}
+                                        elevation={elevations[i]}
+                                        offset={offsets[i] + roofLift[i] + fly}
+                                        state={roofState}
+                                        spread={roofLift[i] > 0}
+                                        snow={snow}
+                                        wallColor={style.wallExterior}
+                                        onClick={roofClick}
+                                    />
+                                )}
+                                {/* roofs of single rooms (garden shed, garage): they open and lift like the house's */}
+                                {roofs[i].rooms.map(r => (
+                                    <Roof3D
+                                        key={r.roomId}
+                                        roof={r.frame.roof}
+                                        frame={r.frame}
+                                        elevation={elevations[i]}
+                                        offset={offsets[i] + (exploding ? ROOF_GAP : 0) + fly}
+                                        state={roofState}
+                                        spread={exploding}
+                                        snow={snow}
+                                        wallColor={style.wallExterior}
+                                        onClick={roofClick}
+                                    />
+                                ))}
+                            </>
+                        );
+                    })()}
                     <FloorModel
                         key={f.id}
                         floor={f}

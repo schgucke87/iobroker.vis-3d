@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { Floor } from '../model/types';
-import { roofFrame, roofPlanes, ROOF_THICKNESS } from '../geometry/roof';
+import type { Roof } from '../model/types';
+import { roofPlanes, ROOF_THICKNESS, type RoofFrame } from '../geometry/roof';
 import { buildRoofGeometry } from '../geometry/mesh';
 import { applySnowOpacity, snowMaterial, surfaceMaterial } from './textures';
 import { RoofFeatures3D, type FeatureMaterials } from './RoofFeatures3D';
@@ -10,11 +10,13 @@ import { useEditor } from '../model/store';
 import { OCCLUDER } from './LabelOcclusion';
 
 /**
- * The roof of a storey. `state`: closed (on the house), open (lifted off and
+ * The roof of a storey (or of a single room). `state`: closed (on the house), open (lifted off and
  * faded out, so the storey under it can be seen) or hidden.
  */
 export function Roof3D(props: {
-    floor: Floor;
+    roof: Roof;
+    /** Where it sits (see roofFrame / roomRoofs). */
+    frame: RoofFrame | null;
     elevation: number;
     offset: number;
     state: 'closed' | 'open' | 'hidden';
@@ -26,8 +28,7 @@ export function Roof3D(props: {
     wallColor?: string;
     onClick?: (e: ThreeEvent<MouseEvent>) => void;
 }) {
-    const { floor } = props;
-    const frame = useMemo(() => roofFrame(floor), [floor]);
+    const { roof, frame } = props;
     const energy = useEditor(s => s.project.style?.energy);
     // one mesh per roof plane, so the slopes can fold apart in the explosion view
     const parts = useMemo(() => {
@@ -45,8 +46,8 @@ export function Roof3D(props: {
     const snow = props.snow ?? 0;
     const planeRefs = useRef<(THREE.Mesh | null)[]>([]);
     const spread = useRef(props.spread ? 1 : 0);
-    const color = floor.roof?.color ?? '#8e4636';
-    const material = useMemo(() => surfaceMaterial(floor.roof?.type === 'flat' ? 'gravel' : 'rooftiles', color, 1, { roughness: 0.8, side: THREE.DoubleSide }), [color, floor.roof?.type]);
+    const color = roof.color ?? '#8e4636';
+    const material = useMemo(() => surfaceMaterial(roof.type === 'flat' ? 'gravel' : 'rooftiles', color, 1, { roughness: 0.8, side: THREE.DoubleSide }), [color, roof.type]);
     useEffect(() => () => material.dispose(), [material]);
     const wallColor = props.wallColor ?? '#e4e0d8';
     const extra = useMemo<Omit<FeatureMaterials, 'roof'>>(
@@ -112,8 +113,8 @@ export function Roof3D(props: {
                     {snow > 0 && p.snow && <mesh geometry={p.snow} material={snowMat} receiveShadow raycast={() => null} renderOrder={-1} />}
                 </mesh>
             ))}
-            {frame && floor.roof?.features?.length ? (
-                <RoofFeatures3D frame={frame} features={floor.roof.features} mats={{ roof: material, ...extra }} spread={spread} spreadBy={SPREAD} energy={energy} />
+            {frame && roof.features?.length ? (
+                <RoofFeatures3D frame={frame} features={roof.features} mats={{ roof: material, ...extra }} spread={spread} spreadBy={SPREAD} energy={energy} />
             ) : null}
         </group>
     );

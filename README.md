@@ -71,6 +71,10 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   (unsichtbare Grenzen) – jede geschlossene Fläche ist ein Bereich wie ein Raum: z. B. zwei Terrassen, Wege, Beete,
   mit Name, Belag (Pflaster, Holzterrasse, Naturstein, Kies, Rasen …), ioBroker-Raum, Temperatur und Vorschlägen;
   Mauern o. Ä. mit dem Werkzeug Wand; Objekte außerhalb der Bereiche stehen auf dem Gelände (nicht mehr in der Luft)
+- **Nebengebäude mit Dach** (Gartenhaus, Garage, Carport-Schuppen): Wände im Garten ziehen, den entstandenen Raum
+  anklicken und im Abschnitt **Dach** eine Dachform wählen (Sattel-, Walm-, Pult-, Zelt- oder Flachdach, Neigung,
+  Überstand, First, Farbe). Das Dach liegt nur auf diesem Raum, seine Wände wachsen bis unters Dach; es hebt sich wie
+  das Hausdach ab, wenn der Garten ausgewählt wird, und schwebt in der Explosionsansicht
 
 **Skizze (S)**
 - Eigene Objekte direkt im 2D-Plan zeichnen, z. B. am Grundriss-Bild entlang: Umriss Punkt für Punkt klicken

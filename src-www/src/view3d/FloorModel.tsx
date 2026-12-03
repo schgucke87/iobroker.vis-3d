@@ -9,7 +9,7 @@ import { buildPrism, buildWallGeometry, yawFor } from '../geometry/mesh';
 import { subtractConvex } from '../geometry/clip';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { applySnowOpacity, snowMaterial, surfaceMaterial } from './textures';
-import { roofFrame, roofHeightAt, wallTopProfile } from '../geometry/roof';
+import { roofFrame, roofHeightAt, roomRoofAt, roomRoofs, wallTopProfile } from '../geometry/roof';
 import { DEFAULT_STYLE } from '../model/style';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { formatValue, normalizeValue } from '../iobroker/backend';
@@ -70,30 +70,49 @@ export function FloorModel(props: FloorModelProps) {
     const roof = useMemo(() => roofFrame(floor), [floor]);
     /** Walls with the outside on one side: under a roof they rise up to it (gables). */
     const exterior = (id: string) => !!sides[id] && (!sides[id].left || !sides[id].right);
+    /** Roofs on single rooms (garden shed, garage …). */
+    const smallRoofs = useMemo(() => roomRoofs(floor), [floor]);
+    /** The roof over a wall: the storey's, or the room roof the wall belongs to or stands under. */
+    const roofOver = (fr: { wall: { id: string }; start: Vec2; end: Vec2 }) => {
+        if (roof) return { frame: roof, rises: exterior(fr.wall.id) };
+        const own = smallRoofs.find(r => r.walls.has(fr.wall.id));
+        if (own) return { frame: own.frame, rises: true };
+        const mid: Vec2 = [(fr.start[0] + fr.end[0]) / 2, (fr.start[1] + fr.end[1]) / 2];
+        const under = roomRoofAt(smallRoofs, mid);
+        return under ? { frame: under.frame, rises: false } : null;
+    };
     const wallGeos = useMemo(
         () =>
             Object.values(geometry.frames).map(fr => {
                 // under a roof: exterior walls follow it, interior walls are cut off by the slopes
-                const top = roof ? wallTopProfile(roof, fr.start, fr.end, exterior(fr.wall.id) ? Infinity : fr.wall.height) : undefined;
+                const over = roofOver(fr);
+                const top = over ? wallTopProfile(over.frame, fr.start, fr.end, over.rises ? Infinity : fr.wall.height) : undefined;
                 return { id: fr.wall.id, geo: buildWallGeometry(fr, -floor.slab, top) };
             }),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [geometry, floor.slab, roof, sides],
+        [geometry, floor.slab, roof, sides, smallRoofs],
     );
     const hubGeos = useMemo(
         () =>
             geometry.hubs.map(h => {
                 let height = h.height;
+                const node = floor.nodes[h.nodeId];
                 if (roof) {
-                    const node = floor.nodes[h.nodeId];
                     const under = roofHeightAt(roof, [node.x, node.y]);
                     const onFacade = Object.values(floor.walls).some(w => (w.a === h.nodeId || w.b === h.nodeId) && exterior(w.id));
                     height = onFacade ? under : Math.min(h.height, under);
+                } else if (node) {
+                    const own = smallRoofs.find(r => Object.values(floor.walls).some(w => (w.a === h.nodeId || w.b === h.nodeId) && r.walls.has(w.id)));
+                    const over = own ?? roomRoofAt(smallRoofs, [node.x, node.y]);
+                    if (over) {
+                        const under = roofHeightAt(over.frame, [node.x, node.y]);
+                        height = own ? under : Math.min(h.height, under);
+                    }
                 }
                 return buildPrism(h.polygon, -floor.slab, height);
             }),
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        [geometry, floor.slab, roof, sides],
+        [geometry, floor.slab, roof, sides, smallRoofs],
     );
     const holesKey = JSON.stringify(props.holes ?? []);
     const roomGeos = useMemo(() => {

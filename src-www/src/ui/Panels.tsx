@@ -1,7 +1,7 @@
 import { HIT_AREAS, QUALITY, QUALITY_LABELS, resolveQuality, setHitArea, setQuality, useQuality, usePrefs, type HitArea, type Quality } from './prefs';
 import { de, linked, PanelTitle, Section } from './Section';
 import { detectFromTemplate, useWallProposals } from '../editor2d/wallProposals';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { activeFloor, findAsset, floorElevations, selectedObjectIds, useEditor } from '../model/store';
 import { MOUNT_LABELS } from './Library';
@@ -16,10 +16,10 @@ import { surfaceTexture } from '../view3d/textures';
 import { pointInPolygon } from '../geometry/vec';
 import { computeWallGeometry } from '../geometry/walls';
 import { readImageFile } from '../storage/local';
-import type { FloorMaterial, GroundMaterial, MaterialTexture, Opening, Roof, RoofFeature, RoofType } from '../model/types';
+import type { FloorMaterial, GroundMaterial, MaterialTexture, Opening, Vec2, Roof, RoofFeature, RoofType } from '../model/types';
 import { HOUSE_ROOFS, isShapeId, parseShapeId, SHAPE_KINDS, shapeAssetId, shapeTop, type HouseRoof, type ShapeKind, type ShapeParams } from '../geometry/shapes';
 import { defaultStair, defaultSteps, parseStairId, RAILINGS, STAIR_TYPES, stairAssetId, isStairId, type Railing, type StairParams, type StairType } from '../geometry/stairs';
-import { DEFAULT_ROOF, ROOF_TYPES, roofFrame, roofTop } from '../geometry/roof';
+import { DEFAULT_ROOF, ROOF_TYPES, roofFrame, roofTop, roomRoofs, type RoofFrame } from '../geometry/roof';
 import { pvLayout, PV_DEFAULT_WP, PV_MODULE } from '../geometry/roofFeatures';
 
 function NumberField(props: { label: string; value: number; step?: number; min?: number; unit?: string; onChange: (v: number) => void }) {
@@ -306,6 +306,16 @@ export function PropertiesPanel() {
                         onChange={id => s().updateRoom(selection.anchor, { humidityId: id || undefined })}
                     />
                     </Section>
+                    {!floor.roof && (
+                        <Section
+                            id="room.roof"
+                            icon="🏠"
+                            title="Dach"
+                            summary={room.meta?.roof ? `${ROOF_TYPES[room.meta.roof.type]}${room.meta.roof.type !== 'flat' ? ` · ${room.meta.roof.pitch}°` : ''}` : 'kein Dach'}
+                        >
+                            <RoomRoofProps anchor={selection.anchor} />
+                        </Section>
+                    )}
                 </>
             );
         }
@@ -1165,6 +1175,50 @@ function RoofProps() {
     const set = (patch: Partial<Roof> | null) => s().updateFloor(floor.id, { roof: patch === null ? undefined : { ...(roof ?? DEFAULT_ROOF), ...patch } });
     const frame = useMemo(() => (roof ? roofFrame(floor) : null), [floor, roof]);
     return (
+        <RoofFields roof={roof} set={set} frame={frame} features>
+            <div className="hint-small">
+                Außenwände wachsen bis unters Dach (Giebel), Innenwände werden an der Schräge abgeschnitten. Für einen Dachboden ein eigenes Geschoss mit niedriger Raumhöhe (Kniestock) anlegen.
+            </div>
+        </RoofFields>
+    );
+}
+
+/** Roof on a single room: a garden shed, a garage, a carport, an annex. */
+function RoomRoofProps({ anchor }: { anchor: Vec2 }) {
+    const floor = useEditor(activeFloor);
+    const s = useEditor.getState;
+    const room = useMemo(() => detectRooms(floor).find(r => pointInPolygon(anchor, r.polygon)), [floor, anchor]);
+    const roof = room?.meta?.roof;
+    const set = (patch: Partial<Roof> | null) =>
+        s().updateRoom(anchor, { roof: patch === null ? undefined : { ...(roof ?? { ...DEFAULT_ROOF, pitch: 30, overhang: 0.3 }), ...patch } });
+    const frame = useMemo(() => roomRoofs(floor).find(r => r.roomId === room?.meta?.id)?.frame ?? null, [floor, room]);
+    return (
+        <RoofFields roof={roof} set={set} frame={frame}>
+            <div className="hint-small">
+                Ein eigenes Dach nur über diesem Raum – z. B. Gartenhaus, Garage oder Anbau. Es liegt auf den Wänden des Raums
+                (Traufe = höchste Wand) und deckt das Rechteck um ihre Außenseiten; die Wände wachsen bis unters Dach.
+                {roof && !frame && ' Der Raum braucht dafür echte Wände (keine Bereichsgrenzen).'}
+            </div>
+        </RoofFields>
+    );
+}
+
+function RoofFields({
+    roof,
+    set,
+    frame,
+    features,
+    children,
+}: {
+    roof: Roof | undefined;
+    set: (patch: Partial<Roof> | null) => void;
+    frame: RoofFrame | null;
+    /** Roof windows, dormers and PV (storey roofs). */
+    features?: boolean;
+    children?: ReactNode;
+}) {
+    const s = useEditor.getState;
+    return (
         <>
             <label className="field">
                 <span>Dachform</span>
@@ -1200,28 +1254,30 @@ function RoofProps() {
                         </label>
                     )}
                     <ColorField label="Farbe" value={roof.color} fallback={roof.color} swatches={ROOF_COLORS} onChange={c => c && set({ color: c })} />
-                    <div className="row wrap">
-                        {roof.type !== 'flat' && (
-                            <>
-                                <button onClick={() => s().addRoofFeature('window')}>+ Dachfenster</button>
-                                <button onClick={() => s().addRoofFeature('dormer')}>+ Gaube</button>
-                            </>
-                        )}
-                        <button onClick={() => s().addRoofFeature('pv')}>+ PV-Anlage</button>
-                    </div>
-                    {(roof.features?.length ?? 0) > 0 && (
-                        <div className="hint-small">
-                            {roof.features!.length} Dachfenster/Gauben/PV-Felder – im Grundriss anklicken zum Bearbeiten, ziehen zum Verschieben.
-                        </div>
+                    {features && (
+                        <>
+                            <div className="row wrap">
+                                {roof.type !== 'flat' && (
+                                    <>
+                                        <button onClick={() => s().addRoofFeature('window')}>+ Dachfenster</button>
+                                        <button onClick={() => s().addRoofFeature('dormer')}>+ Gaube</button>
+                                    </>
+                                )}
+                                <button onClick={() => s().addRoofFeature('pv')}>+ PV-Anlage</button>
+                            </div>
+                            {(roof.features?.length ?? 0) > 0 && (
+                                <div className="hint-small">
+                                    {roof.features!.length} Dachfenster/Gauben/PV-Felder – im Grundriss anklicken zum Bearbeiten, ziehen zum Verschieben.
+                                </div>
+                            )}
+                        </>
                     )}
                     {frame && (
                         <div className="info">
-                            Firsthöhe {(roofTop(frame) - floor.height).toFixed(2).replace('.', ',')} m über den Wänden · Traufe auf {floor.height.toFixed(2).replace('.', ',')} m (Raumhöhe = Kniestock)
+                            Firsthöhe {(roofTop(frame) - frame.base).toFixed(2).replace('.', ',')} m über den Wänden · Traufe auf {frame.base.toFixed(2).replace('.', ',')} m
                         </div>
                     )}
-                    <div className="hint-small">
-                        Außenwände wachsen bis unters Dach (Giebel), Innenwände werden an der Schräge abgeschnitten. Für einen Dachboden ein eigenes Geschoss mit niedriger Raumhöhe (Kniestock) anlegen.
-                    </div>
+                    {children}
                 </>
             )}
         </>
