@@ -224,6 +224,11 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   jede Wandseite lässt sich einzeln färben (im Panel nach dem angrenzenden Raum benannt)
 - Böden: Parkett, Fliesen, Naturstein, Teppich oder einfarbig – als Standard und pro Raum, in beliebiger Farbe
 - Objekte: Farbe pro Material des Modells (z. B. Bezug, Kissen und Füße eines Sofas), auch bei importierten Modellen
+- Objekte: **Texturen** pro Material (Eigenschaften → Texturen): die Textur eines importierten Modells behalten oder
+  entfernen, ein Muster auflegen (Holz, Fliesen, Stein, Teppich, Pflaster, Kies, Rasen, Dachziegel – in der Farbe des
+  Materials) oder ein eigenes Bild hochladen (wird auf max. 1024 px verkleinert und im Projekt gespeichert, auch für andere
+  Objekte wiederverwendbar); Kachelung und Drehung einstellbar, „Gleichmäßig auflegen“ legt die Textur unabhängig von der
+  Abwicklung des Modells auf jeder Seite gleich groß auf (Modelle ohne Abwicklung bekommen das automatisch)
 
 **3D-Ansicht**
 - Gesamtes Gebäude → Stockwerk → Raum: Kamera fliegt jeweils weich auf das Ziel, obere Stockwerke fliegen samt Dach

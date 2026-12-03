@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.27.0",
+    "version": "0.28.0",
     "news": {
+      "0.28.0": {
+        "en": "Textures per material: keep or remove the model's texture, apply a pattern or an own image, tiling and rotation",
+        "de": "Texturen pro Material: Modelltextur behalten oder entfernen, Muster oder eigenes Bild auflegen, Kachelung und Drehung"
+      },
       "0.27.0": {
         "en": "Neighbour house tool: simple houses with gable, hip or flat roof, e.g. for the buildings next door",
         "de": "Werkzeug Nachbarhaus: einfache Häuser mit Sattel-, Walm- oder Flachdach, z. B. für die Nachbarbebauung"
@@ -78,10 +82,6 @@
       "0.13.0": {
         "en": "Measurement labels with name, free unit, colour and height; object menus with switches, push buttons, sliders and values (menu designer); collapsible energy flow",
         "de": "Messwert-Labels mit Name, freier Einheit, Farbe und Höhe; Objekt-Menüs mit Schaltern, Tastern, Reglern und Messwerten (Menü-Designer); Energiefluss einklappbar"
-      },
-      "0.12.0": {
-        "en": "Visible sun and moon with moon phase, PV array on the roof with energy flow (PV, consumption, battery, grid), roof lifted higher in the explosion view, live weather selectable again in the viewer",
-        "de": "Sonne und Mond mit Mondphase am Himmel, PV-Anlage auf dem Dach mit Energiefluss (PV, Verbrauch, Speicher, Netz), Dach in der Explosionsansicht höher, Live-Wetter in der Ansicht wieder wählbar"
       }
     },
     "titleLang": {

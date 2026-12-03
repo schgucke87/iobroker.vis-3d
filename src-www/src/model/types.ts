@@ -269,6 +269,30 @@ export interface SceneObject {
     behaviors?: Behavior[];
     /** Colour per model material (index in the order the materials appear in the model). */
     materialColors?: Record<string, string>;
+    /** Texture per model material (same index as materialColors). */
+    materialTextures?: Record<string, MaterialTexture>;
+}
+
+/** The texture of one material of a placed object. */
+export interface MaterialTexture {
+    /**
+     * undefined: the model's own texture (if it has one); 'none': plain colour;
+     * a pattern name (see TEXTURE_PATTERNS); 'img:<id>': an image of Project.textures.
+     */
+    src?: string;
+    /** How often the texture repeats across the surface (1 = as it comes). */
+    repeat?: number;
+    /** Rotation in degrees. */
+    rotate?: number;
+    /** Lay the texture evenly over all sides (box projection in metres) instead of using the model's UVs. */
+    project?: boolean;
+}
+
+/** An image used as texture, stored in the project (data URL, at most 1024 px). */
+export interface ProjectTexture {
+    id: string;
+    name: string;
+    src: string;
 }
 
 export type RoofType = 'flat' | 'shed' | 'gable' | 'hip' | 'pyramid';
@@ -432,6 +456,8 @@ export interface Project {
     floors: Floor[];
     /** Imported assets used by this project (built-in assets are not listed). */
     assets: Record<string, AssetMeta>;
+    /** Images used as object textures. */
+    textures?: Record<string, ProjectTexture>;
     style?: Partial<ProjectStyle>;
 }
 

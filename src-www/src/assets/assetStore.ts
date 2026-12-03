@@ -12,6 +12,8 @@ import { createBuiltin, isBuiltin } from './builtin';
 import { mergeModel } from './optimize';
 import { canCompress, gunzip, gzip, isGzip } from './gzip';
 import type { FileStore } from '../iobroker/backend';
+import type { MaterialTexture, ProjectTexture } from '../model/types';
+import { applyTexture, boxProjected, isDefaultTexture } from './materialTextures';
 
 let remote: FileStore | null = null;
 /** Store models in ioBroker's file storage instead of the browser's IndexedDB. */
@@ -134,6 +136,8 @@ export interface ModelMaterial {
     index: number;
     name: string;
     color: string;
+    /** The model's own texture, if it has one. */
+    texture?: THREE.Texture;
 }
 
 /** The distinct materials of a model, in a stable order. */
@@ -149,6 +153,7 @@ export function listMaterials(proto: THREE.Object3D): ModelMaterial[] {
                 index: seen.size,
                 name: mat.name || o.name || `Material ${seen.size + 1}`,
                 color: color ? `#${color.getHexString()}` : '#ffffff',
+                texture: (mat as THREE.MeshStandardMaterial).map ?? undefined,
             });
         }
     });
@@ -158,28 +163,42 @@ export function listMaterials(proto: THREE.Object3D): ModelMaterial[] {
 /**
  * Deep clone with its own materials, so each placed instance can be faded or
  * tinted independently. Geometry and textures stay shared. `colors` overrides
- * the colour of materials by their index (see listMaterials).
+ * the colour of materials by their index (see listMaterials), `textures` their
+ * texture (see materialTextures.ts; `images` are the project's uploaded ones).
  */
-export function cloneInstance(proto: THREE.Object3D, colors?: Record<string, string>): THREE.Object3D {
+export function cloneInstance(
+    proto: THREE.Object3D,
+    colors?: Record<string, string>,
+    textures?: Record<string, MaterialTexture>,
+    images?: Record<string, ProjectTexture>,
+): THREE.Object3D {
     // index the prototype's materials first; the shallow clone still shares them
     const index = new Map<THREE.Material, number>();
     for (const m of listMaterialsRaw(proto)) index.set(m, index.size);
     const copy = proto.clone(true);
     const clones = new Map<THREE.Material, THREE.Material>();
-    const cloneOf = (mat: THREE.Material) => {
+    /** Materials whose meshes get the even projection; null: only where the mesh has no UVs. */
+    const project = new Map<THREE.Material, boolean>();
+    const cloneOf = (mat: THREE.Material, hasUv: boolean) => {
         let c = clones.get(mat);
         if (!c) {
             c = mat.clone();
-            const override = colors?.[String(index.get(mat))];
+            const key = String(index.get(mat));
+            const override = colors?.[key];
             const std = c as THREE.MeshStandardMaterial;
             if (override && std.color) std.color.set(override);
+            const tex = textures?.[key];
+            if (tex && !isDefaultTexture(tex)) project.set(c, applyTexture(c, tex, override, images, hasUv));
             clones.set(mat, c);
         }
         return c;
     };
     copy.traverse(o => {
         const m = o as THREE.Mesh;
-        if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(cloneOf) : cloneOf(m.material);
+        if (!m.isMesh) return;
+        const hasUv = !!m.geometry.attributes.uv;
+        m.material = Array.isArray(m.material) ? m.material.map(x => cloneOf(x, hasUv)) : cloneOf(m.material, hasUv);
+        if (!Array.isArray(m.material) && project.get(m.material)) m.geometry = boxProjected(m.geometry);
     });
     return copy;
 }

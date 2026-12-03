@@ -11,10 +11,12 @@ import { detectRooms, wallSideRooms } from '../geometry/rooms';
 import { ColorField } from './Style';
 import { FLOOR_MATERIALS, projectStyle, SWATCHES } from '../model/style';
 import { listMaterials, loadAsset, type ModelMaterial } from '../assets/assetStore';
+import { imageFileToTexture, imageId, isDefaultTexture, isPattern, TEXTURE_PATTERNS, textureThumb } from '../assets/materialTextures';
+import { surfaceTexture } from '../view3d/textures';
 import { pointInPolygon } from '../geometry/vec';
 import { computeWallGeometry } from '../geometry/walls';
 import { readImageFile } from '../storage/local';
-import type { FloorMaterial, GroundMaterial, Opening, Roof, RoofFeature, RoofType } from '../model/types';
+import type { FloorMaterial, GroundMaterial, MaterialTexture, Opening, Roof, RoofFeature, RoofType } from '../model/types';
 import { HOUSE_ROOFS, isShapeId, parseShapeId, SHAPE_KINDS, shapeAssetId, shapeTop, type HouseRoof, type ShapeKind, type ShapeParams } from '../geometry/shapes';
 import { defaultStair, defaultSteps, parseStairId, RAILINGS, STAIR_TYPES, stairAssetId, isStairId, type Railing, type StairParams, type StairType } from '../geometry/stairs';
 import { DEFAULT_ROOF, ROOF_TYPES, roofFrame, roofTop } from '../geometry/roof';
@@ -515,6 +517,7 @@ function ObjectProps({ id }: { id: string }) {
                 </Section>
             )}
             <ObjectColors id={id} />
+            <ObjectTextures id={id} />
             {!stair && (
                 <Section id="object.size" icon="📐" title="Größe" summary={`${dims.map(v => de(v)).join(' × ')} m`}>
                     <label className="field check">
@@ -756,6 +759,139 @@ function ObjectColors({ id }: { id: string }) {
             {o.materialColors && (
                 <button className="small" onClick={() => useEditor.getState().updateObject(id, { materialColors: undefined })}>
                     Alle Farben zurücksetzen
+                </button>
+            )}
+        </Section>
+    );
+}
+
+/** Hook: the model's materials (null while loading). */
+function useModelMaterials(assetId: string) {
+    const [materials, setMaterials] = useState<ModelMaterial[] | null>(null);
+    useEffect(() => {
+        let alive = true;
+        setMaterials(null);
+        void loadAsset(assetId).then(proto => alive && setMaterials(proto ? listMaterials(proto) : []));
+        return () => {
+            alive = false;
+        };
+    }, [assetId]);
+    return materials;
+}
+
+/** Textures of the model's materials: keep, remove or replace them (pattern or own image), repeat and turn them. */
+function ObjectTextures({ id }: { id: string }) {
+    const floor = useEditor(activeFloor);
+    const images = useEditor(s => s.project.textures);
+    const o = floor.objects[id];
+    const materials = useModelMaterials(o.assetId);
+    const [busy, setBusy] = useState(false);
+    if (!materials?.length) return null;
+
+    const groups = new Map<string, ModelMaterial[]>();
+    for (const m of materials) groups.set(m.name, [...(groups.get(m.name) ?? []), m]);
+    const own = materials.filter(m => m.texture).length;
+    const changed = Object.keys(o.materialTextures ?? {}).length;
+    const set = (list: ModelMaterial[], t: MaterialTexture | undefined) =>
+        useEditor.getState().setMaterialTexture(
+            id,
+            list.map(m => m.index),
+            t && !isDefaultTexture(t) ? t : undefined,
+        );
+    const upload = (list: ModelMaterial[], current: MaterialTexture) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            setBusy(true);
+            try {
+                const img = await imageFileToTexture(file);
+                const st = useEditor.getState();
+                st.beginGesture();
+                const tid = st.addTexture(img);
+                set(list, { ...current, src: `img:${tid}` });
+                st.endGesture();
+            } catch (e) {
+                alert(e instanceof Error ? e.message : String(e));
+            } finally {
+                setBusy(false);
+            }
+        };
+        input.click();
+    };
+
+    return (
+        <Section
+            id="object.textures"
+            icon="🧱"
+            title="Texturen"
+            summary={`${own ? `${own} im Modell` : 'keine im Modell'}${changed ? ` · ${changed} angepasst` : ''}`}
+        >
+            {[...groups].map(([name, list]) => {
+                const m = list[0];
+                const t = o.materialTextures?.[m.index] ?? {};
+                const img = imageId(t.src);
+                const color = o.materialColors?.[m.index] ?? m.color;
+                const preview =
+                    t.src === 'none' ? null
+                    : isPattern(t.src) ? (surfaceTexture(t.src, color)?.texture.image as HTMLCanvasElement | undefined)?.toDataURL() ?? null
+                    : img ? (images?.[img]?.src ?? null)
+                    : textureThumb(m.texture);
+                const value = t.src ?? (m.texture ? '' : 'none');
+                const active = value !== 'none';
+                return (
+                    <div key={name} className="texture-field">
+                        <div className="texture-head">
+                            <span className="texture-thumb" style={preview ? { backgroundImage: `url(${preview})` } : { background: color }} />
+                            <span className="texture-name" title={name}>{name}</span>
+                        </div>
+                        <select
+                            value={value}
+                            disabled={busy}
+                            onChange={e => {
+                                const v = e.target.value;
+                                if (v === 'upload') upload(list, t);
+                                else set(list, { ...t, src: v === '' ? undefined : v === 'none' && !m.texture ? undefined : v });
+                            }}
+                        >
+                            {m.texture && <option value="">Textur des Modells</option>}
+                            <option value="none">{m.texture ? 'Ohne Textur (nur Farbe)' : 'Keine Textur'}</option>
+                            <optgroup label="Muster (in der Farbe des Materials)">
+                                {Object.entries(TEXTURE_PATTERNS).map(([k, label]) => (
+                                    <option key={k} value={k}>
+                                        {label}
+                                    </option>
+                                ))}
+                            </optgroup>
+                            {images && Object.keys(images).length > 0 && (
+                                <optgroup label="Eigene Bilder">
+                                    {Object.values(images).map(im => (
+                                        <option key={im.id} value={`img:${im.id}`}>
+                                            {im.name}
+                                        </option>
+                                    ))}
+                                </optgroup>
+                            )}
+                            <option value="upload">{busy ? 'Bild wird geladen …' : 'Bild hochladen …'}</option>
+                        </select>
+                        {active && (
+                            <>
+                                <NumberField label="Kachelung" value={t.repeat ?? 1} step={0.1} min={0.05} unit="×" onChange={v => set(list, { ...t, repeat: v > 0 ? v : 1 })} />
+                                <NumberField label="Drehung" value={t.rotate ?? 0} step={15} unit="°" onChange={v => set(list, { ...t, rotate: ((v % 360) + 360) % 360 || undefined })} />
+                                <label className="field check" title="Ignoriert die Abwicklung des Modells und legt die Textur auf jeder Seite gleich groß auf (1 Kachel ≈ 1 m bzw. Mustergröße)">
+                                    <input type="checkbox" checked={!!t.project} onChange={e => set(list, { ...t, project: e.target.checked || undefined })} />
+                                    <span>Gleichmäßig auflegen (in Metern)</span>
+                                </label>
+                            </>
+                        )}
+                    </div>
+                );
+            })}
+            {o.materialTextures && (
+                <button className="small" onClick={() => set(materials, undefined)}>
+                    Alle Texturen zurücksetzen
                 </button>
             )}
         </Section>

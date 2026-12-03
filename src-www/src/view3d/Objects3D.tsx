@@ -13,6 +13,7 @@ import { openObjectMenu } from '../ui/ObjectMenu';
 import { INDOOR_DECAY, OUTDOOR_DECAY } from './LightCulling';
 import { LampLight } from './LightPool';
 import { useLabelFilter } from '../ui/Favorites';
+import { useEditor } from '../model/store';
 
 /** Loads an asset prototype; re-loads when the asset store changes. */
 export function useAssetPrototype(id: string | null | undefined): THREE.Object3D | null {
@@ -36,7 +37,7 @@ export function useAssetPrototype(id: string | null | undefined): THREE.Object3D
 const SELECT_COLOR = '#3b74e8';
 
 export interface ObjectInstanceProps {
-    obj: Pick<SceneObject, 'x' | 'y' | 'elevation' | 'rotation' | 'scale' | 'behaviors' | 'materialColors' | 'mirror'> & { id?: string };
+    obj: Pick<SceneObject, 'x' | 'y' | 'elevation' | 'rotation' | 'scale' | 'behaviors' | 'materialColors' | 'materialTextures' | 'mirror'> & { id?: string };
     asset: AssetMeta;
     selected?: boolean;
     ghost?: boolean;
@@ -53,9 +54,11 @@ export interface ObjectInstanceProps {
 export function ObjectInstance({ obj, asset, selected, ghost, interactive, lightOutside, onClick, onPointerDown, groupRef }: ObjectInstanceProps) {
     const proto = useAssetPrototype(asset.id);
     const colorKey = JSON.stringify(obj.materialColors ?? {});
+    const textureKey = JSON.stringify(obj.materialTextures ?? {});
+    const images = useEditor(s => s.project.textures);
     const instance = useMemo(() => {
         if (!proto) return null;
-        const inst = cloneInstance(proto, JSON.parse(colorKey));
+        const inst = cloneInstance(proto, JSON.parse(colorKey), JSON.parse(textureKey), images);
         if (ghost) {
             inst.traverse(o => {
                 const m = o as THREE.Mesh;
@@ -70,12 +73,17 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
             });
         }
         return inst;
-    }, [proto, ghost, colorKey]);
+    }, [proto, ghost, colorKey, textureKey, images]);
     useEffect(
         () => () =>
             instance?.traverse(o => {
                 const m = o as THREE.Mesh;
-                if (m.isMesh) (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => x.dispose());
+                if (!m.isMesh) return;
+                (Array.isArray(m.material) ? m.material : [m.material]).forEach(x => {
+                    const map = (x as THREE.MeshStandardMaterial).map;
+                    if (map?.userData.instanceOwned) map.dispose();
+                    x.dispose();
+                });
             }),
         [instance],
     );

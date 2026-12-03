@@ -2,7 +2,7 @@ import { isShapeId, shapeMeta, type ShapeKind } from '../geometry/shapes';
 import { isStairId, stairMeta } from '../geometry/stairs';
 import { create } from 'zustand';
 import { temporal } from 'zundo';
-import type { AssetMeta, Floor, Opening, Project, ProjectStyle, RoofFeature, RoomMeta, SceneObject, Vec2, Wall } from './types';
+import type { AssetMeta, Floor, MaterialTexture, Opening, ProjectTexture, Project, ProjectStyle, RoofFeature, RoomMeta, SceneObject, Vec2, Wall } from './types';
 import * as ops from './ops';
 import { detectRooms, wallSideRooms } from '../geometry/rooms';
 import { computeWallGeometry } from '../geometry/walls';
@@ -113,6 +113,10 @@ export interface EditorState {
     addAsset(meta: AssetMeta): void;
     removeAsset(id: string): void;
     addObject(o: Omit<SceneObject, 'id'>): string;
+    /** Stores an image for use as texture; returns its id. */
+    addTexture(t: Omit<ProjectTexture, 'id'>): string;
+    /** Sets (or with undefined resets) the texture of some materials of an object; images nothing uses any more are dropped. */
+    setMaterialTexture(objectId: string, indices: number[], t: MaterialTexture | undefined): void;
     updateObject(id: string, patch: Partial<Omit<SceneObject, 'id'>>): void;
     duplicateObject(id: string): void;
     rotateSelection(degrees: number): void;
@@ -445,6 +449,34 @@ export const useEditor = create<EditorState>()(
                             selection: null,
                         };
                     }),
+                addTexture: t => {
+                    const id = ops.uid('t');
+                    set(s => ({ project: { ...s.project, textures: { ...s.project.textures, [id]: { ...t, id } } } }));
+                    return id;
+                },
+                setMaterialTexture: (objectId, indices, t) => {
+                    get().editFloor(f => {
+                        const o = f.objects[objectId];
+                        if (!o) return;
+                        const mt = { ...(o.materialTextures ?? {}) };
+                        for (const i of indices) {
+                            if (t) mt[i] = t;
+                            else delete mt[i];
+                        }
+                        o.materialTextures = Object.keys(mt).length ? mt : undefined;
+                    });
+                    set(s => {
+                        const textures = s.project.textures;
+                        if (!textures) return {};
+                        const used = new Set<string>();
+                        for (const f of s.project.floors)
+                            for (const o of Object.values(f.objects))
+                                for (const m of Object.values(o.materialTextures ?? {})) if (m.src?.startsWith('img:')) used.add(m.src.slice(4));
+                        const kept = Object.fromEntries(Object.entries(textures).filter(([id]) => used.has(id)));
+                        if (Object.keys(kept).length === Object.keys(textures).length) return {};
+                        return { project: { ...s.project, textures: Object.keys(kept).length ? kept : undefined } };
+                    });
+                },
                 addObject: o => {
                     const id = ops.uid('o');
                     get().editFloor(f => void (f.objects[id] = { ...o, id }));
