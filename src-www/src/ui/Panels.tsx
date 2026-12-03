@@ -7,7 +7,7 @@ import { activeFloor, findAsset, floorElevations, selectedObjectIds, useEditor }
 import { MOUNT_LABELS } from './Library';
 import { BehaviorList } from './Behaviors';
 import { MenuDesigner } from './MenuDesigner';
-import { comfortHumidity, comfortTemp, TEMP_PRESETS } from '../model/roomSensors';
+import { comfortHumidity, comfortTemp, TEMP_PRESETS, tempPresetFor } from '../model/roomSensors';
 import { StateIdField } from './Datapoints';
 import { detectRooms, wallSideRooms } from '../geometry/rooms';
 import { ColorField } from './Style';
@@ -1235,7 +1235,7 @@ function ComfortFields({ anchor, meta }: { anchor: Vec2; meta: RoomMeta | undefi
     const comfort = meta?.comfort;
     const temp = comfortTemp(meta);
     const hum = comfortHumidity(meta);
-    const auto = TEMP_PRESETS.find(p => p.match.test((meta?.name ?? '').toLowerCase()))!;
+    const auto = tempPresetFor(meta?.name);
     const preset = comfort?.temp ? TEMP_PRESETS.find(p => p.range[0] === comfort.temp![0] && p.range[1] === comfort.temp![1]) : undefined;
     const set = (patch: Partial<NonNullable<RoomMeta['comfort']>>) => {
         const next = { ...comfort, ...patch };

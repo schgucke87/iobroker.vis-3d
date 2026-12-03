@@ -26,6 +26,9 @@ describe('room sensors', () => {
     it('uses the comfort range of the room', () => {
         expect(comfortTemp({ name: 'Schlafzimmer' })).toEqual([16, 19]);
         expect(comfortTemp({ name: 'Gäste-WC' })).toEqual([21, 24]);
+        // a room without a name (or without any room data) must not break the panel
+        expect(comfortTemp({ name: '' })).toEqual([19, 23]);
+        expect(comfortTemp(undefined)).toEqual([19, 23]);
         expect(comfortTemp({ name: 'Wohnzimmer' })).toEqual([19, 23]);
         expect(comfortTemp({ name: 'Schlafzimmer', comfort: { temp: [15, 17] } })).toEqual([15, 17]);
         expect(comfortHumidity({ name: 'Bad' })).toEqual([40, 70]);

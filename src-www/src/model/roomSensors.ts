@@ -28,8 +28,14 @@ export const TEMP_PRESETS: { name: string; match: RegExp; range: Range }[] = [
     { name: 'Flur / Treppenhaus', match: /flur|diele|treppe|eingang|corridor|hall|stair/, range: [17, 21] },
     { name: 'Keller / Hauswirtschaft', match: /keller|hauswirt|wasch|heizung|vorrat|abstell|lager|basement|laundry|storage/, range: [14, 20] },
     { name: 'Garage / Werkstatt', match: /garage|werkstatt|schuppen|gartenhaus|carport|workshop|shed/, range: [5, 18] },
-    { name: 'Wohnraum / Büro', match: /./, range: [19, 23] },
+    { name: 'Wohnraum / Büro', match: /^/, range: [19, 23] },
 ];
+
+/** The kind of room a name stands for (a room without a name counts as a living room). */
+export function tempPresetFor(name: string | undefined) {
+    const n = (name ?? '').toLowerCase();
+    return TEMP_PRESETS.find(p => p.match.test(n)) ?? TEMP_PRESETS[TEMP_PRESETS.length - 1];
+}
 export const DEFAULT_HUMIDITY: Range = [40, 60];
 /** Bathrooms are allowed to be damper for a while after a shower. */
 const BATH_HUMIDITY: Range = [40, 70];
@@ -37,8 +43,7 @@ const BATH_HUMIDITY: Range = [40, 70];
 /** The comfort temperature of a room: its own setting, else by its name. */
 export function comfortTemp(meta: { name?: string; comfort?: { temp?: Range } } | undefined): Range {
     if (meta?.comfort?.temp) return meta.comfort.temp;
-    const n = (meta?.name ?? '').toLowerCase();
-    return TEMP_PRESETS.find(p => p.match.test(n))!.range;
+    return tempPresetFor(meta?.name).range;
 }
 
 export function comfortHumidity(meta: { name?: string; comfort?: { humidity?: Range } } | undefined): Range {
