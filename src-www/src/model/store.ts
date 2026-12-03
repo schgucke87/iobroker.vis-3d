@@ -1,3 +1,4 @@
+import { isShapeId, shapeMeta } from '../geometry/shapes';
 import { isStairId, stairMeta } from '../geometry/stairs';
 import { create } from 'zustand';
 import { temporal } from 'zundo';
@@ -10,7 +11,7 @@ import { newRoofFeature } from '../geometry/roofFeatures';
 import { pointInPolygon } from '../geometry/vec';
 import { builtinAssets } from '../assets/builtin';
 
-export type Tool = 'select' | 'wall' | 'area' | 'door' | 'window' | 'calibrate' | 'background' | 'place';
+export type Tool = 'select' | 'wall' | 'area' | 'sketch' | 'door' | 'window' | 'calibrate' | 'background' | 'place';
 export type ViewMode = 'split' | '2d' | '3d';
 
 export type Selection =
@@ -154,6 +155,7 @@ export function selectedObjectIds(s: Pick<EditorState, 'selection' | 'multi' | '
 
 export function findAsset(p: Project, id: string): AssetMeta | undefined {
     if (isStairId(id)) return stairMeta(id);
+    if (isShapeId(id)) return shapeMeta(id);
     return p.assets[id] ?? builtinAssets().find(a => a.id === id);
 }
 

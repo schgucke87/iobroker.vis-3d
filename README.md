@@ -70,7 +70,15 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - „+ Garten / Außenbereich“: Außenbereich auf Geländehöhe. Mit dem Werkzeug **Bereich** (B) Flächen umranden
   (unsichtbare Grenzen) – jede geschlossene Fläche ist ein Bereich wie ein Raum: z. B. zwei Terrassen, Wege, Beete,
   mit Name, Belag (Pflaster, Holzterrasse, Naturstein, Kies, Rasen …), ioBroker-Raum, Temperatur und Vorschlägen;
-  Mauern o. Ä. mit dem Werkzeug Wand
+  Mauern o. Ä. mit dem Werkzeug Wand; Objekte außerhalb der Bereiche stehen auf dem Gelände (nicht mehr in der Luft)
+
+**Skizze (S)**
+- Eigene Objekte direkt im 2D-Plan zeichnen, z. B. am Grundriss-Bild entlang: Umriss Punkt für Punkt klicken
+  (Startpunkt, Doppelklick, Enter oder Rechtsklick schließt ihn; Länge tippen + Enter; Rücktaste nimmt den letzten
+  Punkt zurück) oder ein Rechteck aufziehen – mit Raster- und Wandfang
+- Drei Arten: **Block** (massiv: Arbeitsplatte, Schrank, Podest, Mauer), **Rahmen** mit Füllung (Hochbeet, Pool,
+  Sandkasten) und **Hecke**; Höhe, Randstärke und Füllung in der Eigenschaften-Leiste, Farben pro Material
+- Eine Skizze ist ein normales Objekt: verschieben, drehen, skalieren, Verhalten (ioBroker) und Rückgängig wie bei Möbeln
 
 **Modelle & Einrichtung**
 - Import von GLB/glTF, OBJ (+MTL), FBX und STL per Dateiauswahl oder Drag & Drop; Texturen und .bin-Dateien einfach mit auswählen

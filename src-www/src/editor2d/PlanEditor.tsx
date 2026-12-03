@@ -1,4 +1,5 @@
 import { isStairId, stairTreadOutlines } from '../geometry/stairs';
+import { isShapeId, SHAPE_KINDS, shapeAssetId, shapeFromOutline, shapeOutline, type ShapeKind } from '../geometry/shapes';
 import { stairOpenings } from '../model/stairOpenings';
 import { HIT_AREAS, usePrefs } from '../ui/prefs';
 import { applyProposals, discardProposals, toggleProposal, useWallProposals, type WallProposal } from './wallProposals';
@@ -11,7 +12,7 @@ import { featureFootprint, pvLayout } from '../geometry/roofFeatures';
 import * as ops from '../model/ops';
 import { computeWallGeometry, clampOpening, openingRange, pointOnWall, type WallFrame } from '../geometry/walls';
 import { detectRooms } from '../geometry/rooms';
-import { add, dist, dot, pointInPolygon, projectOnSegment, scale, sub } from '../geometry/vec';
+import { add, dist, dot, interiorPoint, pointInPolygon, projectOnSegment, scale, sub } from '../geometry/vec';
 import { snapPoint, type SnapResult } from './snapping';
 
 interface View {
@@ -33,7 +34,9 @@ type Drag =
     /** two fingers: zoom and move the view */
     | { kind: 'pinch'; dist: number; mid: [number, number]; view: View }
     /** placing with a finger: the preview follows it, lifting it places the object */
-    | { kind: 'placeTouch' };
+    | { kind: 'placeTouch' }
+    /** sketch: pressed on the first point; dragging draws a rectangle */
+    | { kind: 'sketchRect'; start: Vec2; moved: boolean };
 
 const MOUNT_ORDER = { floor: 0, wall: 1, ceiling: 2 } as const;
 const fmt = (m: number) => `${m.toFixed(2).replace('.', ',')} m`;
@@ -60,6 +63,24 @@ export function PlanEditor() {
     const [drawFrom, setDrawFrom] = useState<{ target: ops.AttachTarget; point: Vec2 } | null>(null);
     const [typed, setTyped] = useState('');
     const [calib, setCalib] = useState<Vec2[]>([]);
+    /** Sketch tool: the outline clicked so far, and what it becomes. */
+    const [sketch, setSketch] = useState<Vec2[]>([]);
+    const [sketchKind, setSketchKind] = useState<ShapeKind>(() => {
+        try {
+            const k = localStorage.getItem('vis3d.sketchKind') as ShapeKind | null;
+            return k && k in SHAPE_KINDS ? k : 'block';
+        } catch {
+            return 'block';
+        }
+    });
+    const chooseSketchKind = (k: ShapeKind) => {
+        setSketchKind(k);
+        try {
+            localStorage.setItem('vis3d.sketchKind', k);
+        } catch {
+            /* storage blocked */
+        }
+    };
     const [calibLen, setCalibLen] = useState('');
     const drag = useRef<Drag | null>(null);
     const fitted = useRef<string | null>(null);
@@ -134,7 +155,27 @@ export function PlanEditor() {
         setDrawFrom(null);
         setTyped('');
         setCalib([]);
+        setSketch([]);
     }, [tool, floor.id]);
+
+    /** Turns the outline into an object, selects it and returns to the select tool. */
+    const finishSketch = (outline: Vec2[]) => {
+        setSketch([]);
+        setTyped('');
+        const sh = shapeFromOutline(outline, sketchKind);
+        if (!sh) return;
+        const id = api().addObject({
+            assetId: shapeAssetId(sh.params),
+            name: sketchKind === 'hedge' ? 'Hecke' : undefined,
+            x: sh.x,
+            y: sh.y,
+            elevation: 0,
+            rotation: 0,
+            scale: [1, 1, 1],
+        });
+        api().setTool('select');
+        api().select({ kind: 'object', id });
+    };
 
     const toPlan = (e: { clientX: number; clientY: number }): Vec2 => {
         const r = svgRef.current!.getBoundingClientRect();
@@ -356,6 +397,18 @@ export function PlanEditor() {
             setTyped('');
             return;
         }
+        if (tool === 'sketch') {
+            const s = snap(p, e, { from: sketch[sketch.length - 1] });
+            // back at the start: the outline is closed
+            if (sketch.length >= 3 && dist(s.point, sketch[0]) < 10 * mpp) {
+                finishSketch(sketch);
+                return;
+            }
+            if (!sketch.length) drag.current = { kind: 'sketchRect', start: s.point, moved: false };
+            setSketch(pts => [...pts, s.point]);
+            setTyped('');
+            return;
+        }
         if (tool === 'door' || tool === 'window') {
             const prev = openingPreview(p);
             if (prev) api().addOpening(prev.frame.wall.id, tool, prev.u);
@@ -535,7 +588,14 @@ export function PlanEditor() {
             return;
         }
 
+        if (d?.kind === 'sketchRect') {
+            const c = snap(p, e);
+            if (dist(c.point, d.start) > 12 * mpp) d.moved = true;
+            setCursor(c);
+            return;
+        }
         if (drawing) setCursor(snap(p, e, { from: drawFrom?.point }));
+        else if (tool === 'sketch') setCursor(snap(p, e, { from: sketch[sketch.length - 1] }));
         else if (tool === 'door' || tool === 'window') setHoverPreview(openingPreview(p));
         else if (tool === 'place') setPlacePoint(p);
         else if (tool === 'calibrate') setCursor({ point: p, target: { kind: 'point', point: p }, kind: 'free', guides: [] });
@@ -553,6 +613,15 @@ export function PlanEditor() {
         }
         drag.current = null;
         if (!d) return;
+        if (d.kind === 'sketchRect') {
+            // dragged from the first point: a rectangle (with the grid's snapping)
+            if (d.moved) {
+                const b = snap(toPlan(e), e).point;
+                const a = d.start;
+                finishSketch([a, [b[0], a[1]], b, [a[0], b[1]]]);
+            }
+            return;
+        }
         if (d.kind === 'placeTouch') {
             const pl = placement(toPlan(e), e);
             if (pl && placeAsset) {
@@ -571,6 +640,11 @@ export function PlanEditor() {
             if (!d.moved && e.button === 2 && drawing) {
                 setDrawFrom(null);
                 setTyped('');
+            }
+            // right click: closes the outline (or drops a started one)
+            if (!d.moved && e.button === 2 && tool === 'sketch') {
+                if (sketch.length >= 3) finishSketch(sketch);
+                else setSketch([]);
             }
             return;
         }
@@ -618,6 +692,29 @@ export function PlanEditor() {
                 setDrawFrom(null);
                 setTyped('');
                 setCalib([]);
+                setSketch([]);
+                return;
+            }
+            if (tool === 'sketch' && sketch.length) {
+                const last = sketch[sketch.length - 1];
+                if (/^[0-9]$/.test(e.key) || ((e.key === ',' || e.key === '.') && !typed.includes(','))) {
+                    setTyped(t => t + (e.key === '.' ? ',' : e.key));
+                    e.preventDefault();
+                } else if (e.key === 'Backspace') {
+                    // a typed length first, then the last point
+                    if (typed) setTyped(t => t.slice(0, -1));
+                    else setSketch(pts => pts.slice(0, -1));
+                    e.preventDefault();
+                    e.stopPropagation();
+                } else if (e.key === 'Enter') {
+                    const length = parseFloat(typed.replace(',', '.'));
+                    const v = cursor ? sub(cursor.point, last) : ([0, 0] as Vec2);
+                    const l = Math.hypot(v[0], v[1]);
+                    if (typed && length > 0 && l > 1e-6) setSketch(pts => [...pts, add(last, scale(v, length / l))]);
+                    else if (sketch.length >= 3) finishSketch(sketch);
+                    setTyped('');
+                    e.preventDefault();
+                }
                 return;
             }
             if (!drawing || !drawFrom) return;
@@ -642,7 +739,7 @@ export function PlanEditor() {
         };
         window.addEventListener('keydown', onKey, true);
         return () => window.removeEventListener('keydown', onKey, true);
-    }, [tool, drawFrom, typed, cursor, api]);
+    }, [tool, drawFrom, typed, cursor, api, sketch, sketchKind]);
 
     // ---------- rendering ----------
     const vb = `${view.x} ${view.y} ${size.w / view.s} ${size.h / view.s}`;
@@ -686,7 +783,11 @@ export function PlanEditor() {
                 }}
                 onPointerLeave={() => !drag.current && (setCursor(null), setHoverPreview(null), setPlacePoint(null))}
                 onWheel={onWheel}
-                onDoubleClick={() => drawing && (setDrawFrom(null), setTyped(''))}
+                onDoubleClick={() => {
+                    if (drawing) (setDrawFrom(null), setTyped(''));
+                    // the double click added its point twice: finishSketch drops repeated points
+                    else if (tool === 'sketch' && sketch.length >= 3) finishSketch(sketch);
+                }}
                 onContextMenu={e => e.preventDefault()}
             >
                 <defs>
@@ -796,7 +897,8 @@ export function PlanEditor() {
                 {objectsDrawn.map(({ o, asset }) => (
                     <ObjectSymbol
                         key={o.id}
-                        poly={objectFootprint(o, asset)}
+                        poly={shapeOutline(o) ?? objectFootprint(o, asset)}
+                        sketch={isShapeId(o.assetId)}
                         rotation={o.rotation}
                         center={[o.x, o.y]}
                         depth={asset.size[2] * o.scale[2]}
@@ -878,6 +980,43 @@ export function PlanEditor() {
                     </>
                 )}
 
+                {tool === 'sketch' && (() => {
+                    const d = drag.current;
+                    if (d?.kind === 'sketchRect' && d.moved && cursor) {
+                        const a = d.start;
+                        const b = cursor.point;
+                        const rect: Vec2[] = [a, [b[0], a[1]], b, [a[0], b[1]]];
+                        return (
+                            <g className="sketch-preview">
+                                <polygon points={ptsAttr(rect)} />
+                                <Dimension a={a} b={[b[0], a[1]]} mpp={mpp} offset={-px(14)} />
+                                <Dimension a={[b[0], a[1]]} b={b} mpp={mpp} offset={-px(14)} />
+                            </g>
+                        );
+                    }
+                    if (!sketch.length) return null;
+                    const last = sketch[sketch.length - 1];
+                    let end = cursor?.point;
+                    const typedLen = parseFloat(typed.replace(',', '.'));
+                    if (end && typed && typedLen > 0) {
+                        const v = sub(end, last);
+                        const l = Math.hypot(v[0], v[1]);
+                        if (l > 1e-6) end = add(last, scale(v, typedLen / l));
+                    }
+                    const pts = end ? [...sketch, end] : sketch;
+                    const closing = !!end && sketch.length >= 3 && dist(end, sketch[0]) < 10 * mpp;
+                    return (
+                        <g className="sketch-preview">
+                            {pts.length >= 3 && <polygon points={ptsAttr(pts)} className="sketch-fill" />}
+                            <polyline points={ptsAttr(pts)} />
+                            {sketch.map((q, i) => (
+                                <circle key={i} cx={q[0]} cy={q[1]} r={px(i === 0 ? (closing ? 8 : 5) : 3.5)} className={i === 0 ? 'sketch-start' : 'sketch-point'} />
+                            ))}
+                            {end && <Dimension a={last} b={end} mpp={mpp} offset={px(14)} label={typed ? `${typed} m` : undefined} />}
+                        </g>
+                    );
+                })()}
+
                 {cursor?.guides.map((g, i) => (
                     <line key={i} x1={g[0][0]} y1={g[0][1]} x2={g[1][0]} y2={g[1][1]} className="guide" />
                 ))}
@@ -932,6 +1071,24 @@ export function PlanEditor() {
                             : tool === 'area'
                               ? 'Bereich: Umriss klicken (z. B. eine Terrasse) – geschlossene Flächen werden zu Bereichen wie Räume'
                               : 'Klicken, um eine Wand zu beginnen'}
+                    </span>
+                )}
+                {tool === 'sketch' && (
+                    <span className="hint place-hint">
+                        {sketch.length === 0
+                            ? 'Skizze: Umriss Punkt für Punkt klicken (z. B. am Grundriss entlang) oder ein Rechteck aufziehen'
+                            : typed
+                              ? `Länge: ${typed} m – Enter übernimmt`
+                              : sketch.length < 3
+                                ? 'Nächster Punkt · Länge tippen + Enter · Rücktaste: Punkt zurück · Esc: abbrechen'
+                                : 'Startpunkt, Doppelklick, Enter oder Rechtsklick: fertig · Rücktaste: Punkt zurück'}
+                        <span className="seg">
+                            {(Object.keys(SHAPE_KINDS) as ShapeKind[]).map(k => (
+                                <button key={k} className={sketchKind === k ? 'active' : ''} title={SHAPE_KINDS[k].hint} onClick={() => chooseSketchKind(k)}>
+                                    {SHAPE_KINDS[k].label}
+                                </button>
+                            ))}
+                        </span>
                     </span>
                 )}
                 {(tool === 'door' || tool === 'window') && <span className="hint">Auf eine Wand klicken, um {tool === 'door' ? 'eine Tür' : 'ein Fenster'} einzusetzen</span>}
@@ -1079,24 +1236,32 @@ function ObjectSymbol(props: {
     mount: string;
     /** a stair: only the outline, its treads are drawn separately */
     stair?: boolean;
+    /** a sketched object: its drawn outline, no front marker */
+    sketch?: boolean;
     selected?: boolean;
     preview?: boolean;
     mpp: number;
 }) {
     const { front } = objectAxes(props.rotation);
     const tip = add(props.center, scale(front, props.depth / 2));
-    const cls = `object mount-${props.mount} ${props.stair ? 'stair' : ''} ${props.selected ? 'selected' : ''} ${props.preview ? 'preview' : ''}`;
+    const cls = `object mount-${props.mount} ${props.stair ? 'stair' : ''} ${props.sketch ? 'sketch' : ''} ${props.selected ? 'selected' : ''} ${props.preview ? 'preview' : ''}`;
     // label only when it fits into the footprint (in screen pixels), or when selected
     const edge = (i: number) => Math.hypot(props.poly[i + 1][0] - props.poly[i][0], props.poly[i + 1][1] - props.poly[i][1]) / props.mpp;
-    const fits = Math.max(edge(0), edge(1)) > props.label.length * 6 + 6 && Math.min(edge(0), edge(1)) > 14;
+    // a sketch's label sits inside its outline (an L's box centre can be outside it)
+    const at = props.sketch ? interiorPoint(props.poly) : props.center;
+    const xs = props.poly.map(q => q[0]);
+    const ys = props.poly.map(q => q[1]);
+    const fits = props.sketch
+        ? (Math.max(...xs) - Math.min(...xs)) / props.mpp > props.label.length * 6 + 6 && (Math.max(...ys) - Math.min(...ys)) / props.mpp > 14
+        : Math.max(edge(0), edge(1)) > props.label.length * 6 + 6 && Math.min(edge(0), edge(1)) > 14;
     const showLabel = props.selected || (fits && props.mount !== 'ceiling');
     return (
         <g className={cls}>
             <polygon points={ptsAttr(props.poly)} />
             {/* front edge marker */}
-            <line x1={props.center[0]} y1={props.center[1]} x2={tip[0]} y2={tip[1]} className="object-front" />
+            {!props.sketch && <line x1={props.center[0]} y1={props.center[1]} x2={tip[0]} y2={tip[1]} className="object-front" />}
             {showLabel && (
-                <text x={props.center[0]} y={props.center[1]} fontSize={10 * props.mpp} textAnchor="middle" dominantBaseline="central">
+                <text x={at[0]} y={at[1]} fontSize={10 * props.mpp} textAnchor="middle" dominantBaseline="central">
                     {props.label}
                 </text>
             )}

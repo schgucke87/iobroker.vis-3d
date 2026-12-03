@@ -15,7 +15,7 @@
  * position · rotation · scale applied to a local box (`min`, `max`, unscaled).
  */
 import { useMemo, useRef, useState } from 'react';
-import { Html } from '@react-three/drei';
+import { Html } from './Html';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 

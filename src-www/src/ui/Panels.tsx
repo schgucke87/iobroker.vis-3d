@@ -15,6 +15,7 @@ import { pointInPolygon } from '../geometry/vec';
 import { computeWallGeometry } from '../geometry/walls';
 import { readImageFile } from '../storage/local';
 import type { FloorMaterial, GroundMaterial, Opening, Roof, RoofFeature, RoofType } from '../model/types';
+import { isShapeId, parseShapeId, SHAPE_KINDS, shapeAssetId, type ShapeKind, type ShapeParams } from '../geometry/shapes';
 import { defaultStair, defaultSteps, parseStairId, RAILINGS, STAIR_TYPES, stairAssetId, isStairId, type Railing, type StairParams, type StairType } from '../geometry/stairs';
 import { DEFAULT_ROOF, ROOF_TYPES, roofFrame, roofTop } from '../geometry/roof';
 import { pvLayout, PV_DEFAULT_WP, PV_MODULE } from '../geometry/roofFeatures';
@@ -485,7 +486,7 @@ function ObjectProps({ id }: { id: string }) {
     const setUniform = (target: number) => scaleBy(target / uniform);
     return (
         <>
-            <PanelTitle icon={stair ? '🪜' : '📦'}>{o.name || asset?.name || 'Objekt'}</PanelTitle>
+            <PanelTitle icon={stair ? '🪜' : isShapeId(o.assetId) ? '✎' : '📦'}>{o.name || asset?.name || 'Objekt'}</PanelTitle>
             <div className="info">{asset ? `${asset.name} · ${MOUNT_LABELS[asset.mount]}` : 'Modell fehlt'}</div>
             <Section id="object.main" icon="📍" title="Name & Lage" summary={`${de(o.x)} / ${de(o.y)} m${o.elevation ? ` · ${de(o.elevation)} m hoch` : ''} · ${deg}°`} defaultOpen>
             <label className="field">
@@ -507,6 +508,7 @@ function ObjectProps({ id }: { id: string }) {
             </div>
             </Section>
             {stair && <StairProps id={id} />}
+            {isShapeId(o.assetId) && <ShapeProps id={id} />}
             {!stair && (
                 <Section id="object.behaviors" icon="⚙" title="Verhalten (ioBroker)" summary={o.behaviors?.length ? `${o.behaviors.length} Verhalten` : 'keine'} defaultOpen>
                     <BehaviorList behaviors={o.behaviors ?? []} onChange={behaviors => up({ behaviors })} />
@@ -549,6 +551,52 @@ function ObjectProps({ id }: { id: string }) {
                 <button className="danger" onClick={() => s().deleteSelection()}>Löschen</button>
             </div>
         </>
+    );
+}
+
+/** A sketched object: what it is, how high, the rim and its filling. */
+function ShapeProps({ id }: { id: string }) {
+    const floor = useEditor(activeFloor);
+    const s = useEditor.getState;
+    const o = floor.objects[id];
+    const p = parseShapeId(o.assetId);
+    if (!p) return null;
+    const set = (patch: Partial<ShapeParams>) => s().updateObject(id, { assetId: shapeAssetId({ ...p, ...patch }) });
+    const h = p.h * o.scale[1];
+    return (
+        <Section id="object.shape" icon="✎" title="Skizze" summary={`${SHAPE_KINDS[p.kind].label} · ${de(h)} m hoch`} defaultOpen>
+            <label className="field">
+                <span>Art</span>
+                <select
+                    value={p.kind}
+                    onChange={e => {
+                        const kind = e.target.value as ShapeKind;
+                        set(kind === 'frame' ? { kind, t: p.t ?? 0.12, fill: p.fill ?? 0.08 } : { kind });
+                    }}
+                >
+                    {(Object.keys(SHAPE_KINDS) as ShapeKind[]).map(k => (
+                        <option key={k} value={k}>
+                            {SHAPE_KINDS[k].label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <div className="hint-small">{SHAPE_KINDS[p.kind].hint}</div>
+            <NumberField label="Höhe" unit="m" step={0.05} min={0.01} value={h} onChange={v => v > 0 && set({ h: v / o.scale[1] })} />
+            {p.kind === 'frame' && (
+                <>
+                    <NumberField label="Randstärke" unit="m" step={0.01} min={0.02} value={p.t ?? 0.12} onChange={v => v > 0 && set({ t: v })} />
+                    <label className="field check">
+                        <input type="checkbox" checked={p.fill !== undefined} onChange={e => set({ fill: e.target.checked ? 0.08 : undefined })} />
+                        <span>Gefüllt (Erde, Wasser, Sand)</span>
+                    </label>
+                    {p.fill !== undefined && (
+                        <NumberField label="Füllung unter dem Rand" unit="m" step={0.01} min={0} value={p.fill} onChange={v => set({ fill: Math.max(0, Math.min(v, h)) })} />
+                    )}
+                </>
+            )}
+            <div className="hint-small">Die Form zeichnest du im 2D-Plan mit dem Werkzeug „Skizze“ (S); Farben unter „Farben“.</div>
+        </Section>
     );
 }
 
@@ -655,7 +703,7 @@ function ObjectColors({ id }: { id: string }) {
     };
     const custom = Object.keys(o.materialColors ?? {}).length;
     return (
-        <Section id="object.colors" icon="🎨" title="Farben" summary={`${groups.size} Materialien${custom ? ` · ${custom} angepasst` : ''}`}>
+        <Section id="object.colors" icon="🎨" title="Farben" summary={`${groups.size} ${groups.size === 1 ? 'Material' : 'Materialien'}${custom ? ` · ${custom} angepasst` : ''}`}>
             {[...groups].map(([name, list]) => (
                 <ColorField
                     key={name}

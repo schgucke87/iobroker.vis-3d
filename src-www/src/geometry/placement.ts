@@ -56,7 +56,8 @@ export function computePlacement(inp: PlacementInput): Placement {
     else if (asset.mount === 'wall') elevation = inp.elevation ?? Math.max(0, Math.min(1.1, floor.height - height - 0.2));
     else if (inp.elevation === undefined) elevation = 0;
 
-    if (inp.snap && asset.mount !== 'ceiling') {
+    // a sketch keeps the orientation it was drawn in (it is traced from the plan)
+    if (inp.snap && asset.mount !== 'ceiling' && !asset.id.startsWith('shape:')) {
         const reach = asset.mount === 'wall' ? 1.0 : WALL_REACH;
         const frames = Object.values(computeWallGeometry(floor).frames);
         let best: { d: number; pos: Vec2; rot: number } | null = null;

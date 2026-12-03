@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { CameraControls, TransformControls, Html } from '@react-three/drei';
+import { CameraControls, TransformControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { findAsset, floorElevations, normalizeAngle, useEditor } from '../model/store';
 import type { DetectedRoom, Floor, Project, Vec2 } from '../model/types';
@@ -17,7 +17,7 @@ import { pointInPolygon } from '../geometry/vec';
 import { FreeDrag, type FreeDragHandle } from './FreeDrag';
 import { TransformBox } from './TransformBox';
 import { roofFrame, roofTop } from '../geometry/roof';
-import { Environment } from './Environment';
+import { Environment, GROUND_Y } from './Environment';
 import { useSnowCover } from './useSnowCover';
 import { stairOpenings } from '../model/stairOpenings';
 import { snowOpacity } from './textures';
@@ -312,10 +312,6 @@ export function Scene3D({ editable }: { editable: boolean }) {
             style={{ isolation: 'isolate', zIndex: 0 }}
             shadows
             frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}>
-            {/* the first <Html> overlay mounted in the scene stays empty (drei + React 19): this one takes that place */}
-            <Html position={[0, -1000, 0]} style={{ display: 'none' }}>
-                <span />
-            </Html>
             {/* the ground hides the basement: fade it out while a basement is selected */}
             {!NO_LIGHT_CULL && <LightCulling project={project} />}
             <ShadowUpdater />
@@ -403,8 +399,8 @@ export function Scene3D({ editable }: { editable: boolean }) {
                             const selected = isFocus && selectedIds.includes(o.id);
                             const primary = isFocus && o.id === selectedObjectId;
                             return (
+                                <group key={o.id} position-y={groundDrop(f, o.x, o.y)}>
                                 <ObjectInstance
-                                    key={o.id}
                                     obj={o}
                                     asset={asset}
                                     selected={selected}
@@ -430,7 +426,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                                                   if (!selectedIds.includes(o.id)) select({ kind: 'object', id: o.id });
                                                   const c = controls.current;
                                                   if (c) c.enabled = false;
-                                                  const level = elevations[i] + offsets[i] + o.elevation;
+                                                  const level = elevations[i] + offsets[i] + groundDrop(f, o.x, o.y) + o.elevation;
                                                   freeDrag.current?.start(ids, level, e.nativeEvent.clientX, e.nativeEvent.clientY, () => {
                                                       if (controls.current) controls.current.enabled = true;
                                                   });
@@ -438,6 +434,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                                             : undefined
                                     }
                                 />
+                                </group>
                             );
                         })}
                         {isFocus && editable && !placing && tool === 'select' && selectedObjectId && !multi.length && (gizmo === 'none' || gizmo === 'free') && (
@@ -476,7 +473,9 @@ export function Scene3D({ editable }: { editable: boolean }) {
                             </mesh>
                         )}
                         {isFocus && placement && placeAsset && (
-                            <ObjectInstance obj={{ ...placement, scale: [1, 1, 1] }} asset={placeAsset} ghost />
+                            <group position-y={groundDrop(f, placement.x, placement.y)}>
+                                <ObjectInstance obj={{ ...placement, scale: [1, 1, 1] }} asset={placeAsset} ghost />
+                            </group>
                         )}
                     </FloorModel>
                     </group>
@@ -514,6 +513,7 @@ function ObjectBox({ floor, id, grid, proportional }: { floor: Floor; id: string
     const [w, h, d] = asset.size;
     const st = useEditor.getState;
     return (
+        <group position-y={groundDrop(floor, o.x, o.y)}>
         <TransformBox
             position={[o.x, o.elevation, o.y]}
             quaternion={quaternion}
@@ -536,6 +536,7 @@ function ObjectBox({ floor, id, grid, proportional }: { floor: Floor; id: string
             }
             onEnd={() => st().endGesture()}
         />
+        </group>
     );
 }
 
@@ -554,13 +555,8 @@ function DebugHandle() {
 }
 
 const roomCache = new WeakMap<Floor, { rooms: Vec2[][]; box: [number, number, number, number] }>();
-/**
- * Is a lamp at this plan position outside the house? Garden lamps are; on a storey, a lamp outside all
- * rooms and not well inside the walls' outline (e.g. a wall light on the facade). A lamp in an area that
- * is not a closed room counts as inside.
- */
-function isOutdoorSpot(f: Floor, x: number, y: number): boolean {
-    if (f.kind === 'outdoor') return true;
+
+function floorOutline(f: Floor) {
     let c = roomCache.get(f);
     if (!c) {
         const box: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
@@ -578,6 +574,25 @@ function isOutdoorSpot(f: Floor, x: number, y: number): boolean {
         c = { rooms: detectRooms(f).map(r => r.polygon), box };
         roomCache.set(f, c);
     }
+    return c;
+}
+
+/**
+ * How far below its level a garden object stands: outside every area it stands on the bare terrain,
+ * which lies lower than the paved areas (they end at 0). Storeys keep their floor as reference.
+ */
+function groundDrop(f: Floor, x: number, y: number): number {
+    if (f.kind !== 'outdoor') return 0;
+    return floorOutline(f).rooms.some(p => pointInPolygon([x, y], p)) ? 0 : GROUND_Y;
+}
+/**
+ * Is a lamp at this plan position outside the house? Garden lamps are; on a storey, a lamp outside all
+ * rooms and not well inside the walls' outline (e.g. a wall light on the facade). A lamp in an area that
+ * is not a closed room counts as inside.
+ */
+function isOutdoorSpot(f: Floor, x: number, y: number): boolean {
+    const c = floorOutline(f);
+    if (f.kind === 'outdoor') return true;
     if (!c.rooms.length || c.rooms.some(p => pointInPolygon([x, y], p))) return false;
     const m = 0.15; // the outline runs along the walls' centre lines: a facade light sits outside it
     const [x0, y0, x1, y1] = c.box;

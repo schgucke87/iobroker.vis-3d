@@ -964,3 +964,15 @@ button.menu-item:active { transform: scale(0.97); }
 }
 .panel .panel-title + .info { margin: -2px 0 8px; }
 .panel .style-section-body > h3:first-child { margin-top: 0; }
+
+/* sketch tool: the outline being drawn */
+.sketch-preview { pointer-events: none; }
+.sketch-preview polyline, .sketch-preview polygon { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sketch-preview polygon { fill: var(--accent); fill-opacity: 0.12; }
+.sketch-preview polygon.sketch-fill { stroke: none; }
+.sketch-point { fill: var(--accent); }
+.sketch-start { fill: var(--panel); stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.object.sketch polygon { stroke-linejoin: round; }
+.plan-hint .place-hint .seg { display: inline-flex; gap: 2px; }
+.plan-hint .place-hint .seg button { padding: 4px 10px; }
+.plan-hint .place-hint .seg button.active { background: var(--accent); color: #fff; border-color: var(--accent); }

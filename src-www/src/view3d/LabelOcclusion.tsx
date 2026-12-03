@@ -10,7 +10,7 @@
  */
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import { Html } from './Html';
 import * as THREE from 'three';
 
 /** userData of meshes that hide labels behind them (walls, slabs, roof). */

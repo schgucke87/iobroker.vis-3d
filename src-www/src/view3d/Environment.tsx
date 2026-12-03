@@ -21,6 +21,10 @@ interface LightSetup {
 }
 
 /** Fixed daylight, evening and night lighting; at night the house lamps are the main light. */
+
+/** Height of the terrain: a plinth below the ground floor and the garden areas, which end at 0. */
+export const GROUND_Y = -0.25;
+
 const LIGHTS: Record<Exclude<ProjectStyle['sky'], 'auto'>, LightSetup> = {
     color: { hemiSky: '#ffffff', hemiGround: '#b8b0a0', hemi: 1.4, sunColor: '#ffffff', sun: 1.6, sunPos: [15, 25, 10] },
     day: { hemiSky: '#dbe9ff', hemiGround: '#b8b0a0', hemi: 1.3, sunColor: '#fff6e8', sun: 1.9, sunPos: [15, 25, 10] },
@@ -209,7 +213,7 @@ export function Environment({
                 shadow-camera-far={120}
                 shadow-bias={-0.0005}
             />
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.25, 0]} receiveShadow material={ground}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y, 0]} receiveShadow material={ground}>
                 <circleGeometry args={[80, 64]} />
             </mesh>
             {snowCover > 0 && groundOpacity >= 1 && <SnowCover opacity={snowCover} />}
@@ -261,7 +265,7 @@ function SnowCover({ opacity }: { opacity: number }) {
     useEffect(() => () => material.dispose(), [material]);
     applySnowOpacity(material, opacity);
     return (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.24, 0]} receiveShadow material={material} renderOrder={-1}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, GROUND_Y + 0.01, 0]} receiveShadow material={material} renderOrder={-1}>
             <circleGeometry args={[80, 64]} />
         </mesh>
     );
