@@ -7,7 +7,7 @@ import { formatPower, hasEnergy, type EnergyValues } from '../model/energy';
 import { useEnergy } from '../iobroker/connect';
 import { StateIdField } from './Datapoints';
 import type { EnergyMeter, MeterKind } from '../model/types';
-import { freeSlot, METER_KINDS } from '../model/meters';
+import { canDeriveConsumption, CONSUMPTION_SLOT, freeSlot, METER_KINDS, SERIES_HEX, seriesColor } from '../model/meters';
 import { uid } from '../model/ops';
 import { EnergyChartsDialog, MeterToday } from './EnergyCharts';
 
@@ -27,8 +27,8 @@ function savePref(v: string) {
     }
 }
 
-/** Gestaltung → Energie: the datapoints of the PV system, battery and grid. */
-export function EnergySettings() {
+/** Reads and writes the project's energy settings (empty values are dropped). */
+function useEnergyConfig() {
     const project = useEditor(s => s.project);
     const e = projectStyle(project).energy ?? {};
     const set = (patch: Partial<EnergyConfig>) => {
@@ -36,13 +36,25 @@ export function EnergySettings() {
         for (const k of Object.keys(next) as (keyof EnergyConfig)[]) if (next[k] === undefined || next[k] === '' || next[k] === false) delete next[k];
         useEditor.getState().updateStyle({ energy: Object.keys(next).length ? next : undefined });
     };
-    const id = (k: 'pvPower' | 'housePower' | 'batterySoc' | 'batteryPower' | 'gridPower' | 'pvToday') => (v: string) => set({ [k]: v || undefined });
+    return [e, set] as const;
+}
+
+/** Gestaltung → Energiefluss: the power datapoints of the PV system, battery and grid. */
+export function EnergySettings() {
+    const [e, set] = useEnergyConfig();
+    const id = (k: 'pvPower' | 'housePower' | 'batterySoc' | 'batteryPower' | 'gridPower') => (v: string) => set({ [k]: v || undefined });
     return (
         <>
-            <h3>Energie</h3>
-            <div className="hint-small">PV-Leistung, Verbrauch, Speicher und Netz – angezeigt als Energiefluss in der 3D-Ansicht und an der PV-Anlage auf dem Dach (Dach → + PV-Anlage).</div>
+            <div className="hint-small">Aktuelle Leistungen – als Energiefluss in der 3D-Ansicht und an der PV-Anlage auf dem Dach (Dach → + PV-Anlage).</div>
             <StateIdField label="PV-Leistung" value={e.pvPower} roleHint="value.power" onChange={id('pvPower')} />
             <StateIdField label="Hausverbrauch" value={e.housePower} roleHint="value.power" onChange={id('housePower')} />
+            <StateIdField label="Netz" value={e.gridPower} roleHint="value.power" onChange={id('gridPower')} />
+            {e.gridPower && (
+                <label className="field check">
+                    <input type="checkbox" checked={!!e.invertGrid} onChange={ev => set({ invertGrid: ev.target.checked })} />
+                    <span>Positiv = Einspeisung (statt Bezug)</span>
+                </label>
+            )}
             <StateIdField label="Speicher Ladestand (%)" value={e.batterySoc} roleHint="value.battery" onChange={id('batterySoc')} />
             <StateIdField label="Speicher Leistung" value={e.batteryPower} roleHint="value.power" onChange={id('batteryPower')} />
             {e.batteryPower && (
@@ -51,14 +63,6 @@ export function EnergySettings() {
                     <span>Positiv = Entladen (statt Laden)</span>
                 </label>
             )}
-            <StateIdField label="Netz" value={e.gridPower} roleHint="value.power" onChange={id('gridPower')} />
-            {e.gridPower && (
-                <label className="field check">
-                    <input type="checkbox" checked={!!e.invertGrid} onChange={ev => set({ invertGrid: ev.target.checked })} />
-                    <span>Positiv = Einspeisung (statt Bezug)</span>
-                </label>
-            )}
-            <StateIdField label="PV-Ertrag heute (kWh)" value={e.pvToday} roleHint="value.energy" onChange={id('pvToday')} />
             <label className="field check">
                 <input type="checkbox" checked={!!e.inKw} onChange={ev => set({ inKw: ev.target.checked })} />
                 <span>Leistungen in kW (statt W)</span>
@@ -66,17 +70,46 @@ export function EnergySettings() {
             {hasEnergy(e) && (
                 <label className="field check">
                     <input type="checkbox" checked={!e.hideCard} onChange={ev => set({ hideCard: !ev.target.checked })} />
-                    <span>Energiefluss in der 3D-Ansicht zeigen</span>
+                    <span>Energie-Widget in der 3D-Ansicht zeigen</span>
                 </label>
             )}
-            <div className="hint-small">Fehlt der Hausverbrauch oder das Netz, wird er aus den anderen Werten berechnet.</div>
-            <MeterSettings config={e} set={set} />
+            <div className="hint-small">Fehlt der Hausverbrauch oder das Netz, wird er aus den anderen Werten berechnet. Den Ertrag von heute liefern die Zählerstände.</div>
         </>
     );
 }
 
-/** Meter readings: free names, several of them, from the history adapter for the charts. */
-function MeterSettings({ config: e, set }: { config: EnergyConfig; set: (patch: Partial<EnergyConfig>) => void }) {
+/** Colour of a chart series: the palette colours (tested for colour blindness) or any own colour. */
+function SeriesColor({ slot, value, onChange }: { slot: number; value: string | undefined; onChange: (c: string | undefined) => void }) {
+    const [open, setOpen] = useState(false);
+    const current = value ?? SERIES_HEX[slot - 1];
+    return (
+        <span className="series-color">
+            <button className="series-color-btn" style={{ background: seriesColor(slot, value) }} onClick={() => setOpen(!open)} title="Farbe wählen" aria-label="Farbe wählen" />
+            {open && (
+                <span className="series-color-pop">
+                    {SERIES_HEX.map((c, i) => (
+                        <button
+                            key={c}
+                            className={`swatch ${!value && i + 1 === slot ? 'active' : value?.toLowerCase() === c ? 'active' : ''}`}
+                            style={{ background: c }}
+                            title={i + 1 === slot ? 'Standard' : c}
+                            onClick={() => {
+                                // the slot's own palette colour = no own colour (it then follows the dark mode)
+                                onChange(i + 1 === slot ? undefined : c);
+                                setOpen(false);
+                            }}
+                        />
+                    ))}
+                    <input type="color" value={current} onChange={ev => onChange(ev.target.value)} title="Eigene Farbe" />
+                </span>
+            )}
+        </span>
+    );
+}
+
+/** Gestaltung → Zählerstände: free names, several meters, from the history adapter for the charts. */
+export function MeterSettings() {
+    const [e, set] = useEnergyConfig();
     const meters = e.meters ?? [];
     const update = (id: string, patch: Partial<EnergyMeter>) => set({ meters: meters.map(m => (m.id === id ? { ...m, ...patch } : m)) });
     const add = () => {
@@ -88,17 +121,14 @@ function MeterSettings({ config: e, set }: { config: EnergyConfig; set: (patch: 
     };
     return (
         <>
-            <h3>Zählerstände</h3>
             <div className="hint-small">
-                Zählerstände (kWh oder Wh, nur steigend) ergeben die Energie je Tag, Woche, Monat und Jahr – im Energie-Widget unter
-                „📊 Auswertung“ als Diagramm. Die Vergangenheit kommt aus dem History-Adapter: dort für jeden Zählerstand die Aufzeichnung
-                aktivieren. Aus PV-Erzeugung, Netzbezug und Einspeisung wird der Verbrauch berechnet; weitere Zähler (Wärmepumpe, Wallbox …)
-                lassen sich vergleichen.
+                Zählerstände (kWh oder Wh, nur steigend) ergeben die Energie je Tag, Woche, Monat und Jahr – im Energie-Widget unter „📊 Auswertung“. Die
+                Vergangenheit kommt aus dem History-Adapter: dort für jeden Zählerstand die Aufzeichnung aktivieren.
             </div>
             {meters.map(m => (
                 <div key={m.id} className="meter-edit">
                     <div className="meter-edit-head">
-                        <span className="swatch" style={{ background: `var(--series-${m.slot})` }} />
+                        <SeriesColor slot={m.slot} value={m.color} onChange={color => update(m.id, { color })} />
                         <input value={m.name} placeholder="Name, z. B. Wärmepumpe" onChange={ev => update(m.id, { name: ev.target.value })} />
                         <button className="ai-close" title="Zähler entfernen" onClick={() => set({ meters: meters.filter(x => x.id !== m.id) })}>
                             ×
@@ -121,14 +151,19 @@ function MeterSettings({ config: e, set }: { config: EnergyConfig; set: (patch: 
                 </div>
             ))}
             <button onClick={add}>+ Zähler hinzufügen</button>
+            {canDeriveConsumption(e) && (
+                <div className="meter-edit meter-derived">
+                    <div className="meter-edit-head">
+                        <SeriesColor slot={CONSUMPTION_SLOT} value={e.consumptionColor} onChange={consumptionColor => set({ consumptionColor })} />
+                        <span className="meter-derived-name">Verbrauch</span>
+                    </div>
+                    <div className="hint-small">Berechnet: PV-Erzeugung + Netzbezug − Einspeisung.</div>
+                </div>
+            )}
             {meters.length > 0 && (
                 <label className="field">
                     <span>History-Instanz</span>
-                    <input
-                        value={e.historyInstance ?? ''}
-                        placeholder="Standard aus ioBroker (z. B. history.0)"
-                        onChange={ev => set({ historyInstance: ev.target.value || undefined })}
-                    />
+                    <input value={e.historyInstance ?? ''} placeholder="Standard aus ioBroker (z. B. history.0)" onChange={ev => set({ historyInstance: ev.target.value || undefined })} />
                 </label>
             )}
         </>
@@ -161,7 +196,6 @@ export function EnergyCard() {
                 <span className="chev">▾</span> ⚡ Energie
             </button>
             {[v.pv, v.house, v.grid, v.battery, v.soc].some(x => x !== undefined) && <EnergyFlow v={v} />}
-            {v.today !== undefined && !config.meters?.length && <div className="energy-today">Heute {v.today.toFixed(1).replace('.', ',')} kWh PV-Ertrag</div>}
             {config.meters?.some(m => m.stateId) && <MeterToday config={config} onOpen={() => setCharts(true)} />}
             {/* above everything, outside the 3D view's layers */}
             {charts && createPortal(<EnergyChartsDialog config={config} onClose={() => setCharts(false)} />, document.body)}

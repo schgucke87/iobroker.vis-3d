@@ -84,7 +84,6 @@ const POINTS: DemoPoint[] = [
     P('energie.batterie_soc', 'Speicher Ladestand', 'value.battery', 'number', 78, '', 'Energie', { unit: '%', write: false }),
     P('energie.batterie_leistung', 'Speicher Leistung', 'value.power', 'number', 1800, '', 'Energie', { unit: 'W', write: false }),
     P('energie.netz', 'Netz Bezug/Einspeisung', 'value.power', 'number', -1550, '', 'Energie', { unit: 'W', write: false }),
-    P('energie.pv_heute', 'PV-Ertrag heute', 'value.energy', 'number', 18.4, '', 'Energie', { unit: 'kWh', write: false }),
     // meter readings with a few years of history (see demoMeters)
     P('energie.zaehler_pv', 'Zählerstand PV-Erzeugung', 'value.energy.produced', 'number', 0, '', 'Energie', { unit: 'kWh', write: false }),
     P('energie.zaehler_bezug', 'Zählerstand Netzbezug', 'value.energy.consumed', 'number', 0, '', 'Energie', { unit: 'kWh', write: false }),
@@ -163,7 +162,6 @@ export class DemoBackend implements Backend {
         this.set('demo.0.energie.batterie_leistung', battery);
         this.set('demo.0.energie.batterie_soc', soc);
         this.set('demo.0.energie.netz', house + battery - pv);
-        this.set('demo.0.energie.pv_heute', Math.round((get('pv_heute') + pv / 900000) * 100) / 100);
         this.meters();
     }
 

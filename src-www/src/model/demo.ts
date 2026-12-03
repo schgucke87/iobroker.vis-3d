@@ -189,7 +189,6 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
               batterySoc: 'demo.0.energie.batterie_soc',
               batteryPower: 'demo.0.energie.batterie_leistung',
               gridPower: 'demo.0.energie.netz',
-              pvToday: 'demo.0.energie.pv_heute',
               meters: [
                   { id: 'm_pv', name: 'PV-Erzeugung', stateId: 'demo.0.energie.zaehler_pv', kind: 'pv' as const, unit: 'kWh' as const, slot: 2 },
                   { id: 'm_in', name: 'Netzbezug', stateId: 'demo.0.energie.zaehler_bezug', kind: 'import' as const, unit: 'kWh' as const, slot: 3 },

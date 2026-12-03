@@ -9,7 +9,6 @@ export interface EnergyValues {
     battery?: number;
     /** + = drawing from the grid, − = feeding in. */
     grid?: number;
-    today?: number;
 }
 
 export function num(v: unknown): number | undefined {
@@ -25,7 +24,7 @@ export function num(v: unknown): number | undefined {
 /** Datapoint ids of an energy configuration. */
 export function energyStateIds(c: EnergyConfig | undefined): string[] {
     if (!c) return [];
-    return [c.pvPower, c.housePower, c.batterySoc, c.batteryPower, c.gridPower, c.pvToday, ...(c.meters ?? []).map(m => m.stateId)].filter(
+    return [c.pvPower, c.housePower, c.batterySoc, c.batteryPower, c.gridPower, ...(c.meters ?? []).map(m => m.stateId)].filter(
         (id): id is string => !!id,
     );
 }
@@ -43,7 +42,6 @@ export function energyValues(c: EnergyConfig, raw: (id: string | undefined) => u
         soc: num(raw(c.batterySoc)),
         battery: power(c.batteryPower, c.invertBattery),
         grid: power(c.gridPower, c.invertGrid),
-        today: num(raw(c.pvToday)),
     };
     // one missing value of the balance PV + grid = house + battery can be worked out from the others
     if (v.house === undefined && v.pv !== undefined && v.grid !== undefined) v.house = Math.max(0, v.pv + v.grid - (v.battery ?? 0));

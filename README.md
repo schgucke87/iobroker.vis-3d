@@ -105,6 +105,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,
   Abschließen/Aufschließen und Türöffner (Taster); über der Tür zeigt 🔒/🔓 den Schlosszustand (im Label-Filter ausblendbar)
+- **Gestaltung**-Reiter in aufklappbaren Bereichen (Himmel & Sonne, Wetter & Schnee, Favoriten, Energiefluss, Zählerstände,
+  Haus & Grundstück), jeweils mit dem aktuellen Stand in der Kopfzeile; welche offen sind, merkt sich der Browser
 - **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
   Ansicht immer oben links unter den Schnellschaltern steht (im Editor unten links) und sich einklappen lässt
 - **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei
@@ -218,14 +220,15 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   (Grundlage sind die geschlossenen Räume eines Geschosses)
 - **Sonne und Mond** am Himmel: bei „Tageszeit (live)“ an ihrer echten Position, der Mond in der aktuellen **Mondphase**
   (Sichel, Halbmond, Vollmond – auch bei Tag/Abendrot/Nacht); Wolken und Nebel verdecken sie, nachts kommt das Licht vom Mond
-- **Energiefluss** (Gestaltung → Energie): PV-Leistung, Hausverbrauch, Speicher (Ladestand, laden/entladen) und Netz
+- **Energiefluss** (Gestaltung → Energiefluss): PV-Leistung, Hausverbrauch, Speicher (Ladestand, laden/entladen) und Netz
   (Bezug/Einspeisung) als animierte Karte in der 3D-Ansicht, über die Kopfzeile ein-/ausklappbar; fehlende Werte werden aus den
   anderen berechnet
-- **Zählerstände & Auswertung** (Gestaltung → Energie → Zählerstände): beliebig viele Zähler mit eigenem Namen (kWh oder Wh),
+- **Zählerstände & Auswertung** (Gestaltung → Zählerstände): beliebig viele Zähler mit eigenem Namen, eigener Farbe (kWh oder Wh),
   als PV-Erzeugung, Netzbezug, Einspeisung oder sonstiger Zähler (Wärmepumpe, Wallbox …). Das Energie-Widget zeigt die
   Energie von heute; der **Verbrauch** wird aus PV + Bezug − Einspeisung berechnet. „📊 Auswertung“ öffnet Balkendiagramme
   je Stunde (Tag), Tag (Woche, Monat) oder Monat (Jahr) mit Blättern in die Vergangenheit, Summen je Zähler, Tooltip und
-  Tabellenansicht; Zähler lassen sich zum Vergleichen ein- und ausblenden. Die Vergangenheit kommt aus dem
+  Tabellenansicht; Zähler lassen sich zum Vergleichen ein- und ausblenden. Farben: Standardpalette (farbenblind-tauglich,
+  passt sich dem Dunkelmodus an) oder je Zähler und für den Verbrauch frei wählbar. Die Vergangenheit kommt aus dem
   **History-Adapter** (Standard-Instanz aus den ioBroker-Systemeinstellungen oder frei wählbar, z. B. `history.0`,
   `influxdb.0`, `sql.0`) – dort für jeden Zählerstand die Aufzeichnung aktivieren
 - Raumbeschriftungen, Fenster und Türen

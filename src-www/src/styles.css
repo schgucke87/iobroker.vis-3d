@@ -874,18 +874,19 @@ button.menu-item:active { transform: scale(0.97); }
     --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
     --series-5: #e24d8b; --series-6: #0aac23; --series-7: #9887ef; --series-8: #eb6263;
 }
-.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; border: 1.5px solid transparent; }
+.series-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; border: 1.5px solid transparent; }
 .meter-today { border-top: 1px solid var(--border); margin: 4px 6px 0; padding-top: 4px; font-size: 11.5px; }
 .meter-today-head { display: flex; align-items: center; justify-content: space-between; color: var(--muted); margin-bottom: 2px; }
 .meter-open { font-size: 11px; padding: 2px 7px; }
 .meter-row { display: flex; align-items: center; gap: 6px; padding: 1px 0; }
 .meter-row .meter-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .meter-row .meter-val { font-weight: 600; font-variant-numeric: tabular-nums; }
-.meter-edit { border: 1px solid var(--border); border-radius: 8px; padding: 6px; margin: 6px 0; display: grid; gap: 4px; }
-.meter-edit-head { display: flex; align-items: center; gap: 6px; }
-.meter-edit-head input { flex: 1; min-width: 0; }
+.meter-edit { border: 1px solid var(--border); border-radius: 8px; padding: 6px; margin: 6px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.meter-edit-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.meter-edit-head input { width: 100%; min-width: 0; }
 .meter-edit-row { display: flex; gap: 6px; }
 .meter-edit-row select { flex: 1; min-width: 0; }
+.meter-edit-row select:last-child { flex: none; width: 68px; }
 
 .energy-charts { width: min(880px, calc(100vw - 24px)); display: flex; flex-direction: column; }
 .ec-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 14px 4px; }
@@ -925,3 +926,33 @@ button.menu-item:active { transform: scale(0.97); }
 .ec-table th, .ec-table td { padding: 4px 8px; text-align: right; border-bottom: 1px solid var(--row-line); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ec-table th:first-child, .ec-table td:first-child { text-align: left; }
 .ec-table thead th { position: sticky; top: 0; background: var(--surface-2); }
+
+/* ---------- design tab: foldable sections ---------- */
+.style-panel { padding-top: 6px; }
+.style-section { border: 1px solid var(--border); border-radius: 8px; margin: 0 0 6px; background: var(--panel); }
+.style-section-head {
+    display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: none; border-radius: 8px;
+    padding: 8px 10px; text-align: left; cursor: pointer; color: var(--text);
+}
+.style-section-head:hover { background: var(--row-hover); }
+.style-section.open .style-section-head { border-bottom: 1px solid var(--border); border-radius: 8px 8px 0 0; }
+.ss-icon { font-size: 15px; width: 20px; text-align: center; }
+.ss-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ss-title { font-weight: 600; }
+.ss-summary { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-chev { color: var(--muted); width: 10px; }
+.style-section-body { padding: 6px 8px 10px; min-width: 0; }
+.style-section-body > .sub-head:first-child, .style-section-body > h4:first-child { margin-top: 2px; }
+
+/* colour of a chart series */
+.series-color { position: relative; display: inline-flex; }
+.series-color-btn { width: 18px; height: 18px; padding: 0; border-radius: 5px; border: 1px solid var(--border-strong); cursor: pointer; }
+.series-color-pop {
+    position: absolute; top: 24px; left: 0; z-index: 30; display: grid; grid-template-columns: repeat(5, 22px); gap: 5px;
+    padding: 7px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.series-color-pop .swatch { width: 22px; height: 22px; border-radius: 5px; padding: 0; cursor: pointer; border: 2px solid transparent; }
+.series-color-pop .swatch.active { border-color: var(--text); }
+.series-color-pop input[type='color'] { width: 22px; height: 22px; padding: 0; border: 1px solid var(--border); border-radius: 5px; background: none; }
+.meter-derived { background: var(--surface-2); }
+.meter-derived-name { font-weight: 600; }

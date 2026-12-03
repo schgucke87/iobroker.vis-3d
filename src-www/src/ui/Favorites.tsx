@@ -54,9 +54,8 @@ export function FavoritesSettings() {
     const set = (patch: Partial<typeof def>) => useEditor.getState().updateStyle({ favorites: { ...def, ...patch } });
     return (
         <>
-            <h3>Favoriten</h3>
             <div className="hint-small">
-                Ein Menü, das in der 3D-Ansicht immer unten links steht (einklappbar): Schalter, Taster, Regler und Messwerte. Elemente aus Objekt-Menüs lassen sich
+                Ein Menü, das in der Ansicht immer oben links steht (im Editor unten links, einklappbar): Schalter, Taster, Regler und Messwerte. Elemente aus Objekt-Menüs lassen sich
                 dort mit „⭐ Zu Favoriten“ übernehmen.
             </div>
             <div className="row">

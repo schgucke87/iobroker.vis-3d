@@ -335,8 +335,6 @@ export interface EnergyConfig {
     batteryPower?: string;
     /** Grid power: positive = drawing from the grid. */
     gridPower?: string;
-    /** PV energy produced today, kWh. */
-    pvToday?: string;
     /** The battery datapoint counts discharging as positive. */
     invertBattery?: boolean;
     /** The grid datapoint counts feeding in as positive. */
@@ -347,6 +345,8 @@ export interface EnergyConfig {
     hideCard?: boolean;
     /** Meter readings (counters) for energies per day/month and the charts. */
     meters?: EnergyMeter[];
+    /** Own colour of the derived consumption in the charts (default: palette slot 1). */
+    consumptionColor?: string;
     /** History instance with the meters' past values, e.g. "history.0" (empty: ioBroker's default). */
     historyInstance?: string;
 }
@@ -364,6 +364,8 @@ export interface EnergyMeter {
     unit?: 'kWh' | 'Wh';
     /** Colour slot of the chart palette (2…8), kept when other meters come and go. */
     slot: number;
+    /** Own colour (hex), instead of the slot's palette colour. */
+    color?: string;
 }
 
 /**

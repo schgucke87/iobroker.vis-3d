@@ -16,6 +16,7 @@ import {
     meterFactor,
     periodOf,
     RANGES,
+    seriesColor,
     toSamples,
     todayPeriod,
     type Period,
@@ -29,13 +30,15 @@ interface Series {
     id: string;
     name: string;
     slot: number;
+    /** CSS colour: the user's own or the palette slot. */
+    color: string;
 }
 
 /** The series one can show: the derived consumption first, then the meters in palette order. */
 function seriesOf(c: EnergyConfig): Series[] {
     const meters = (c.meters ?? []).filter(m => m.stateId).sort((a, b) => a.slot - b.slot);
-    const list: Series[] = meters.map(m => ({ id: m.id, name: m.name || m.stateId, slot: m.slot }));
-    if (canDeriveConsumption(c)) list.unshift({ id: CONSUMPTION, name: 'Verbrauch', slot: CONSUMPTION_SLOT });
+    const list: Series[] = meters.map(m => ({ id: m.id, name: m.name || m.stateId, slot: m.slot, color: seriesColor(m.slot, m.color) }));
+    if (canDeriveConsumption(c)) list.unshift({ id: CONSUMPTION, name: 'Verbrauch', slot: CONSUMPTION_SLOT, color: seriesColor(CONSUMPTION_SLOT, c.consumptionColor) });
     return list;
 }
 
@@ -55,7 +58,7 @@ async function loadSamples(c: EnergyConfig, m: EnergyMeter, start: number, end: 
 const midnightCache = new Map<string, { day: number; at: number; val: number | undefined }>();
 
 /** Today's energy per meter (live counter − counter at midnight) and the derived consumption, in kWh. */
-export function useTodayEnergies(c: EnergyConfig | undefined): { id: string; name: string; slot: number; kwh: number | undefined }[] {
+export function useTodayEnergies(c: EnergyConfig | undefined): (Series & { kwh: number | undefined })[] {
     const meters = useMemo(() => (c?.meters ?? []).filter(m => m.stateId), [c?.meters]);
     const live = useConnection(s => s.values);
     const [, bump] = useState(0);
@@ -113,7 +116,7 @@ export function MeterToday({ config, onOpen }: { config: EnergyConfig; onOpen: (
             </div>
             {rows.map(r => (
                 <div key={r.id} className="meter-row">
-                    <span className="swatch" style={{ background: `var(--series-${r.slot})` }} />
+                    <span className="series-swatch" style={{ background: r.color }} />
                     <span className="meter-name">{r.name}</span>
                     <span className="meter-val">{formatEnergy(r.kwh)}</span>
                 </div>
@@ -241,7 +244,7 @@ export function EnergyChartsDialog({ config, onClose }: { config: EnergyConfig; 
                                 onClick={() => setHidden(h => (on ? [...h, s.id] : h.filter(x => x !== s.id)))}
                                 title={on ? 'Ausblenden' : 'Einblenden'}
                             >
-                                <span className="swatch" style={{ background: on ? `var(--series-${s.slot})` : 'transparent', borderColor: `var(--series-${s.slot})` }} />
+                                <span className="series-swatch" style={{ background: on ? s.color : 'transparent', borderColor: s.color }} />
                                 <span className="ec-chip-name">{s.name}</span>
                                 {on && <b>{loading ? '…' : formatEnergy(t?.total)}</b>}
                             </button>
@@ -370,7 +373,7 @@ function BarChart({ period, series, energies }: { period: Period; series: Series
                                     <path
                                         key={s.id}
                                         d={`M${x},${pad.t + ph}V${yt + r}Q${x},${yt} ${x + r},${yt}H${x + barW - r}Q${x + barW},${yt} ${x + barW},${yt + r}V${pad.t + ph}Z`}
-                                        fill={`var(--series-${s.slot})`}
+                                        fill={s.color}
                                     />
                                 );
                             })}
@@ -391,7 +394,7 @@ function BarChart({ period, series, energies }: { period: Period; series: Series
                     {series.every(s => energies[s.id]?.[hover!] === undefined) && <div className="ec-tip-none">noch keine Werte</div>}
                     {series.some(s => energies[s.id]?.[hover!] !== undefined) && series.map(s => (
                         <div key={s.id} className="ec-tip-row">
-                            <span className="swatch" style={{ background: `var(--series-${s.slot})` }} />
+                            <span className="series-swatch" style={{ background: s.color }} />
                             <span>{s.name}</span>
                             <b>{formatEnergy(energies[s.id]?.[hover!])}</b>
                         </div>

@@ -18,6 +18,12 @@ export const METER_KINDS: { kind: MeterKind; label: string }[] = [
 export const CONSUMPTION_SLOT = 1;
 export const SERIES_SLOTS = 8;
 
+/** The palette colours of the slots (light theme), for colour pickers; the view uses the CSS variables. */
+export const SERIES_HEX = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+
+/** Colour of a series: the user's own, else the palette slot (follows light/dark mode). */
+export const seriesColor = (slot: number, own?: string) => own || `var(--series-${slot})`;
+
 /** The id of the derived consumption series (PV + import − export). */
 export const CONSUMPTION = 'consumption';
 
