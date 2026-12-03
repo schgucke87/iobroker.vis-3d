@@ -103,7 +103,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - Verbindung über den web-Adapter (Websocket), Live-Werte per Abo nur für die verwendeten Datenpunkte
   - nach einem Verbindungsabbruch und beim Zurückkehren auf die Seite (Tablet aufgeweckt, App wieder im Vordergrund)
     werden alle Werte neu gelesen – was sich zwischendurch geändert hat, steht sofort richtig da
-- Datenpunkt-Browser mit Suche (Name, ID, Rolle), Filter nach Raum (`enum.rooms`) und Rolle, Live-Werten
+- Datenpunkt-Browser mit Suche (Name, ID, Rolle), Filter nach Raum (`enum.rooms`) und Rolle, Live-Werten; zeigt beim Öffnen
+  alle Datenpunkte, die zur Funktion passenden (z. B. Rauchmelder beim Feld „Rauchmelder“) stehen oben
 - **Bibliothek**: über „⋯“ an jedem Objekt **duplizieren** (auch eingebaute Modelle – die Kopie ist ein eigenes Objekt,
   z. B. für eine andere Farbe), **umbenennen** und **exportieren**: als vis-3d-Objekt (`.vis3d-asset`, mit Name, Kategorie,
   Befestigung und Möbel-Editor-Daten; per „Modell importieren“ oder Drag & Drop wieder einlesen) oder als GLB für Blender & Co.

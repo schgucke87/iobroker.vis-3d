@@ -6,6 +6,33 @@ import { projectStateIds } from '../iobroker/connect';
 
 const MAX_ROWS = 300;
 
+const ROLE_OPTIONS: [string, string][] = [
+    ['switch', 'Schalter (switch.*)'],
+    ['level', 'Stellwerte (level.*)'],
+    ['value.temperature', 'Temperatur'],
+    ['value.humidity', 'Luftfeuchte'],
+    ['sensor', 'Sensoren (sensor.*)'],
+    ['value', 'Messwerte (value.*)'],
+    ['indicator', 'Indikatoren'],
+];
+
+/**
+ * How well a datapoint's role fits the role the field expects (lower is
+ * better): the expected role itself, then the same family (value.*,
+ * sensor.*), then the rest. Used for sorting only, never to hide datapoints –
+ * real devices use all kinds of roles.
+ */
+export function roleRank(role: string | undefined, hint: string | undefined): number {
+    if (!hint) return 0;
+    const r = (role ?? '').toLowerCase();
+    const h = hint.toLowerCase();
+    if (r === h || r.startsWith(h + '.')) return 0;
+    const last = h.split('.').pop()!;
+    if (r.split('.').includes(last)) return 1;
+    if (r.split('.')[0] === h.split('.')[0]) return 2;
+    return 3;
+}
+
 /** Input for a datapoint id with a browse button and the live value. */
 export function StateIdField(props: { label: string; value: string | undefined; onChange: (id: string) => void; roleHint?: string }) {
     const [open, setOpen] = useState(false);
@@ -59,14 +86,23 @@ export function DatapointPicker(props: { initial?: string; roleHint?: string; on
     const [error, setError] = useState<string | null>(null);
     const [query, setQuery] = useState('');
     const [room, setRoom] = useState('');
-    const [roleFilter, setRoleFilter] = useState(props.roleHint ?? '');
+    const [roleFilter, setRoleFilter] = useState('');
     const backendLabel = useConnection(s => s.backend?.label ?? '');
 
     useEffect(() => {
-        getBackend()
-            ?.listDatapoints()
-            .then(list => setAll(list.sort((a, b) => a.id.localeCompare(b.id))))
-            .catch(e => setError(String(e?.message ?? e)));
+        const b = getBackend();
+        if (!b) {
+            setError('Keine Verbindung zu ioBroker');
+            return;
+        }
+        let alive = true;
+        b.listDatapoints()
+            .then(list => alive && setAll([...list].sort((a, b) => roleRank(a.role, props.roleHint) - roleRank(b.role, props.roleHint) || a.id.localeCompare(b.id))))
+            .catch(e => alive && setError(String(e?.message ?? e)));
+        return () => {
+            alive = false;
+        };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const rooms = useMemo(() => [...new Set((all ?? []).flatMap(d => d.rooms))].sort(), [all]);
@@ -109,13 +145,12 @@ export function DatapointPicker(props: { initial?: string; roleHint?: string; on
                     </select>
                     <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)}>
                         <option value="">Alle Rollen</option>
-                        <option value="switch">Schalter (switch.*)</option>
-                        <option value="level">Stellwerte (level.*)</option>
-                        <option value="value.temperature">Temperatur</option>
-                        <option value="value.humidity">Luftfeuchte</option>
-                        <option value="sensor">Sensoren (sensor.*)</option>
-                        <option value="value">Messwerte (value.*)</option>
-                        <option value="indicator">Indikatoren</option>
+                        {props.roleHint && !ROLE_OPTIONS.some(([v]) => v === props.roleHint) && <option value={props.roleHint}>Nur {props.roleHint}</option>}
+                        {ROLE_OPTIONS.map(([v, label]) => (
+                            <option key={v} value={v}>
+                                {label}
+                            </option>
+                        ))}
                     </select>
                 </div>
                 <div className="picker-list">
