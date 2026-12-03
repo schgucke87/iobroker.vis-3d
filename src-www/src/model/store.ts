@@ -1,4 +1,4 @@
-import { isShapeId, shapeMeta } from '../geometry/shapes';
+import { isShapeId, shapeMeta, type ShapeKind } from '../geometry/shapes';
 import { isStairId, stairMeta } from '../geometry/stairs';
 import { create } from 'zustand';
 import { temporal } from 'zundo';
@@ -11,7 +11,7 @@ import { newRoofFeature } from '../geometry/roofFeatures';
 import { pointInPolygon } from '../geometry/vec';
 import { builtinAssets } from '../assets/builtin';
 
-export type Tool = 'select' | 'wall' | 'area' | 'sketch' | 'door' | 'window' | 'calibrate' | 'background' | 'place';
+export type Tool = 'select' | 'wall' | 'area' | 'sketch' | 'house' | 'door' | 'window' | 'calibrate' | 'background' | 'place';
 export type ViewMode = 'split' | '2d' | '3d';
 
 export type Selection =
@@ -31,6 +31,8 @@ export interface Settings {
     wallThickness: number;
     /** Resizing keeps the proportions (box handles, size fields, furniture editor). */
     proportional: boolean;
+    /** What the sketch tool draws (the house tool always draws houses). */
+    sketchKind?: ShapeKind;
 }
 
 export interface EditorState {

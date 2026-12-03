@@ -27,6 +27,7 @@ const TOOLS: { id: Tool; label: string; key: string; icon: string }[] = [
     { id: 'wall', label: 'Wand', key: 'W', icon: '▭' },
     { id: 'area', label: 'Bereich', key: 'B', icon: '⬚' },
     { id: 'sketch', label: 'Skizze', key: 'S', icon: '✎' },
+    { id: 'house', label: 'Nachbarhaus', key: 'N', icon: '🏘' },
     { id: 'door', label: 'Tür', key: 'D', icon: '🚪' },
     { id: 'window', label: 'Fenster', key: 'F', icon: '🪟' },
 ];

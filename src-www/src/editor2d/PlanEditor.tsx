@@ -65,22 +65,9 @@ export function PlanEditor() {
     const [calib, setCalib] = useState<Vec2[]>([]);
     /** Sketch tool: the outline clicked so far, and what it becomes. */
     const [sketch, setSketch] = useState<Vec2[]>([]);
-    const [sketchKind, setSketchKind] = useState<ShapeKind>(() => {
-        try {
-            const k = localStorage.getItem('vis3d.sketchKind') as ShapeKind | null;
-            return k && k in SHAPE_KINDS ? k : 'block';
-        } catch {
-            return 'block';
-        }
-    });
-    const chooseSketchKind = (k: ShapeKind) => {
-        setSketchKind(k);
-        try {
-            localStorage.setItem('vis3d.sketchKind', k);
-        } catch {
-            /* storage blocked */
-        }
-    };
+    const sketchTool = tool === 'sketch' || tool === 'house';
+    const sketchKind: ShapeKind = tool === 'house' ? 'house' : (settings.sketchKind ?? 'block');
+    const chooseSketchKind = (k: ShapeKind) => api().updateSettings({ sketchKind: k });
     const [calibLen, setCalibLen] = useState('');
     const drag = useRef<Drag | null>(null);
     const fitted = useRef<string | null>(null);
@@ -166,7 +153,7 @@ export function PlanEditor() {
         if (!sh) return;
         const id = api().addObject({
             assetId: shapeAssetId(sh.params),
-            name: sketchKind === 'hedge' ? 'Hecke' : undefined,
+            name: sketchKind === 'hedge' ? 'Hecke' : sketchKind === 'house' ? 'Nachbarhaus' : undefined,
             x: sh.x,
             y: sh.y,
             elevation: 0,
@@ -397,7 +384,7 @@ export function PlanEditor() {
             setTyped('');
             return;
         }
-        if (tool === 'sketch') {
+        if (sketchTool) {
             const s = snap(p, e, { from: sketch[sketch.length - 1] });
             // back at the start: the outline is closed
             if (sketch.length >= 3 && dist(s.point, sketch[0]) < 10 * mpp) {
@@ -595,7 +582,7 @@ export function PlanEditor() {
             return;
         }
         if (drawing) setCursor(snap(p, e, { from: drawFrom?.point }));
-        else if (tool === 'sketch') setCursor(snap(p, e, { from: sketch[sketch.length - 1] }));
+        else if (sketchTool) setCursor(snap(p, e, { from: sketch[sketch.length - 1] }));
         else if (tool === 'door' || tool === 'window') setHoverPreview(openingPreview(p));
         else if (tool === 'place') setPlacePoint(p);
         else if (tool === 'calibrate') setCursor({ point: p, target: { kind: 'point', point: p }, kind: 'free', guides: [] });
@@ -642,7 +629,7 @@ export function PlanEditor() {
                 setTyped('');
             }
             // right click: closes the outline (or drops a started one)
-            if (!d.moved && e.button === 2 && tool === 'sketch') {
+            if (!d.moved && e.button === 2 && sketchTool) {
                 if (sketch.length >= 3) finishSketch(sketch);
                 else setSketch([]);
             }
@@ -695,7 +682,7 @@ export function PlanEditor() {
                 setSketch([]);
                 return;
             }
-            if (tool === 'sketch' && sketch.length) {
+            if (sketchTool && sketch.length) {
                 const last = sketch[sketch.length - 1];
                 if (/^[0-9]$/.test(e.key) || ((e.key === ',' || e.key === '.') && !typed.includes(','))) {
                     setTyped(t => t + (e.key === '.' ? ',' : e.key));
@@ -739,7 +726,7 @@ export function PlanEditor() {
         };
         window.addEventListener('keydown', onKey, true);
         return () => window.removeEventListener('keydown', onKey, true);
-    }, [tool, drawFrom, typed, cursor, api, sketch, sketchKind]);
+    }, [tool, drawFrom, typed, cursor, api, sketch, sketchKind, sketchTool]);
 
     // ---------- rendering ----------
     const vb = `${view.x} ${view.y} ${size.w / view.s} ${size.h / view.s}`;
@@ -786,7 +773,7 @@ export function PlanEditor() {
                 onDoubleClick={() => {
                     if (drawing) (setDrawFrom(null), setTyped(''));
                     // the double click added its point twice: finishSketch drops repeated points
-                    else if (tool === 'sketch' && sketch.length >= 3) finishSketch(sketch);
+                    else if (sketchTool && sketch.length >= 3) finishSketch(sketch);
                 }}
                 onContextMenu={e => e.preventDefault()}
             >
@@ -980,7 +967,7 @@ export function PlanEditor() {
                     </>
                 )}
 
-                {tool === 'sketch' && (() => {
+                {sketchTool && (() => {
                     const d = drag.current;
                     if (d?.kind === 'sketchRect' && d.moved && cursor) {
                         const a = d.start;
@@ -1073,22 +1060,24 @@ export function PlanEditor() {
                               : 'Klicken, um eine Wand zu beginnen'}
                     </span>
                 )}
-                {tool === 'sketch' && (
+                {sketchTool && (
                     <span className="hint place-hint">
                         {sketch.length === 0
-                            ? 'Skizze: Umriss Punkt für Punkt klicken (z. B. am Grundriss entlang) oder ein Rechteck aufziehen'
+                            ? tool === 'house'
+                              ? 'Nachbarhaus: Rechteck aufziehen oder den Grundriss Punkt für Punkt klicken'
+                              : 'Skizze: Umriss Punkt für Punkt klicken (z. B. am Grundriss entlang) oder ein Rechteck aufziehen'
                             : typed
                               ? `Länge: ${typed} m – Enter übernimmt`
                               : sketch.length < 3
                                 ? 'Nächster Punkt · Länge tippen + Enter · Rücktaste: Punkt zurück · Esc: abbrechen'
                                 : 'Startpunkt, Doppelklick, Enter oder Rechtsklick: fertig · Rücktaste: Punkt zurück'}
-                        <span className="seg">
-                            {(Object.keys(SHAPE_KINDS) as ShapeKind[]).map(k => (
+                        {tool === 'sketch' && <span className="seg">
+                            {(Object.keys(SHAPE_KINDS) as ShapeKind[]).filter(k => k !== 'house').map(k => (
                                 <button key={k} className={sketchKind === k ? 'active' : ''} title={SHAPE_KINDS[k].hint} onClick={() => chooseSketchKind(k)}>
                                     {SHAPE_KINDS[k].label}
                                 </button>
                             ))}
-                        </span>
+                        </span>}
                     </span>
                 )}
                 {(tool === 'door' || tool === 'window') && <span className="hint">Auf eine Wand klicken, um {tool === 'door' ? 'eine Tür' : 'ein Fenster'} einzusetzen</span>}

@@ -80,6 +80,12 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   Sandkasten) und **Hecke**; Höhe, Randstärke und Füllung in der Eigenschaften-Leiste, Farben pro Material
 - Eine Skizze ist ein normales Objekt: verschieben, drehen, skalieren, Verhalten (ioBroker) und Rückgängig wie bei Möbeln
 
+**Nachbarhaus (N)**
+- Einfache Platzhalter-Häuser, z. B. die Nachbarbebauung (wirft Schatten, verdeckt die Sonne): Rechteck aufziehen
+  oder den Grundriss klicken, wie bei der Skizze
+- Traufhöhe frei oder per Knopf 1/2/3 Geschosse, **Satteldach**, **Walmdach** oder **Flachdach**, Dachneigung,
+  First drehen; Fassade und Dach farblich anpassbar. Am besten im Garten anlegen, dann stehen sie auf dem Gelände
+
 **Modelle & Einrichtung**
 - Import von GLB/glTF, OBJ (+MTL), FBX und STL per Dateiauswahl oder Drag & Drop; Texturen und .bin-Dateien einfach mit auswählen
 - Import-Dialog mit 3D-Vorschau: Einheit (automatisch erkannt: m/cm/mm/Zoll), Z-up-Korrektur, Drehen, Zielmaße

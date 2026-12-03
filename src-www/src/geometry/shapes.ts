@@ -14,7 +14,8 @@ import type { AssetMeta, SceneObject, Vec2 } from '../model/types';
 import { objectAxes } from './placement';
 import { signedArea } from './vec';
 
-export type ShapeKind = 'block' | 'frame' | 'hedge';
+export type ShapeKind = 'block' | 'frame' | 'hedge' | 'house';
+export type HouseRoof = 'gable' | 'hip' | 'flat';
 
 export interface ShapeParams {
     kind: ShapeKind;
@@ -26,12 +27,20 @@ export interface ShapeParams {
     t?: number;
     /** frame: filled inside (soil, water) this far below the rim (m); undefined = open. */
     fill?: number;
+    /** house: roof shape, pitch (°), ridge across the longer side unless turned. */
+    roof?: HouseRoof;
+    pitch?: number;
+    turn?: boolean;
 }
+
+export const HOUSE_ROOFS: Record<HouseRoof, string> = { gable: 'Satteldach', hip: 'Walmdach', flat: 'Flachdach' };
+const OVERHANG = 0.4;
 
 export const SHAPE_KINDS: Record<ShapeKind, { label: string; hint: string; height: number }> = {
     block: { label: 'Block', hint: 'massiv: Arbeitsplatte, Schrank, Podest, Mauer', height: 0.9 },
     frame: { label: 'Rahmen', hint: 'Rand mit Füllung: Hochbeet, Pool, Sandkasten', height: 0.6 },
     hedge: { label: 'Hecke', hint: 'Grün, oben gerundet', height: 1.6 },
+    house: { label: 'Haus', hint: 'einfaches Haus mit Dach, z. B. ein Nachbarhaus', height: 5.8 },
 };
 
 const PREFIX = 'shape:';
@@ -47,7 +56,13 @@ export function parseShapeId(id: string): ShapeParams | null {
         const p = JSON.parse(id.slice(PREFIX.length)) as Partial<ShapeParams>;
         if (!Array.isArray(p.pts) || p.pts.length < 3) return null;
         const kind: ShapeKind = p.kind && p.kind in SHAPE_KINDS ? p.kind : 'block';
-        return { kind, pts: p.pts, h: Math.max(0.01, Number(p.h) || SHAPE_KINDS[kind].height), t: p.t, fill: p.fill };
+        const out: ShapeParams = { kind, pts: p.pts, h: Math.max(0.01, Number(p.h) || SHAPE_KINDS[kind].height), t: p.t, fill: p.fill };
+        if (kind === 'house') {
+            out.roof = p.roof && p.roof in HOUSE_ROOFS ? p.roof : 'gable';
+            out.pitch = Math.min(60, Math.max(5, Number(p.pitch) || 35));
+            if (p.turn) out.turn = true;
+        }
+        return out;
     } catch {
         return null;
     }
@@ -73,6 +88,10 @@ export function shapeFromOutline(plan: Vec2[], kind: ShapeKind = 'block'): { x: 
     if (kind === 'frame') {
         params.t = 0.12;
         params.fill = 0.08;
+    }
+    if (kind === 'house') {
+        params.roof = 'gable';
+        params.pitch = 35;
     }
     return { x, y, params };
 }
@@ -152,6 +171,7 @@ export function buildShape(p: ShapeParams): THREE.Group {
         g.add(mesh(prism(shape, 0, p.h, r), leaves));
         return g;
     }
+    if (p.kind === 'house') return buildHouse(p, outer, g);
     const body = new THREE.MeshStandardMaterial({ color: p.kind === 'frame' ? '#9a8f80' : '#d9d4cb', roughness: 0.8, name: p.kind === 'frame' ? 'Rand' : 'Körper' });
     if (p.kind === 'block') {
         g.add(mesh(prism(outer, 0, p.h), body));
@@ -165,6 +185,64 @@ export function buildShape(p: ShapeParams): THREE.Group {
         const fill = new THREE.MeshStandardMaterial({ color: '#5a4636', roughness: 1, name: 'Füllung' });
         g.add(mesh(prism(new THREE.Shape(contour(inner)), 0, Math.max(0.01, p.h - p.fill)), fill));
     }
+    return g;
+}
+
+/**
+ * A simple house: the outline's walls up to the eaves, a roof over the outline's bounding box
+ * (with overhang; a flat roof follows the outline). The ridge runs along the longer side.
+ */
+function buildHouse(p: ShapeParams, outer: THREE.Shape, g: THREE.Group): THREE.Group {
+    const facade = new THREE.MeshStandardMaterial({ color: '#e6dfd3', roughness: 0.9, name: 'Fassade' });
+    const roofMat = new THREE.MeshStandardMaterial({ color: '#8c4a3c', roughness: 0.8, name: 'Dach', side: THREE.DoubleSide });
+    g.add(mesh(prism(outer, 0, p.h), facade));
+    if (p.roof === 'flat') {
+        g.add(mesh(prism(outer, p.h, p.h + 0.25), roofMat));
+        return g;
+    }
+    const xs = p.pts.map(q => q[0]);
+    const zs = p.pts.map(q => q[1]);
+    const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+    // ridge along x when the house is wider than deep (or turned)
+    const alongX = x1 - x0 >= z1 - z0 !== !!p.turn;
+    const tan = Math.tan(((p.pitch ?? 35) * Math.PI) / 180);
+    // in a frame where u runs along the ridge and v across it; to the model: alongX ? (u, v) : (v, u)
+    const [u0, u1, v0, v1] = alongX ? [x0, x1, z0, z1] : [z0, z1, x0, x1];
+    const vm = (v0 + v1) / 2;
+    const half = (v1 - v0) / 2;
+    const ridgeY = p.h + half * tan;
+    const eaveY = p.h - OVERHANG * tan;
+    const at = (u: number, y: number, v: number) => (alongX ? [u, y, v] : [v, y, u]);
+    const tris: number[][] = [];
+    const quad = (a: number[], b: number[], c: number[], d: number[]) => tris.push(a, b, c, a, c, d);
+    const A = u0 - OVERHANG;
+    const B = u1 + OVERHANG;
+    const left = vm - half - OVERHANG;
+    const right = vm + half + OVERHANG;
+    if (p.roof === 'hip') {
+        // hips start where the slopes meet: half the depth in from the ends (a pyramid for a square)
+        const inset = Math.min(half + OVERHANG, (B - A) / 2);
+        const r0 = at(A + inset, ridgeY, vm);
+        const r1 = at(B - inset, ridgeY, vm);
+        quad(at(A, eaveY, left), r0, r1, at(B, eaveY, left));
+        quad(at(B, eaveY, right), r1, r0, at(A, eaveY, right));
+        tris.push(at(A, eaveY, right), r0, at(A, eaveY, left));
+        tris.push(at(B, eaveY, left), r1, at(B, eaveY, right));
+    } else {
+        quad(at(A, eaveY, left), at(A, ridgeY, vm), at(B, ridgeY, vm), at(B, eaveY, left));
+        quad(at(B, eaveY, right), at(B, ridgeY, vm), at(A, ridgeY, vm), at(A, eaveY, right));
+        // gable ends: the wall continues up to the ridge
+        const gables: number[][] = [];
+        for (const u of [u0, u1]) gables.push(at(u, p.h, vm - half), at(u, ridgeY, vm), at(u, p.h, vm + half));
+        const gg = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(gables.flat(), 3));
+        gg.computeVertexNormals();
+        const gm = facade.clone();
+        gm.side = THREE.DoubleSide;
+        g.add(mesh(gg, gm));
+    }
+    const rg = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
+    rg.computeVertexNormals();
+    g.add(mesh(rg, roofMat));
     return g;
 }
 
@@ -182,6 +260,17 @@ function maxInset(pts: Vec2[]): number {
     return Math.max(0.01, Math.min(narrow / 2, (2 * area) / perimeter) * 0.9);
 }
 
+/** Highest point of a sketch (a house: its ridge). */
+export function shapeTop(p: ShapeParams): number {
+    if (p.kind !== 'house' || p.roof === 'flat') return p.h + (p.kind === 'house' ? 0.25 : 0);
+    const xs = p.pts.map(q => q[0]);
+    const zs = p.pts.map(q => q[1]);
+    const w = Math.max(...xs) - Math.min(...xs);
+    const d = Math.max(...zs) - Math.min(...zs);
+    const across = w >= d !== !!p.turn ? d : w;
+    return p.h + (across / 2) * Math.tan(((p.pitch ?? 35) * Math.PI) / 180);
+}
+
 const metaCache = new Map<string, AssetMeta>();
 
 export function shapeMeta(id: string): AssetMeta | undefined {
@@ -193,10 +282,11 @@ export function shapeMeta(id: string): AssetMeta | undefined {
     const ys = p.pts.map(q => q[1]);
     const meta: AssetMeta = {
         id,
-        name: p.kind === 'hedge' ? 'Hecke' : p.kind === 'frame' ? 'Skizze (Rahmen)' : 'Skizze',
+        name: p.kind === 'hedge' ? 'Hecke' : p.kind === 'house' ? 'Nachbarhaus' : p.kind === 'frame' ? 'Skizze (Rahmen)' : 'Skizze',
         category: 'other',
         mount: 'floor',
-        size: [Math.max(...xs) - Math.min(...xs), p.h, Math.max(...ys) - Math.min(...ys)],
+        // the drawn outline; the height up to the ridge
+        size: [Math.max(...xs) - Math.min(...xs), shapeTop(p), Math.max(...ys) - Math.min(...ys)],
     };
     if (metaCache.size > 500) metaCache.clear();
     metaCache.set(id, meta);

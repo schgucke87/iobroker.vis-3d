@@ -15,7 +15,7 @@ import { pointInPolygon } from '../geometry/vec';
 import { computeWallGeometry } from '../geometry/walls';
 import { readImageFile } from '../storage/local';
 import type { FloorMaterial, GroundMaterial, Opening, Roof, RoofFeature, RoofType } from '../model/types';
-import { isShapeId, parseShapeId, SHAPE_KINDS, shapeAssetId, type ShapeKind, type ShapeParams } from '../geometry/shapes';
+import { HOUSE_ROOFS, isShapeId, parseShapeId, SHAPE_KINDS, shapeAssetId, shapeTop, type HouseRoof, type ShapeKind, type ShapeParams } from '../geometry/shapes';
 import { defaultStair, defaultSteps, parseStairId, RAILINGS, STAIR_TYPES, stairAssetId, isStairId, type Railing, type StairParams, type StairType } from '../geometry/stairs';
 import { DEFAULT_ROOF, ROOF_TYPES, roofFrame, roofTop } from '../geometry/roof';
 import { pvLayout, PV_DEFAULT_WP, PV_MODULE } from '../geometry/roofFeatures';
@@ -486,7 +486,7 @@ function ObjectProps({ id }: { id: string }) {
     const setUniform = (target: number) => scaleBy(target / uniform);
     return (
         <>
-            <PanelTitle icon={stair ? '🪜' : isShapeId(o.assetId) ? '✎' : '📦'}>{o.name || asset?.name || 'Objekt'}</PanelTitle>
+            <PanelTitle icon={stair ? '🪜' : isShapeId(o.assetId) ? (parseShapeId(o.assetId)?.kind === 'house' ? '🏘' : '✎') : '📦'}>{o.name || asset?.name || 'Objekt'}</PanelTitle>
             <div className="info">{asset ? `${asset.name} · ${MOUNT_LABELS[asset.mount]}` : 'Modell fehlt'}</div>
             <Section id="object.main" icon="📍" title="Name & Lage" summary={`${de(o.x)} / ${de(o.y)} m${o.elevation ? ` · ${de(o.elevation)} m hoch` : ''} · ${deg}°`} defaultOpen>
             <label className="field">
@@ -563,15 +563,21 @@ function ShapeProps({ id }: { id: string }) {
     if (!p) return null;
     const set = (patch: Partial<ShapeParams>) => s().updateObject(id, { assetId: shapeAssetId({ ...p, ...patch }) });
     const h = p.h * o.scale[1];
+    const house = p.kind === 'house';
+    const summary = house
+        ? `${HOUSE_ROOFS[p.roof ?? 'gable']} · ${de(shapeTop(p) * o.scale[1], 1)} m hoch`
+        : `${SHAPE_KINDS[p.kind].label} · ${de(h)} m hoch`;
     return (
-        <Section id="object.shape" icon="✎" title="Skizze" summary={`${SHAPE_KINDS[p.kind].label} · ${de(h)} m hoch`} defaultOpen>
+        <Section id="object.shape" icon={house ? '🏘' : '✎'} title={house ? 'Haus' : 'Skizze'} summary={summary} defaultOpen>
             <label className="field">
                 <span>Art</span>
                 <select
                     value={p.kind}
                     onChange={e => {
                         const kind = e.target.value as ShapeKind;
-                        set(kind === 'frame' ? { kind, t: p.t ?? 0.12, fill: p.fill ?? 0.08 } : { kind });
+                        if (kind === 'frame') set({ kind, t: p.t ?? 0.12, fill: p.fill ?? 0.08 });
+                        else if (kind === 'house') set({ kind, roof: p.roof ?? 'gable', pitch: p.pitch ?? 35, h: Math.max(p.h, 2.5) });
+                        else set({ kind });
                     }}
                 >
                     {(Object.keys(SHAPE_KINDS) as ShapeKind[]).map(k => (
@@ -582,7 +588,37 @@ function ShapeProps({ id }: { id: string }) {
                 </select>
             </label>
             <div className="hint-small">{SHAPE_KINDS[p.kind].hint}</div>
-            <NumberField label="Höhe" unit="m" step={0.05} min={0.01} value={h} onChange={v => v > 0 && set({ h: v / o.scale[1] })} />
+            <NumberField label={house ? 'Traufhöhe' : 'Höhe'} unit="m" step={house ? 0.1 : 0.05} min={0.01} value={h} onChange={v => v > 0 && set({ h: v / o.scale[1] })} />
+            {house && (
+                <>
+                    <div className="field">
+                        <span>Geschosse</span>
+                        <span className="row tight">
+                            {[1, 2, 3].map(n => (
+                                <button key={n} className={Math.abs(h - n * 2.9) < 0.01 ? 'active' : ''} onClick={() => set({ h: (n * 2.9) / o.scale[1] })} title={`Traufhöhe ${de(n * 2.9, 1)} m`}>
+                                    {n}
+                                </button>
+                            ))}
+                        </span>
+                    </div>
+                    <label className="field">
+                        <span>Dach</span>
+                        <select value={p.roof ?? 'gable'} onChange={e => set({ roof: e.target.value as HouseRoof })}>
+                            {(Object.keys(HOUSE_ROOFS) as HouseRoof[]).map(r => (
+                                <option key={r} value={r}>
+                                    {HOUSE_ROOFS[r]}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    {p.roof !== 'flat' && (
+                        <>
+                            <NumberField label="Dachneigung" unit="°" step={5} min={5} value={p.pitch ?? 35} onChange={v => set({ pitch: Math.min(60, Math.max(5, v)) })} />
+                            <button onClick={() => set({ turn: !p.turn || undefined })}>⟲ First drehen</button>
+                        </>
+                    )}
+                </>
+            )}
             {p.kind === 'frame' && (
                 <>
                     <NumberField label="Randstärke" unit="m" step={0.01} min={0.02} value={p.t ?? 0.12} onChange={v => v > 0 && set({ t: v })} />
@@ -595,7 +631,11 @@ function ShapeProps({ id }: { id: string }) {
                     )}
                 </>
             )}
-            <div className="hint-small">Die Form zeichnest du im 2D-Plan mit dem Werkzeug „Skizze“ (S); Farben unter „Farben“.</div>
+            <div className="hint-small">
+                {house
+                    ? 'Das Dach liegt über dem umgebenden Rechteck des Grundrisses; Fassade und Dachfarbe unter „Farben“.'
+                    : 'Die Form zeichnest du im 2D-Plan mit dem Werkzeug „Skizze“ (S); Farben unter „Farben“.'}
+            </div>
         </Section>
     );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { buildShape, insetPolygon, parseShapeId, shapeAssetId, shapeFromOutline, shapeMeta, shapeOutline } from './shapes';
+import { buildShape, insetPolygon, parseShapeId, shapeAssetId, shapeFromOutline, shapeMeta, shapeOutline, shapeTop } from './shapes';
 import { computePlacement } from './placement';
 import { newFloor } from '../model/store';
 import type { Vec2 } from '../model/types';
@@ -94,5 +94,39 @@ describe('sketched objects', () => {
         const pl = computePlacement({ floor, asset, point: [5, 1.2], rotation: 0, scale: [1, 1, 1], grid: 0.1, snap: true });
         expect(pl.rotation).toBe(0);
         expect(pl.againstWall).toBe(false);
+    });
+
+    describe('houses', () => {
+        // 10 m wide (x), 8 m deep (y): the ridge runs along x, 4 m from the eaves line
+        const sh = shapeFromOutline([[0, 0], [10, 0], [10, 8], [0, 8]], 'house')!;
+        const top = (g: THREE.Object3D, x: number, z: number) =>
+            new THREE.Raycaster(new THREE.Vector3(x, 50, z), new THREE.Vector3(0, -1, 0)).intersectObject(g, true)[0]?.point.y;
+        const rise = 4 * Math.tan((35 * Math.PI) / 180);
+
+        it('has walls up to the eaves and a gable roof up to the ridge', () => {
+            expect(sh.params.roof).toBe('gable');
+            const g = buildShape(sh.params);
+            expect(top(g, 0, 0)).toBeCloseTo(5.8 + rise, 3);
+            expect(top(g, 0, 2)).toBeCloseTo(5.8 + rise / 2, 3);
+            expect(shapeTop(sh.params)).toBeCloseTo(5.8 + rise, 3);
+            expect(shapeMeta(shapeAssetId(sh.params))!.size[1]).toBeCloseTo(5.8 + rise, 3);
+            // the overhang: 40 cm beyond the wall, lower than the eaves
+            expect(top(g, 0, 4.2)).toBeLessThan(5.8);
+        });
+
+        it('a hip roof slopes down at the ends too; a turned ridge runs along y', () => {
+            const hip = buildShape({ ...sh.params, roof: 'hip' });
+            expect(top(hip, 0, 0)).toBeCloseTo(5.8 + rise, 3);
+            expect(top(hip, 4.9, 0)).toBeLessThan(5.8 + 0.2 * rise);
+            const turned = { ...sh.params, turn: true };
+            expect(top(buildShape(turned), 0, 0)).toBeCloseTo(5.8 + 5 * Math.tan((35 * Math.PI) / 180), 3);
+            expect(shapeTop(turned)).toBeCloseTo(5.8 + 5 * Math.tan((35 * Math.PI) / 180), 3);
+        });
+
+        it('a flat roof follows the outline', () => {
+            const g = buildShape({ ...sh.params, roof: 'flat' });
+            expect(top(g, 2, 2)).toBeCloseTo(6.05, 3);
+            expect(parseShapeId(shapeAssetId({ ...sh.params, roof: 'flat' }))!.roof).toBe('flat');
+        });
     });
 });

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.26.0",
+    "version": "0.27.0",
     "news": {
+      "0.27.0": {
+        "en": "Neighbour house tool: simple houses with gable, hip or flat roof, e.g. for the buildings next door",
+        "de": "Werkzeug Nachbarhaus: einfache Häuser mit Sattel-, Walm- oder Flachdach, z. B. für die Nachbarbebauung"
+      },
       "0.26.0": {
         "en": "Sketch tool: draw own objects (block, frame/raised bed, hedge) in the 2D plan; garden objects outside areas stand on the terrain; fixed an error when switching to the 2D view",
         "de": "Skizze-Werkzeug: eigene Objekte (Block, Rahmen/Hochbeet, Hecke) im 2D-Plan zeichnen; Gartenobjekte außerhalb von Bereichen stehen auf dem Gelände; Fehler beim Wechsel auf die 2D-Ansicht behoben"
@@ -78,10 +82,6 @@
       "0.12.0": {
         "en": "Visible sun and moon with moon phase, PV array on the roof with energy flow (PV, consumption, battery, grid), roof lifted higher in the explosion view, live weather selectable again in the viewer",
         "de": "Sonne und Mond mit Mondphase am Himmel, PV-Anlage auf dem Dach mit Energiefluss (PV, Verbrauch, Speicher, Netz), Dach in der Explosionsansicht höher, Live-Wetter in der Ansicht wieder wählbar"
-      },
-      "0.11.0": {
-        "en": "Touch: placing with a finger, two-finger zoom, side bars as sheets on phone/tablet; collapsible side bars; time of day and weather switchable in the viewer",
-        "de": "Touch: Platzieren mit dem Finger, Zwei-Finger-Zoom, Seitenleisten als Blatt auf Handy/Tablet; Seitenleisten einklappbar; Tageszeit und Wetter in der Ansicht umschaltbar"
       }
     },
     "titleLang": {
