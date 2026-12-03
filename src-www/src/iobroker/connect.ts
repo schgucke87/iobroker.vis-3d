@@ -94,6 +94,9 @@ let pending: Record<string, StateInfo | null> = {};
 let flushQueued = false;
 
 function onValue(id: string, s: StateInfo | null) {
+    // a value read on request can arrive after a newer change: keep the newer one
+    const known = pending[id] ?? useConnection.getState().values[id];
+    if (s && known && s.ts !== undefined && known.ts !== undefined && s.ts < known.ts) return;
     pending[id] = s;
     if (!flushQueued) {
         flushQueued = true;
@@ -105,6 +108,16 @@ function onValue(id: string, s: StateInfo | null) {
             useConnection.setState(st => ({ values: { ...st.values, ...batch } }));
         });
     }
+}
+
+// Coming back to the page (tablet woke up, app brought to the front, network back): read all values
+// again – a connection that looks open may have missed changes while the page slept
+if (typeof window !== 'undefined') {
+    const refresh = () => document.visibilityState === 'visible' && getBackend()?.refresh?.();
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    window.addEventListener('online', refresh);
+    window.addEventListener('focus', refresh);
 }
 
 export function syncSubscriptions(ids: Iterable<string>) {

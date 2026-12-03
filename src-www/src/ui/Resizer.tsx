@@ -69,3 +69,62 @@ export function Resizer({ side, width, onResize, onReset }: { side: Side; width:
         />
     );
 }
+
+const SPLIT_KEY = 'vis3d.split';
+const SPLIT_LIMITS = { min: 0.15, max: 0.85, def: 0.5 };
+
+/** Share of the 2D plan in the "2D | 3D" view (0…1), remembered in the browser; as CSS variables for the grid. */
+export function useSplit() {
+    const [f, setF] = useState(() => {
+        try {
+            const v = Number(localStorage.getItem(SPLIT_KEY));
+            return v >= SPLIT_LIMITS.min && v <= SPLIT_LIMITS.max ? v : SPLIT_LIMITS.def;
+        } catch {
+            return SPLIT_LIMITS.def;
+        }
+    });
+    useEffect(() => {
+        try {
+            localStorage.setItem(SPLIT_KEY, String(f));
+        } catch {
+            /* storage blocked */
+        }
+        window.dispatchEvent(new Event('resize'));
+    }, [f]);
+    const set = (v: number) => setF(Math.round(Math.min(SPLIT_LIMITS.max, Math.max(SPLIT_LIMITS.min, v)) * 1000) / 1000);
+    const style = { '--split-a': `${f}fr`, '--split-b': `${1 - f}fr`, '--split-pct': `${f * 100}%` } as React.CSSProperties;
+    return { value: f, set, reset: () => setF(SPLIT_LIMITS.def), style };
+}
+
+/**
+ * Handle between the 2D plan and the 3D view: drag to share the space, double-click for half and half.
+ * Side by side it moves left/right; on narrow screens (stacked) up/down.
+ */
+export function SplitHandle({ onChange, onReset }: { onChange: (fraction: number) => void; onReset: () => void }) {
+    return (
+        <div
+            className="split-handle"
+            role="separator"
+            title="Ziehen, um 2D und 3D aufzuteilen · Doppelklick: halb und halb"
+            onDoubleClick={onReset}
+            onPointerDown={e => {
+                e.preventDefault();
+                const el = e.currentTarget;
+                const box = el.parentElement!.getBoundingClientRect();
+                const stacked = getComputedStyle(el).cursor === 'row-resize';
+                el.setPointerCapture(e.pointerId);
+                el.classList.add('active');
+                const move = (ev: PointerEvent) => onChange(stacked ? (ev.clientY - box.top) / box.height : (ev.clientX - box.left) / box.width);
+                const up = () => {
+                    el.classList.remove('active');
+                    el.removeEventListener('pointermove', move);
+                    el.removeEventListener('pointerup', up);
+                    el.removeEventListener('pointercancel', up);
+                };
+                el.addEventListener('pointermove', move);
+                el.addEventListener('pointerup', up);
+                el.addEventListener('pointercancel', up);
+            }}
+        />
+    );
+}

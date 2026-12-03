@@ -83,6 +83,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 
 **ioBroker-Anbindung**
 - Verbindung über den web-Adapter (Websocket), Live-Werte per Abo nur für die verwendeten Datenpunkte
+  - nach einem Verbindungsabbruch und beim Zurückkehren auf die Seite (Tablet aufgeweckt, App wieder im Vordergrund)
+    werden alle Werte neu gelesen – was sich zwischendurch geändert hat, steht sofort richtig da
 - Datenpunkt-Browser mit Suche (Name, ID, Rolle), Filter nach Raum (`enum.rooms`) und Rolle, Live-Werten
 - **Bibliothek**: über „⋯“ an jedem Objekt **duplizieren** (auch eingebaute Modelle – die Kopie ist ein eigenes Objekt,
   z. B. für eine andere Farbe), **umbenennen** und **exportieren**: als vis-3d-Objekt (`.vis3d-asset`, mit Name, Kategorie,
@@ -156,6 +158,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   darüber entsteht automatisch die Deckenöffnung (im Grundriss als „Luftraum“ gestrichelt)
 - **Dachbodentreppe** (Bodentreppe mit Luke) vom obersten Stockwerk in den Dachboden
 - Objekte **proportional** vergrößern/verkleinern (Seitenverhältnis gesperrt, Größe in %, ±25/50 %-Knöpfe)
+- **2D | 3D**: die Trennlinie zwischen Grundriss und 3D-Ansicht lässt sich verschieben (Doppelklick = halb und halb;
+  auf schmalen Bildschirmen untereinander, Linie nach oben/unten ziehen); die Aufteilung merkt sich der Browser
 - Seitenleisten links und rechts in der Breite **verstellbar** (Rand ziehen, Doppelklick = Standard) und
   **einklappbar** (« bzw. », zurück über den Reiter am Rand); Breite und Zustand merkt sich der Browser
 - **Touch**: auf Handy und Tablet (hochkant) öffnen sich die Seitenleisten über eine Reiterleiste unten als Blatt;

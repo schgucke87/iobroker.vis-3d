@@ -51,6 +51,8 @@ export interface Backend {
     /** Subscribes to datapoints; the callback also receives the current values. Returns an unsubscribe function. */
     subscribe(ids: string[], cb: (id: string, state: StateInfo | null) => void): () => void;
     setState(id: string, val: StateValue): Promise<void>;
+    /** Reads all subscribed values again (after the page was in the background or the connection was lost). */
+    refresh?(): void;
     listDatapoints(): Promise<DatapointInfo[]>;
     listRooms(): Promise<EnumInfo[]>;
     /** Location configured in ioBroker (system settings), for the sun position. */

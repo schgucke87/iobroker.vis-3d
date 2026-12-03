@@ -13,6 +13,9 @@ export class SocketBackend implements Backend {
     files: FileStore | null;
     private datapoints: Promise<DatapointInfo[]> | null = null;
     private objects: Promise<AllObjects> | null = null;
+    /** Open subscriptions, to read their values again after a reconnect. */
+    private groups = new Set<{ ids: string[]; handler: (id: string, state: ioBroker.State | null | undefined) => void }>();
+    private refreshing = false;
 
     constructor(
         private conn: Connection,
@@ -23,6 +26,9 @@ export class SocketBackend implements Backend {
             ? `ioBroker (${host})`
             : `ioBroker (${host}) – Adapter vis-3d nicht installiert, Projekt wird im Browser gespeichert`;
         this.files = hasFileStorage ? new IoBrokerFiles(conn) : null;
+        // the socket client subscribes again after a reconnect, but only reports later changes:
+        // whatever changed while the connection was down (tablet asleep, Wi-Fi switch) must be read
+        conn.registerConnectionHandler(connected => connected && this.refresh());
     }
 
     /** Connects and waits for the first successful connection (or fails after `timeoutMs`). */
@@ -51,12 +57,35 @@ export class SocketBackend implements Backend {
         if (!unique.length) return () => {};
         const handler = (id: string, state: ioBroker.State | null | undefined) =>
             cb(id, state ? { val: state.val as StateValue, ack: state.ack, ts: state.ts } : null);
-        void this.conn.subscribeState(unique, handler);
-        // subscribeState delivers changes; fetch the current values explicitly
-        void this.conn.getStates(unique).then(states => {
-            for (const id of unique) handler(id, states[id]);
-        });
-        return () => this.conn.unsubscribeState(unique, handler);
+        const group = { ids: unique, handler };
+        this.groups.add(group);
+        // subscribeState delivers changes; the current values are read explicitly
+        // (without a connection both fail: the reconnect reads them)
+        this.conn.subscribeState(unique, handler).catch(() => undefined);
+        this.conn
+            .getStates(unique)
+            .then(states => {
+                for (const id of unique) handler(id, states[id]);
+            })
+            .catch(() => undefined);
+        return () => {
+            this.groups.delete(group);
+            this.conn.unsubscribeState(unique, handler);
+        };
+    }
+
+    refresh() {
+        if (this.refreshing || !this.groups.size || !this.conn.isConnected()) return;
+        this.refreshing = true;
+        const groups = [...this.groups];
+        const ids = [...new Set(groups.flatMap(g => g.ids))];
+        this.conn
+            .getStates(ids)
+            .then(states => {
+                for (const g of groups) if (this.groups.has(g)) for (const id of g.ids) if (id in states) g.handler(id, states[id]);
+            })
+            .catch(() => undefined)
+            .finally(() => (this.refreshing = false));
     }
 
     setState(id: string, val: StateValue) {

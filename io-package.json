@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.21.2",
+    "version": "0.22.0",
     "news": {
+      "0.22.0": {
+        "en": "2D | 3D: movable divider; values are read again after a lost connection and when returning to the page",
+        "de": "2D | 3D: Trennlinie verschiebbar; Werte werden nach Verbindungsabbruch und beim Zurückkehren auf die Seite neu gelesen"
+      },
       "0.21.2": {
         "en": "Labels hide behind walls, slabs and roof (also of other storeys) and no longer show above favourites and menus",
         "de": "Labels verschwinden hinter Wänden, Decken und Dach (auch anderer Stockwerke) und liegen nicht mehr über Favoriten und Menüs"
@@ -78,10 +82,6 @@
       "0.9.0": {
         "en": "Storeys and rooms fitted to the screen from above, more generous explosion view, app button with install help",
         "de": "Stockwerke und Räume von oben formatfüllend eingepasst, großzügigere Explosionsansicht, App-Knopf mit Installationshilfe"
-      },
-      "0.8.0": {
-        "en": "Multiple selection (move, colour, rotate together), hide objects, free dragging in 3D, installable as a web app",
-        "de": "Mehrfachauswahl (gemeinsam verschieben, einfärben, drehen), Objekte ausblenden, freies Ziehen in 3D, als Web-App installierbar"
       }
     },
     "titleLang": {

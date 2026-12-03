@@ -12,7 +12,7 @@ import { useConnection } from './iobroker/connect';
 import { useSaveStatus } from './storage/saveStatus';
 import { storageLabel } from './storage/local';
 import { useWeather } from './view3d/Weather3D';
-import { Resizer, useSidebarWidths } from './ui/Resizer';
+import { Resizer, SplitHandle, useSidebarWidths, useSplit } from './ui/Resizer';
 import { InstallButton } from './ui/InstallHelp';
 import { ViewerQuick } from './ui/ViewerQuick';
 import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
@@ -42,6 +42,7 @@ export function App({ edit }: { edit: boolean }) {
 
 function EditorApp() {
     const sidebars = useSidebarWidths();
+    const split = useSplit();
     /** Narrow screens: which side bar is open as a sheet. */
     const [sheet, setSheet] = useState<'left' | 'right' | null>(null);
     const hasSelection = useEditor(st => !!st.selection);
@@ -156,7 +157,7 @@ function EditorApp() {
                 <LeftTabs />
             </aside>
             <Resizer side="left" width={sidebars.widths.left} onResize={px => sidebars.set('left', px)} onReset={() => sidebars.reset('left')} />
-            <main className={`main view-${view}`}>
+            <main className={`main view-${view}`} style={view === 'split' ? split.style : undefined}>
                 {sidebars.collapsed.left && (
                     <button className="expand-tab left" onClick={() => sidebars.toggle('left')} title="Seitenleiste ausklappen">
                         » Stockwerke · Bibliothek
@@ -172,6 +173,7 @@ function EditorApp() {
                         <PlanEditor />
                     </section>
                 )}
+                {view === 'split' && <SplitHandle onChange={split.set} onReset={split.reset} />}
                 {view !== '2d' && (
                     <section className="pane">
                         <Scene3D editable />
