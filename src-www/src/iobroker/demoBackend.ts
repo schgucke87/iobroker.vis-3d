@@ -1,3 +1,4 @@
+import { DEMO_METERS, demoMeterHistory } from './demoMeters';
 import type { Backend, DatapointInfo, EnumInfo, StateInfo, StateValue } from './backend';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
@@ -84,6 +85,11 @@ const POINTS: DemoPoint[] = [
     P('energie.batterie_leistung', 'Speicher Leistung', 'value.power', 'number', 1800, '', 'Energie', { unit: 'W', write: false }),
     P('energie.netz', 'Netz Bezug/Einspeisung', 'value.power', 'number', -1550, '', 'Energie', { unit: 'W', write: false }),
     P('energie.pv_heute', 'PV-Ertrag heute', 'value.energy', 'number', 18.4, '', 'Energie', { unit: 'kWh', write: false }),
+    // meter readings with a few years of history (see demoMeters)
+    P('energie.zaehler_pv', 'Zählerstand PV-Erzeugung', 'value.energy.produced', 'number', 0, '', 'Energie', { unit: 'kWh', write: false }),
+    P('energie.zaehler_bezug', 'Zählerstand Netzbezug', 'value.energy.consumed', 'number', 0, '', 'Energie', { unit: 'kWh', write: false }),
+    P('energie.zaehler_einspeisung', 'Zählerstand Einspeisung', 'value.energy.produced', 'number', 0, '', 'Energie', { unit: 'kWh', write: false }),
+    P('energie.zaehler_waermepumpe', 'Zählerstand Wärmepumpe', 'value.energy.consumed', 'number', 0, '', 'Energie', { unit: 'Wh', write: false }),
     // the current hour of the daswetter adapter (weather simulation); writable here to try out weather
     ...weatherHour('daswetter.0.location_1.ForecastHourly.Current'),
 ];
@@ -129,6 +135,7 @@ export class DemoBackend implements Backend {
     constructor() {
         const now = Date.now();
         for (const p of POINTS) this.states.set(p.id, { val: p.val, ack: true, ts: now });
+        this.meters();
         setInterval(() => this.drift(), 4000);
     }
 
@@ -157,6 +164,19 @@ export class DemoBackend implements Backend {
         this.set('demo.0.energie.batterie_soc', soc);
         this.set('demo.0.energie.netz', house + battery - pv);
         this.set('demo.0.energie.pv_heute', Math.round((get('pv_heute') + pv / 900000) * 100) / 100);
+        this.meters();
+    }
+
+    private meters() {
+        const now = Date.now();
+        for (const id of Object.values(DEMO_METERS)) {
+            const h = demoMeterHistory(id, now, now + 1, 1);
+            if (h.length) this.set(id, h[h.length - 1].val);
+        }
+    }
+
+    async getHistory(id: string, opts: { start: number; end: number; step: number }) {
+        return demoMeterHistory(id, opts.start, opts.end, opts.step);
     }
 
     private drift() {

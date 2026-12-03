@@ -345,6 +345,25 @@ export interface EnergyConfig {
     inKw?: boolean;
     /** Hide the energy card in the 3D view. */
     hideCard?: boolean;
+    /** Meter readings (counters) for energies per day/month and the charts. */
+    meters?: EnergyMeter[];
+    /** History instance with the meters' past values, e.g. "history.0" (empty: ioBroker's default). */
+    historyInstance?: string;
+}
+
+export type MeterKind = 'pv' | 'import' | 'export' | 'other';
+
+/** A counter that only grows (kWh or Wh), e.g. the grid meter's import register. */
+export interface EnergyMeter {
+    id: string;
+    /** Free name, e.g. "Wärmepumpe", "PV Süd". */
+    name: string;
+    stateId: string;
+    /** pv, import and export make up the household consumption; other meters are just compared. */
+    kind: MeterKind;
+    unit?: 'kWh' | 'Wh';
+    /** Colour slot of the chart palette (2…8), kept when other meters come and go. */
+    slot: number;
 }
 
 /**

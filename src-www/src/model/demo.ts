@@ -190,6 +190,12 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
               batteryPower: 'demo.0.energie.batterie_leistung',
               gridPower: 'demo.0.energie.netz',
               pvToday: 'demo.0.energie.pv_heute',
+              meters: [
+                  { id: 'm_pv', name: 'PV-Erzeugung', stateId: 'demo.0.energie.zaehler_pv', kind: 'pv' as const, unit: 'kWh' as const, slot: 2 },
+                  { id: 'm_in', name: 'Netzbezug', stateId: 'demo.0.energie.zaehler_bezug', kind: 'import' as const, unit: 'kWh' as const, slot: 3 },
+                  { id: 'm_out', name: 'Einspeisung', stateId: 'demo.0.energie.zaehler_einspeisung', kind: 'export' as const, unit: 'kWh' as const, slot: 4 },
+                  { id: 'm_wp', name: 'Wärmepumpe', stateId: 'demo.0.energie.zaehler_waermepumpe', kind: 'other' as const, unit: 'Wh' as const, slot: 5 },
+              ],
           }
         : undefined;
 

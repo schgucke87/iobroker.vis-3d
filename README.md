@@ -221,6 +221,13 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - **Energiefluss** (Gestaltung → Energie): PV-Leistung, Hausverbrauch, Speicher (Ladestand, laden/entladen) und Netz
   (Bezug/Einspeisung) als animierte Karte in der 3D-Ansicht, über die Kopfzeile ein-/ausklappbar; fehlende Werte werden aus den
   anderen berechnet
+- **Zählerstände & Auswertung** (Gestaltung → Energie → Zählerstände): beliebig viele Zähler mit eigenem Namen (kWh oder Wh),
+  als PV-Erzeugung, Netzbezug, Einspeisung oder sonstiger Zähler (Wärmepumpe, Wallbox …). Das Energie-Widget zeigt die
+  Energie von heute; der **Verbrauch** wird aus PV + Bezug − Einspeisung berechnet. „📊 Auswertung“ öffnet Balkendiagramme
+  je Stunde (Tag), Tag (Woche, Monat) oder Monat (Jahr) mit Blättern in die Vergangenheit, Summen je Zähler, Tooltip und
+  Tabellenansicht; Zähler lassen sich zum Vergleichen ein- und ausblenden. Die Vergangenheit kommt aus dem
+  **History-Adapter** (Standard-Instanz aus den ioBroker-Systemeinstellungen oder frei wählbar, z. B. `history.0`,
+  `influxdb.0`, `sql.0`) – dort für jeden Zählerstand die Aufzeichnung aktivieren
 - Raumbeschriftungen, Fenster und Türen
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); in der Ansicht lassen sich **Tageszeit
   und Wetter** direkt umschalten (nur für diesen Bildschirm); die Ansicht startet mit dem ganzen Gebäude

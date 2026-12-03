@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.22.0",
+    "version": "0.23.0",
     "news": {
+      "0.23.0": {
+        "en": "Meter readings with own names, today's energies in the energy card and charts from the history adapter; PV array no longer flickers under snow",
+        "de": "Zählerstände mit eigenen Namen, Tagesverbrauch im Energie-Widget und Auswertung als Diagramme aus dem History-Adapter; PV-Anlage flackert bei Schnee nicht mehr"
+      },
       "0.22.0": {
         "en": "2D | 3D: movable divider; values are read again after a lost connection and when returning to the page",
         "de": "2D | 3D: Trennlinie verschiebbar; Werte werden nach Verbindungsabbruch und beim Zurückkehren auf die Seite neu gelesen"
@@ -78,10 +82,6 @@
       "0.9.1": {
         "en": "Web app installable behind a reverse proxy with authentication (manifest fetched with credentials)",
         "de": "Web-App auch hinter einem Reverse-Proxy mit Anmeldung installierbar (Manifest mit Anmeldedaten)"
-      },
-      "0.9.0": {
-        "en": "Storeys and rooms fitted to the screen from above, more generous explosion view, app button with install help",
-        "de": "Stockwerke und Räume von oben formatfüllend eingepasst, großzügigere Explosionsansicht, App-Knopf mit Installationshilfe"
       }
     },
     "titleLang": {

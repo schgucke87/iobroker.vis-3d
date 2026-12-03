@@ -1,10 +1,15 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useEditor } from '../model/store';
 import { projectStyle } from '../model/style';
 import type { EnergyConfig } from '../model/types';
 import { formatPower, hasEnergy, type EnergyValues } from '../model/energy';
 import { useEnergy } from '../iobroker/connect';
 import { StateIdField } from './Datapoints';
+import type { EnergyMeter, MeterKind } from '../model/types';
+import { freeSlot, METER_KINDS } from '../model/meters';
+import { uid } from '../model/ops';
+import { EnergyChartsDialog, MeterToday } from './EnergyCharts';
 
 const KEY = 'vis3d.energyCard';
 function loadPref(fallback: string): string {
@@ -65,6 +70,67 @@ export function EnergySettings() {
                 </label>
             )}
             <div className="hint-small">Fehlt der Hausverbrauch oder das Netz, wird er aus den anderen Werten berechnet.</div>
+            <MeterSettings config={e} set={set} />
+        </>
+    );
+}
+
+/** Meter readings: free names, several of them, from the history adapter for the charts. */
+function MeterSettings({ config: e, set }: { config: EnergyConfig; set: (patch: Partial<EnergyConfig>) => void }) {
+    const meters = e.meters ?? [];
+    const update = (id: string, patch: Partial<EnergyMeter>) => set({ meters: meters.map(m => (m.id === id ? { ...m, ...patch } : m)) });
+    const add = () => {
+        const kinds = meters.map(m => m.kind);
+        // suggest what is still missing: PV, import, export, then any meter
+        const kind: MeterKind = (['pv', 'import', 'export'] as MeterKind[]).find(k => !kinds.includes(k)) ?? 'other';
+        const name = METER_KINDS.find(k => k.kind === kind)!.label;
+        set({ meters: [...meters, { id: uid('m'), name: kind === 'other' ? '' : name, stateId: '', kind, unit: 'kWh', slot: freeSlot(meters) }] });
+    };
+    return (
+        <>
+            <h3>Zählerstände</h3>
+            <div className="hint-small">
+                Zählerstände (kWh oder Wh, nur steigend) ergeben die Energie je Tag, Woche, Monat und Jahr – im Energie-Widget unter
+                „📊 Auswertung“ als Diagramm. Die Vergangenheit kommt aus dem History-Adapter: dort für jeden Zählerstand die Aufzeichnung
+                aktivieren. Aus PV-Erzeugung, Netzbezug und Einspeisung wird der Verbrauch berechnet; weitere Zähler (Wärmepumpe, Wallbox …)
+                lassen sich vergleichen.
+            </div>
+            {meters.map(m => (
+                <div key={m.id} className="meter-edit">
+                    <div className="meter-edit-head">
+                        <span className="swatch" style={{ background: `var(--series-${m.slot})` }} />
+                        <input value={m.name} placeholder="Name, z. B. Wärmepumpe" onChange={ev => update(m.id, { name: ev.target.value })} />
+                        <button className="ai-close" title="Zähler entfernen" onClick={() => set({ meters: meters.filter(x => x.id !== m.id) })}>
+                            ×
+                        </button>
+                    </div>
+                    <StateIdField label="Zählerstand" value={m.stateId || undefined} roleHint="value.energy" onChange={v => update(m.id, { stateId: v })} />
+                    <div className="meter-edit-row">
+                        <select value={m.kind} onChange={ev => update(m.id, { kind: ev.target.value as MeterKind })} title="Art des Zählers">
+                            {METER_KINDS.map(k => (
+                                <option key={k.kind} value={k.kind}>
+                                    {k.label}
+                                </option>
+                            ))}
+                        </select>
+                        <select value={m.unit ?? 'kWh'} onChange={ev => update(m.id, { unit: ev.target.value as 'kWh' | 'Wh' })} title="Einheit des Zählerstands">
+                            <option value="kWh">kWh</option>
+                            <option value="Wh">Wh</option>
+                        </select>
+                    </div>
+                </div>
+            ))}
+            <button onClick={add}>+ Zähler hinzufügen</button>
+            {meters.length > 0 && (
+                <label className="field">
+                    <span>History-Instanz</span>
+                    <input
+                        value={e.historyInstance ?? ''}
+                        placeholder="Standard aus ioBroker (z. B. history.0)"
+                        onChange={ev => set({ historyInstance: ev.target.value || undefined })}
+                    />
+                </label>
+            )}
         </>
     );
 }
@@ -75,6 +141,7 @@ export function EnergyCard() {
     const config = projectStyle(project).energy;
     const v = useEnergy(config);
     const [open, setOpen] = useState(() => loadPref(window.innerWidth > 700 ? 'open' : 'closed') === 'open');
+    const [charts, setCharts] = useState(false);
     if (!config || !v || !hasEnergy(config) || config.hideCard) return null;
     const toggle = () => {
         savePref(open ? 'closed' : 'open');
@@ -93,8 +160,11 @@ export function EnergyCard() {
             <button className="energy-head" onClick={toggle} title="Einklappen">
                 <span className="chev">▾</span> ⚡ Energie
             </button>
-            <EnergyFlow v={v} />
-            {v.today !== undefined && <div className="energy-today">Heute {v.today.toFixed(1).replace('.', ',')} kWh PV-Ertrag</div>}
+            {[v.pv, v.house, v.grid, v.battery, v.soc].some(x => x !== undefined) && <EnergyFlow v={v} />}
+            {v.today !== undefined && !config.meters?.length && <div className="energy-today">Heute {v.today.toFixed(1).replace('.', ',')} kWh PV-Ertrag</div>}
+            {config.meters?.some(m => m.stateId) && <MeterToday config={config} onOpen={() => setCharts(true)} />}
+            {/* above everything, outside the 3D view's layers */}
+            {charts && createPortal(<EnergyChartsDialog config={config} onClose={() => setCharts(false)} />, document.body)}
         </div>
     );
 }

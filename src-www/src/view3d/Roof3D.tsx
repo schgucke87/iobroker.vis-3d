@@ -39,7 +39,8 @@ export function Roof3D(props: {
         }));
     }, [frame]);
     useEffect(() => () => parts?.forEach(p => (p.geometry.dispose(), p.snow?.dispose())), [parts]);
-    const snowMat = useMemo(() => snowMaterial(1), []);
+    // a real layer above the roof: no depth tricks, so PV modules and roof windows above it stay clear
+    const snowMat = useMemo(() => snowMaterial(1, false), []);
     useEffect(() => () => snowMat.dispose(), [snowMat]);
     const snow = props.snow ?? 0;
     const planeRefs = useRef<(THREE.Mesh | null)[]>([]);
@@ -130,12 +131,15 @@ function outward(points: [number, number, number][]): [number, number] {
     return h < 0.05 ? [0, 0] : [n.x / h, n.z / h];
 }
 
-/** Snow on a roof plane: a thin layer on its top face; steep planes (over ~55°) stay bare, the snow slides off. */
+/**
+ * Snow on a roof plane: a thin layer on its top face; steep planes (over ~55°) stay bare, the snow slides off.
+ * 3 cm, so it stays clearly below the PV modules (from 4 cm above the roof) and the roof windows' glass.
+ */
 function snowLayer(points: [number, number, number][]): THREE.BufferGeometry | null {
     const v = points.map(p => new THREE.Vector3(...p));
     const n = new THREE.Vector3().subVectors(v[1], v[0]).cross(new THREE.Vector3().subVectors(v[2], v[0])).normalize();
     if (n.y < 0) n.negate();
     if (n.y < 0.57) return null;
     const lifted = v.map(p => p.clone().addScaledVector(n, ROOF_THICKNESS + 0.004));
-    return buildRoofGeometry([{ points: lifted.map(p => [p.x, p.y, p.z] as [number, number, number]) }], 0.05);
+    return buildRoofGeometry([{ points: lifted.map(p => [p.x, p.y, p.z] as [number, number, number]) }], 0.03);
 }

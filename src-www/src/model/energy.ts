@@ -25,7 +25,9 @@ export function num(v: unknown): number | undefined {
 /** Datapoint ids of an energy configuration. */
 export function energyStateIds(c: EnergyConfig | undefined): string[] {
     if (!c) return [];
-    return [c.pvPower, c.housePower, c.batterySoc, c.batteryPower, c.gridPower, c.pvToday].filter((id): id is string => !!id);
+    return [c.pvPower, c.housePower, c.batterySoc, c.batteryPower, c.gridPower, c.pvToday, ...(c.meters ?? []).map(m => m.stateId)].filter(
+        (id): id is string => !!id,
+    );
 }
 
 /** Raw datapoint values → watts with the configured signs. */

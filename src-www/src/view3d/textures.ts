@@ -240,15 +240,17 @@ export function surfaceMaterial(pattern: Pattern, color: string, uvMetres = 1, e
     return new THREE.MeshStandardMaterial({ map, roughness: pattern === 'tiles' ? 0.45 : 0.85, ...extra });
 }
 
-/** Snow layer material for ground, garden areas and roofs; its opacity follows the amount of snow. */
-export function snowMaterial(uvMetres = 1): THREE.MeshStandardMaterial {
+/**
+ * Snow layer material for ground, garden areas and roofs; its opacity follows the amount of snow.
+ * `pullForward`: drawn a little in front of where it is – for snow lying flat on a surface (ground, terraces).
+ * Snow with a real thickness (roofs) must not: it would cover what stands just above it, like PV modules.
+ */
+export function snowMaterial(uvMetres = 1, pullForward = true): THREE.MeshStandardMaterial {
     const m = surfaceMaterial('snow', '#f5f7fa', uvMetres, {
         roughness: 1,
         emissive: new THREE.Color('#dde6f0'),
         emissiveIntensity: SNOW_GLOW * snowDaylight,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2,
+        ...(pullForward ? { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 } : {}),
     });
     snowMaterials.add(m);
     m.addEventListener('dispose', () => snowMaterials.delete(m));

@@ -74,6 +74,37 @@ export class SocketBackend implements Backend {
         };
     }
 
+    private defaultHistory: Promise<string> | null = null;
+
+    /** The history instance set in the ioBroker system settings (falls back to history.0). */
+    private historyInstance(): Promise<string> {
+        if (!this.defaultHistory) {
+            this.defaultHistory = this.conn
+                .getObject('system.config')
+                .then(cfg => ((cfg as ioBroker.SystemConfigObject | null)?.common as { defaultHistory?: string } | undefined)?.defaultHistory || 'history.0')
+                .catch(() => 'history.0');
+        }
+        return this.defaultHistory;
+    }
+
+    async getHistory(id: string, opts: { start: number; end: number; step: number; instance?: string }) {
+        const instance = opts.instance?.trim() || (await this.historyInstance());
+        try {
+            const res = await this.conn.getHistory(id, {
+                instance,
+                start: opts.start,
+                end: opts.end,
+                step: opts.step,
+                aggregate: 'max',
+                ignoreNull: true,
+            });
+            return (res ?? []).map(r => ({ ts: r.ts, val: r.val }));
+        } catch (e) {
+            const msg = String((e as Error)?.message ?? e);
+            throw new Error(`Verlauf von ${instance} nicht lesbar (${msg}) – ist der Adapter installiert und läuft er?`);
+        }
+    }
+
     refresh() {
         if (this.refreshing || !this.groups.size || !this.conn.isConnected()) return;
         this.refreshing = true;
