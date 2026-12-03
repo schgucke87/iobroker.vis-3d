@@ -1,6 +1,7 @@
 import type { Behavior, Floor, Opening, Project, RoomMeta, Vec2 } from './types';
 import { DEFAULT_ROOF } from '../geometry/roof';
 import { newBehavior } from './behaviors';
+import { DEMO_DOCK, DEMO_ROBOT_POSITION, demoRobotMap } from '../iobroker/demoRobot';
 import * as ops from './ops';
 import { newFloor } from './store';
 import { projectOnSegment } from '../geometry/vec';
@@ -184,6 +185,21 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     put(eg, 'chair', 8.1, 3.35, N);
     put(eg, 'chair', 8.9, 3.35, N);
     put(eg, 'ceilingLamp', 8.5, 2.65, S, undefined, lamp('licht.kueche'));
+    // robot vacuum: drives where the simulated Dreame robot reports, calibrated by three room centres
+    put(eg, 'robotDock', DEMO_DOCK[0], DEMO_DOCK[1] + 0.25, N);
+    const centres: [string, Vec2][] = [
+        ['Wohnzimmer', [3, 2.5]],
+        ['Küche', [8.5, 2]],
+        ['Flur', [3, 7]],
+    ];
+    put(eg, 'robotVacuum', DEMO_DOCK[0], DEMO_DOCK[1], N, undefined, bind ? [{
+        id: 'b_robot',
+        type: 'robot',
+        stateId: DEMO_ROBOT_POSITION,
+        unit: 'mm',
+        trail: true,
+        refs: centres.map(([name, plan]) => ({ robot: demoRobotMap(plan), plan, label: `Raum: ${name}` })),
+    }] : []);
 
     const og = newFloor('Obergeschoss');
     og.height = 2.5;

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.38.0",
+    "version": "0.39.0",
     "news": {
+      "0.39.0": {
+        "en": "Robot vacuum: live position in the building (Dreame and others), calibration via rooms, driving trail",
+        "de": "Saugroboter: Live-Position im Gebäude (Dreame und andere), Kalibrierung über Räume, Fahrspur"
+      },
       "0.38.0": {
         "en": "Thermostat: switch the mode between heating and cooling (and auto/off)",
         "de": "Thermostat: Modus Heizen/Kühlen (und Auto/Aus) umschaltbar"
@@ -78,10 +82,6 @@
       "0.21.2": {
         "en": "Labels hide behind walls, slabs and roof (also of other storeys) and no longer show above favourites and menus",
         "de": "Labels verschwinden hinter Wänden, Decken und Dach (auch anderer Stockwerke) und liegen nicht mehr über Favoriten und Menüs"
-      },
-      "0.21.1": {
-        "en": "Outer corners: walls of some lengths (e.g. 5.45 m) got no mitre, leaving a light strip at the corner",
-        "de": "Außenecken: Wände mit manchen Längen (z. B. 5,45 m) bekamen keine Gehrung, ein heller Streifen stand an der Ecke"
       }
     },
     "titleLang": {

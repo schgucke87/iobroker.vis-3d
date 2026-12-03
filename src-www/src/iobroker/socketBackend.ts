@@ -137,6 +137,17 @@ export class SocketBackend implements Backend {
         return (obj?.native?.cameras ?? []).filter(c => c.name && c.enabled !== false).map(c => c.name!);
     }
 
+    async getStates(ids: string[]): Promise<Record<string, StateValue | null>> {
+        const out: Record<string, StateValue | null> = {};
+        // in chunks, so a long list does not hit message size limits
+        for (let i = 0; i < ids.length; i += 200) {
+            const part = ids.slice(i, i + 200);
+            const states = await this.conn.getStates(part);
+            for (const id of part) out[id] = (states[id]?.val as StateValue | undefined) ?? null;
+        }
+        return out;
+    }
+
     async stateValues(id: string): Promise<Record<string, string> | null> {
         const obj = (await this.conn.getObject(id).catch(() => null)) as { common?: { states?: unknown } } | null;
         return parseStatesList(obj?.common?.states);

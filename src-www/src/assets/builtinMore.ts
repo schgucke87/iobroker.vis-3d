@@ -34,6 +34,36 @@ function blossoms(g: THREE.Group, m: THREE.Material, cx: number, cy: number, cz:
 }
 
 const RAW: Record<string, Factory> = {
+    // ---------------- household robots ----------------
+    robotVacuum: () => {
+        // round robot vacuum, ⌀ 35 cm, laser tower on top; the bumper (front) faces +Z
+        const g = G();
+        const body = mat('#2b2e33', { roughness: 0.45, metalness: 0.2 }, 'Gehäuse');
+        const top = mat('#3a3e45', { roughness: 0.3, metalness: 0.3 }, 'Deckel');
+        const accent = mat('#9aa3ad', { roughness: 0.4, metalness: 0.5 }, 'Akzent');
+        cyl(g, body, 0.175, 0.17, 0.075, 0, 0.012, 0, 40);
+        cyl(g, top, 0.165, 0.172, 0.006, 0, 0.087, 0, 40);
+        cyl(g, accent, 0.045, 0.045, 0.022, 0, 0.093, -0.045, 24);
+        cyl(g, body, 0.04, 0.04, 0.006, 0, 0.115, -0.045, 24);
+        // bumper at the front
+        const bumper = new THREE.Mesh(new THREE.CylinderGeometry(0.178, 0.178, 0.05, 32, 1, true, -Math.PI / 2.4, Math.PI / 1.2), accent);
+        bumper.position.set(0, 0.045, 0);
+        g.add(bumper);
+        // wheels and side brush (hint only)
+        cyl(g, body, 0.03, 0.03, 0.012, 0.11, 0, 0.11, 12);
+        cyl(g, body, 0.03, 0.03, 0.012, -0.11, 0, 0.11, 12);
+        return g;
+    },
+    robotDock: () => {
+        // charging and self-emptying station; the robot drives in from +Z
+        const g = G();
+        const shell = mat('#f2f2f0', { roughness: 0.5 }, 'Gehäuse');
+        const dark = mat('#2b2e33', { roughness: 0.5 }, 'Rampe');
+        box(g, dark, 0.42, 0.012, 0.46, 0, 0, 0.06);
+        box(g, shell, 0.42, 0.5, 0.2, 0, 0, -0.17, 0.03);
+        box(g, dark, 0.3, 0.12, 0.012, 0, 0.32, -0.065);
+        return g;
+    },
     // ---------------- indoor plants ----------------
     monstera: () => {
         const g = G();
@@ -685,6 +715,8 @@ export const MORE: Record<string, Factory> = Object.fromEntries(Object.entries(R
 
 export const MORE_META: Omit<AssetMeta, 'size'>[] = [
     // indoor plants
+    { id: 'builtin:robotVacuum', name: 'Saugroboter', category: 'appliance', mount: 'floor' },
+    { id: 'builtin:robotDock', name: 'Saugroboter-Station', category: 'appliance', mount: 'floor' },
     { id: 'builtin:monstera', name: 'Monstera', category: 'plant', mount: 'floor' },
     { id: 'builtin:ficus', name: 'Ficus (Birkenfeige)', category: 'plant', mount: 'floor' },
     { id: 'builtin:kentiaPalm', name: 'Zimmerpalme', category: 'plant', mount: 'floor' },

@@ -8,6 +8,7 @@ import { useStateValue } from '../iobroker/connect';
 import { MenuDesigner } from './MenuDesigner';
 import { useEditor } from '../model/store';
 import { labelCategories } from './Favorites';
+import { RobotFields } from './RobotSetup';
 
 type Patch = Partial<Behavior>;
 
@@ -32,7 +33,7 @@ export function BehaviorList({ behaviors, onChange }: { behaviors: Behavior[]; o
                             ×
                         </button>
                     </div>
-                    {b.type !== 'menu' && <StateIdField label="Datenpunkt" value={b.stateId} roleHint={ROLE_HINT[b.type]} onChange={stateId => update(b.id, { stateId })} />}
+                    {b.type !== 'menu' && b.type !== 'robot' && <StateIdField label="Datenpunkt" value={b.stateId} roleHint={ROLE_HINT[b.type]} onChange={stateId => update(b.id, { stateId })} />}
                     <BehaviorFields b={b} update={patch => update(b.id, patch)} />
                 </div>
             ))}
@@ -241,6 +242,8 @@ function BehaviorFields({ b, update }: { b: Behavior; update: (p: Patch) => void
             );
         case 'menu':
             return <MenuFields b={b} update={update} />;
+        case 'robot':
+            return <RobotFields b={b} update={update} />;
         case 'action':
             return (
                 <>

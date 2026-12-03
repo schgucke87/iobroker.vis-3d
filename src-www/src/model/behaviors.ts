@@ -10,6 +10,7 @@ export const BEHAVIOR_LABELS: Record<BehaviorType, string> = {
     label: 'Wert anzeigen',
     action: 'Klick-Aktion',
     menu: 'Menü beim Antippen',
+    robot: 'Saugroboter (Position)',
 };
 
 export const BEHAVIOR_HINTS: Record<BehaviorType, string> = {
@@ -20,6 +21,7 @@ export const BEHAVIOR_HINTS: Record<BehaviorType, string> = {
     label: 'Aktuellen Wert über dem Objekt anzeigen',
     action: 'Beim Antippen in der Ansicht schalten oder einen Wert setzen',
     menu: 'Beim Antippen öffnet sich ein Menü mit Schaltern, Tastern, Reglern und Messwerten',
+    robot: 'Das Objekt fährt live an die Position, die ein Saugroboter meldet (z. B. Dreame map.robot)',
 };
 
 export function newBehavior(type: BehaviorType, stateId = ''): Behavior {
@@ -37,6 +39,8 @@ export function newBehavior(type: BehaviorType, stateId = ''): Behavior {
             return { id, type, stateId, unit: '', decimals: 1, prefix: '' };
         case 'action':
             return { id, type, stateId, mode: 'toggle', value: '' };
+        case 'robot':
+            return { id, type, stateId, unit: 'mm', trail: true };
         case 'menu':
             return {
                 id,
@@ -312,6 +316,7 @@ export function nextThermostatMode(i: MenuItem, cur: ThermostatMode | undefined)
 export function behaviorStateIds(b: Behavior): string[] {
     const ids = [b.stateId];
     if (b.type === 'menu') ids.push(...b.items.flatMap(menuItemIds));
+    if (b.type === 'robot' && b.yId) ids.push(b.yId);
     if (b.type === 'light') {
         if (b.onId) ids.push(b.onId);
         ids.push(...(b.colorIds ?? []));

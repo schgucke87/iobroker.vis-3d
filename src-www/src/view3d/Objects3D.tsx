@@ -1,5 +1,5 @@
 import { HIT_AREAS, usePrefs } from '../ui/prefs';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { OccludedHtml } from './LabelOcclusion';
@@ -14,6 +14,7 @@ import { INDOOR_DECAY, OUTDOOR_DECAY } from './LightCulling';
 import { LampLight } from './LightPool';
 import { useLabelFilter } from '../ui/Favorites';
 import { useEditor } from '../model/store';
+import { RobotDriver, RobotMarker, RobotTrail, useRobotTarget, type RobotBehavior } from './RobotView';
 
 /** Loads an asset prototype; re-loads when the asset store changes. */
 export function useAssetPrototype(id: string | null | undefined): THREE.Object3D | null {
@@ -166,6 +167,19 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
         }
     }
 
+    // robot vacuum: in the view the object drives to the reported position; the editor marks where it is
+    const robot = behaviors.find((b): b is RobotBehavior => b.type === 'robot');
+    const { target: robotAt } = useRobotTarget(robot);
+    const driving = !!robot && !!interactive && !!robotAt;
+    const ownGroup = useRef<THREE.Group | null>(null);
+    const setGroup = useCallback(
+        (g: THREE.Group | null) => {
+            ownGroup.current = g;
+            groupRef?.(g);
+        },
+        [groupRef],
+    );
+
     useEffect(() => applyGlow(emitters, glow), [emitters, glow?.color, glow?.level]); // eslint-disable-line react-hooks/exhaustive-deps
     useEffect(() => applyTint(instance, tint), [instance, tint]);
 
@@ -194,10 +208,14 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
     }) as [number, number, number];
 
     return (
+        <>
+        {robot?.trail && <RobotTrail id={obj.id ?? robot.id} target={robotAt} />}
+        {robot && !interactive && !ghost && robotAt && <RobotMarker target={robotAt} />}
         <group
-            ref={groupRef}
-            position={[obj.x, obj.elevation, obj.y]}
-            rotation={[0, obj.rotation, 0]}
+            ref={setGroup}
+            // a driving robot is moved by RobotDriver, not by the stored place
+            position={driving ? undefined : [obj.x, obj.elevation, obj.y]}
+            rotation={driving ? undefined : [0, obj.rotation, 0]}
             scale={obj.mirror ? [-obj.scale[0], obj.scale[1], obj.scale[2]] : obj.scale}
             visible={visible}
             onClick={runAction || onClick ? handleClick : undefined}
@@ -259,7 +277,9 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
                     <lineBasicMaterial color={SELECT_COLOR} depthTest={false} transparent opacity={0.9} />
                 </lineSegments>
             )}
+            {driving && <RobotDriver group={ownGroup} target={robotAt} start={{ x: obj.x, y: obj.y, yaw: obj.rotation, elevation: obj.elevation }} />}
         </group>
+        </>
     );
 }
 

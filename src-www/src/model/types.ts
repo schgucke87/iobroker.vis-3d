@@ -209,6 +209,24 @@ export type Behavior =
     | { id: string; type: 'action'; stateId: string; mode: 'toggle' | 'set' | 'increment'; value: string }
     | {
           id: string;
+          /** Robot vacuum (or other robot): the object drives to the position the datapoint reports. */
+          type: 'robot';
+          /** Position: "[x, y]", {x, y} – or only x when `yId` is set. */
+          stateId: string;
+          yId?: string;
+          /** Unit of the robot's coordinates (default mm). */
+          unit?: 'mm' | 'cm' | 'm';
+          /** Pairs robot point ↔ plan point that tie the robot's map to the floor plan. */
+          refs?: { robot: Vec2; plan: Vec2; label: string }[];
+          /** Robot map mirrored against the plan (unset: decided by the fit). */
+          mirror?: boolean;
+          /** Fine adjustment after the fit: shift (m) and turn (°). */
+          adjust?: { dx: number; dy: number; rot: number };
+          /** Draw the way it drove on the floor. */
+          trail?: boolean;
+      }
+    | {
+          id: string;
           type: 'menu';
           /** Unused (menus bind their datapoints per item). */
           stateId: string;

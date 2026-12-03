@@ -131,6 +131,13 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
     Anmeldung), **MJPEG-Stream** (URL, läuft live) oder **Bild-URL** (wird alle n Sekunden neu geladen). RTSP können
     Browser nicht abspielen: die Kamera dafür im Kamera-Adapter als RTSP-Kamera anlegen oder einen MJPEG-Umsetzer
     (z. B. go2rtc) verwenden. Läuft die Visualisierung über https, blockiert der Browser http-Kameraadressen.
+- **Saugroboter live**: Verhalten *Saugroboter (Position)* an einem Objekt (Bibliothek: *Saugroboter*, *Saugroboter-Station*) –
+  das Objekt fährt in der Ansicht an die Position, die der Roboter meldet, dreht sich in Fahrtrichtung und zieht auf Wunsch
+  eine Spur. Datenpunkt z. B. `dreame.0.<Gerät>.map.robot` (`[x, y]` in mm); auch `{"x":…,"y":…}` oder getrennte x/y-Datenpunkte
+  (Roborock, Ecovacs …). Die Roboterkarte hat eigenen Nullpunkt und ist oft gedreht/gespiegelt, darum wird sie **kalibriert**:
+  bei Dreame „🗺 Räume vom Roboter laden“ – die Räume der Roboterkarte werden nach Namen (oder Raumtyp) den Räumen des Stockwerks
+  zugeordnet –, sonst „📍 Roboter steht hier“ an zwei weit entfernten Stellen. Feinjustieren (Verschieben/Drehen) möglich;
+  im Editor zeigt ein blauer Ring die berechnete Position. Pro Stockwerk ein Roboter mit seiner Karte
 - **Rollläden per Fenster**: Fenster mit Rollladen-Datenpunkt antippen → Menü mit Auf, Halb (oder Stopp, wenn ein
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,
@@ -415,6 +422,7 @@ Wände werden parametrisch als Graph gespeichert (Knoten + Wände mit Stärke, H
 - [x] Sonne, Mond mit Mondphase, PV-Anlage und Energiefluss
 - [ ] Dächer für L-/U-förmige Grundrisse (bisher: Rechteck um die Außenwände)
 - [ ] Weitere Gerätetypen in den Vorschlägen (Bewegungsmelder, Steckdosen, Medien)
+- [x] Saugroboter-Position live (Dreame, kalibriert über Räume)
 - [ ] vis-2-Widget zum Einbetten der 3D-Ansicht
 
 ## Lizenz

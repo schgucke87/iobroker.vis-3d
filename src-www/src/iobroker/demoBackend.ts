@@ -1,5 +1,6 @@
 import { DEMO_METERS, demoMeterHistory } from './demoMeters';
 import type { Backend, DatapointInfo, EnumInfo, StateInfo, StateValue } from './backend';
+import { demoRobotStates, runDemoRobot } from './demoRobot';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
 /**
@@ -115,6 +116,8 @@ const POINTS: DemoPoint[] = [
     P('energie.zaehler_waermepumpe', 'Zählerstand Wärmepumpe', 'value.energy.consumed', 'number', 0, '', 'Energie', { unit: 'Wh', write: false }),
     // the current hour of the daswetter adapter (weather simulation); writable here to try out weather
     ...weatherHour('daswetter.0.location_1.ForecastHourly.Current'),
+    // a robot vacuum shaped like the Dreame adapter's (see demoRobot)
+    ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: false })),
 ];
 
 function weatherHour(base: string): DemoPoint[] {
@@ -160,6 +163,7 @@ export class DemoBackend implements Backend {
         for (const p of POINTS) this.states.set(p.id, { val: p.val, ack: true, ts: now });
         this.meters();
         setInterval(() => this.drift(), 4000);
+        runDemoRobot((id, val) => this.set(id, val));
     }
 
     private emit(id: string) {
@@ -236,6 +240,10 @@ export class DemoBackend implements Backend {
         this.subs.add(sub);
         for (const id of ids) cb(id, this.states.get(id) ?? null);
         return () => void this.subs.delete(sub);
+    }
+
+    async getStates(ids: string[]) {
+        return Object.fromEntries(ids.map(id => [id, this.states.get(id)?.val ?? null]));
     }
 
     async stateValues(id: string) {
