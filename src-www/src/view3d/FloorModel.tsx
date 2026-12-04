@@ -413,7 +413,7 @@ function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: bo
                     </span>
                 )}
                 {m.name}
-                {menu && column && <span className="room-menu-mark"> ☰</span>}
+                {menu && column && <span className="room-menu-mark"> {menu.icon || '☰'}</span>}
             </span>
             {parts.map((p, i) => (
                 <span key={i} className="room-values">
@@ -421,7 +421,7 @@ function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: bo
                     {p}
                 </span>
             ))}
-            {menu && !column && <span className="room-menu-mark"> ☰</span>}
+            {menu && !column && <span className="room-menu-mark"> {menu.icon || '☰'}</span>}
         </div>
     );
 }
@@ -486,7 +486,7 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
                     <boxGeometry args={[w, shutterH, 0.025]} />
                 </mesh>
             )}
-            {interactive && o.type === 'door' && (opening.lockId || opening.openerId) && (
+            {interactive && o.type === 'door' && (opening.lockId || opening.openerId || !!opening.menu?.items.length) && (
                 <mesh
                     position={[0, h / 2, 0]}
                     onClick={e => {
@@ -500,10 +500,22 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
                     <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
                 </mesh>
             )}
-            {o.type === 'door' && opening.lockId && lockShown && locked !== undefined && (
+            {o.type === 'door' && lockShown && ((opening.lockId && locked !== undefined) || !!opening.menu?.items.length) && (
                 <OccludedHtml position={[0, h + 0.18, 0]} zIndexRange={[15, 0]}>
-                    <div className={`lock-badge ${locked ? 'locked' : 'unlocked'}`} title={locked ? 'abgeschlossen' : 'aufgeschlossen'}>
-                        {locked ? '🔒' : '🔓'}
+                    <div
+                        className={`lock-badge ${locked === undefined ? 'menu' : locked ? 'locked' : 'unlocked'}${opening.menu?.items.length ? ' with-menu' : ''}`}
+                        title={`${locked === undefined ? '' : locked ? 'abgeschlossen' : 'aufgeschlossen'}${interactive ? ' – Menü öffnen' : ''}`}
+                        onClick={
+                            interactive
+                                ? e => {
+                                      e.stopPropagation();
+                                      openMenuAt(doorMenu(opening), e.clientX, e.clientY);
+                                  }
+                                : undefined
+                        }
+                    >
+                        {locked === undefined ? opening.menu?.icon || '☰' : locked ? '🔒' : '🔓'}
+                        {locked !== undefined && !!opening.menu?.items.length && <span className="lock-badge-menu">{opening.menu.icon || '☰'}</span>}
                     </div>
                 </OccludedHtml>
             )}

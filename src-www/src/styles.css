@@ -1002,6 +1002,16 @@ button.menu-item:active { transform: scale(0.97); }
 .lock-badge { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
 .lock-badge.locked { background: rgba(192, 57, 43, 0.92); }
 .lock-badge.unlocked { background: rgba(46, 139, 87, 0.92); }
+.lock-badge.menu { background: rgba(61, 123, 224, 0.92); color: #fff; }
+.lock-badge.with-menu { position: relative; cursor: pointer; }
+.lock-badge[title*='Menü'] { cursor: pointer; pointer-events: auto; }
+.lock-badge-menu {
+    position: absolute; right: -9px; top: -7px; min-width: 15px; height: 15px; padding: 0 2px; border-radius: 8px;
+    background: rgba(61, 123, 224, 0.95); color: #fff; font-size: 9px; display: grid; place-items: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+.menu-icon-field .menu-icon-picks { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 3px; }
+.menu-icon-field .menu-icon-picks button { min-width: 0; width: 26px; height: 24px; padding: 0; font-size: 13px; }
+.menu-icon-field .menu-icon-picks button.active { outline: 2px solid var(--accent); }
 
 /* library tile menu */
 .asset-tile .asset-more { position: absolute; bottom: 22px; right: 2px; padding: 0 6px; line-height: 16px; font-size: 13px; display: none; }

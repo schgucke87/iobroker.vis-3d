@@ -5,7 +5,7 @@ import { StateIdField, TestToggle } from './Datapoints';
 import { useState } from 'react';
 import { formatMeasurement } from '../model/behaviors';
 import { useStateValue } from '../iobroker/connect';
-import { MenuDesigner } from './MenuDesigner';
+import { MenuDesigner, MenuIconField } from './MenuDesigner';
 import { useEditor } from '../model/store';
 import { labelCategories } from './Favorites';
 import { RobotFields } from './RobotSetup';
@@ -122,6 +122,7 @@ function MenuFields({ b, update }: { b: Extract<Behavior, { type: 'menu' }>; upd
                 <span>Titel</span>
                 <input value={b.title} onChange={e => update({ title: e.target.value })} />
             </label>
+            <MenuIconField value={b.icon} onChange={icon => update({ icon })} />
             <div className="hint-small">{b.items.length} Elemente · öffnet sich in der Ansicht beim Antippen des Objekts.</div>
             <button className="primary" onClick={() => setOpen(true)}>
                 ☰ Menü gestalten …

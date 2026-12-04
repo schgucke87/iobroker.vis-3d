@@ -34,6 +34,27 @@ const overlaps = (a: MenuItem, items: MenuItem[]) => items.some(b => b.id !== a.
  * move, drag the corner to resize); the panel on the right edits the selected one.
  */
 /** Copies a menu item into the favourites (at the first free place). */
+const ICON_PICKS = ['☰', '💡', '🌡', '🔌', '🎵', '📷', '🪟', '🔥', '❄️', '💧', '🔒', '🚪', '⚙️', '⭐', '🤖', '📺'];
+
+/** The symbol of a menu's label in the view: free text (an emoji) or one of the quick picks. */
+export function MenuIconField({ value, onChange }: { value: string | undefined; onChange: (icon: string | undefined) => void }) {
+    return (
+        <label className="field compact menu-icon-field">
+            <span>Symbol</span>
+            <span>
+                <input value={value ?? ''} placeholder="☰" maxLength={8} style={{ width: 60 }} onChange={e => onChange(e.target.value.trim() || undefined)} />
+                <span className="menu-icon-picks">
+                    {ICON_PICKS.map(ic => (
+                        <button key={ic} type="button" className={(value || '☰') === ic ? 'active' : ''} onClick={() => onChange(ic === '☰' ? undefined : ic)}>
+                            {ic}
+                        </button>
+                    ))}
+                </span>
+            </span>
+        </label>
+    );
+}
+
 export function addToFavorites(item: MenuItem) {
     const s = useEditor.getState();
     const fav = s.project.style?.favorites ?? { title: 'Favoriten', cols: 3, items: [] };
@@ -48,6 +69,7 @@ export function MenuDesigner({
     onClose,
     heading = 'Menü gestalten',
     favorites = false,
+    intro,
 }: {
     menu: MenuDef;
     onChange: (m: Partial<MenuDef>) => void;
@@ -55,6 +77,8 @@ export function MenuDesigner({
     heading?: string;
     /** Designing the favourites themselves (no "add to favourites"). */
     favorites?: boolean;
+    /** A hint shown above the elements (e.g. what the door menu adds by itself). */
+    intro?: string;
 }) {
     const [sel, setSel] = useState<string | null>(menu.items[0]?.id ?? null);
     const [drag, setDrag] = useState<Drag | null>(null);
@@ -157,6 +181,7 @@ export function MenuDesigner({
                         Fertig
                     </button>
                 </div>
+                {intro && <div className="hint-small md-intro">{intro}</div>}
                 <div className="md-add">
                     {(Object.keys(MENU_KINDS) as MenuItemKind[]).map(k => (
                         <button key={k} onClick={() => add(k)}>

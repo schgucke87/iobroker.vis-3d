@@ -57,6 +57,8 @@ export interface Opening {
     lockInvert?: boolean;
     /** Door opener / buzzer: written true while pressed, false when released. */
     openerId?: string;
+    /** Door: own elements, shown in the door menu below lock and opener. */
+    menu?: MenuDef;
 }
 
 export interface Wall {
@@ -243,6 +245,8 @@ export type Behavior =
           /** Unused (menus bind their datapoints per item). */
           stateId: string;
           title: string;
+          /** Symbol of the badge / label in the view (default ☰). */
+          icon?: string;
           /** Grid columns of the menu. */
           cols: number;
           items: MenuItem[];
@@ -251,6 +255,8 @@ export type Behavior =
 /** A menu: title, grid columns and the items on the grid (object menus and the favourites). */
 export interface MenuDef {
     title: string;
+    /** Symbol on the label / badge that opens the menu in the view (default ☰). */
+    icon?: string;
     cols: number;
     items: MenuItem[];
 }

@@ -239,7 +239,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
             {openMenu && labels.length === 0 && (
                 <OccludedHtml position={[0, h / 2, 0]} zIndexRange={[19, 0]}>
                     <div className="menu-badge" title={openMenu.title}>
-                        ☰
+                        {openMenu.icon || '☰'}
                     </div>
                 </OccludedHtml>
             )}
@@ -250,7 +250,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
                         <OccludedHtml key={off} position={[0, h + off, 0]} zIndexRange={[20, 0]}>
                             <div className="value-labels-3d">
                                 {/* with labels, the menu hint goes into the first stack */}
-                                {openMenu && gi === 0 && <div className="value-label-3d menu-hint">☰ {openMenu.title || 'Menü'}</div>}
+                                {openMenu && gi === 0 && <div className="value-label-3d menu-hint">{openMenu.icon || '☰'} {openMenu.title || 'Menü'}</div>}
                                 {labels
                                     .filter(l => l.offset === off)
                                     .map(l => (

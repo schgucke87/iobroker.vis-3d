@@ -166,7 +166,9 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
 - **Rollläden per Fenster**: Fenster mit Rollladen-Datenpunkt antippen → Menü mit Auf, Halb (oder Stopp, wenn ein
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,
-  Abschließen/Aufschließen und Türöffner (Taster); über der Tür zeigt 🔒/🔓 den Schlosszustand (im Label-Filter ausblendbar)
+  Abschließen/Aufschließen und Türöffner (Taster); über der Tür zeigt 🔒/🔓 den Schlosszustand (im Label-Filter ausblendbar); **eigene Elemente** im Tür-Menü (Kamera, Klingel, Licht … – „☰ Eigene Elemente gestalten“ unter Schloss & Türöffner)
+  erscheinen unter Schloss und Türöffner, das Menü öffnet auch das Schloss-Symbol; ein kleines Zeichen am Schloss zeigt, dass es mehr gibt
+- **Eigenes Symbol für Menüs**: statt ☰ am Raum-Label, am Objekt oder an der Tür ein eigenes Zeichen (Emoji), mit Schnellauswahl
 - **Gestaltung**-Reiter in aufklappbaren Bereichen (Himmel & Sonne, Wetter & Schnee, Favoriten, Energiefluss, Zählerstände,
   Haus & Grundstück), jeweils mit dem aktuellen Stand in der Kopfzeile; welche offen sind, merkt sich der Browser
 - **Eigenschaften-Leiste** ebenso gegliedert: oben was ausgewählt ist (Wand, Fenster, Raum, Objekt, Stockwerk …), darunter

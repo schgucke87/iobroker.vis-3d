@@ -7,7 +7,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { activeFloor, findAsset, floorElevations, selectedObjectIds, useEditor } from '../model/store';
 import { MOUNT_LABELS } from './Library';
 import { BehaviorList } from './Behaviors';
-import { MenuDesigner } from './MenuDesigner';
+import { MenuDesigner, MenuIconField } from './MenuDesigner';
 import { comfortHumidity, comfortTemp, TEMP_PRESETS, tempPresetFor } from '../model/roomSensors';
 import { StateIdField } from './Datapoints';
 import { detectRooms, wallSideRooms } from '../geometry/rooms';
@@ -205,8 +205,9 @@ export function PropertiesPanel() {
                             <StateIdField label="Türöffner" value={o.openerId} roleHint="button" onChange={openerId => up({ openerId: openerId || undefined })} />
                             <div className="hint-small">
                                 Schloss nach ioBroker-Standard (switch.lock): wahr = aufgeschlossen. Der Türöffner wird beim Drücken auf wahr und beim Loslassen auf falsch gesetzt.
-                                In der Ansicht öffnet Antippen der Tür ein Menü mit Status, Abschließen/Aufschließen und Türöffner.
+                                In der Ansicht öffnet Antippen der Tür oder des Schloss-Symbols ein Menü mit Status, Abschließen/Aufschließen und Türöffner.
                             </div>
+                            <DoorMenuFields o={o} up={up} />
                         </Section>
                     )}
                     {o.type === 'window' && (
@@ -1312,8 +1313,9 @@ function RoomMenuProps({ anchor, name }: { anchor: Vec2; name: string }) {
                 <span>Titel</span>
                 <input value={menu.title} placeholder={name} onChange={e => update({ title: e.target.value })} />
             </label>
+            <MenuIconField value={menu.icon} onChange={icon => update({ icon })} />
             <div className="hint-small">
-                {menu.items.length ? `${menu.items.length} Elemente` : 'Noch leer'} · öffnet sich in der Ansicht beim Antippen des Raum-Labels (☰). Schalter,
+                {menu.items.length ? `${menu.items.length} Elemente` : 'Noch leer'} · öffnet sich in der Ansicht beim Antippen des Raum-Labels ({menu.icon || '☰'}). Schalter,
                 Taster, Messwerte, Regler, Thermostat, Texte und Kamerabilder.
             </div>
             <button className="primary" onClick={() => setOpen(true)}>
@@ -1530,6 +1532,39 @@ function RoofFeatureProps({ id }: { id: string }) {
             <button className="danger" onClick={() => s().deleteSelection()}>
                 Löschen
             </button>
+        </>
+    );
+}
+
+/** Door: own elements for the door menu (below status, lock and opener) and the symbol of its badge. */
+function DoorMenuFields({ o, up }: { o: Opening; up: (patch: Partial<Opening>) => void }) {
+    const [open, setOpen] = useState(false);
+    const menu: MenuDef = o.menu ?? { title: '', cols: 2, items: [] };
+    const update = (patch: Partial<MenuDef>) => up({ menu: { ...menu, ...patch } });
+    return (
+        <>
+            <MenuIconField value={menu.icon} onChange={icon => update({ icon })} />
+            <div className="hint-small">
+                {menu.items.length ? `${menu.items.length} eigene Elemente` : 'Keine eigenen Elemente'} – z. B. Kamera an der Haustür, Klingel, Licht im Eingang. Sie
+                erscheinen im Tür-Menü unter Schloss und Türöffner; das Symbol zeigt am Schloss, dass es mehr gibt (ohne Schloss steht es allein über der Tür).
+            </div>
+            <button className="primary" onClick={() => setOpen(true)}>
+                ☰ Eigene Elemente gestalten …
+            </button>
+            {menu.items.length > 0 && (
+                <button className="danger" onClick={() => up({ menu: undefined })}>
+                    Eigene Elemente entfernen
+                </button>
+            )}
+            {open && (
+                <MenuDesigner
+                    heading="Tür-Menü: eigene Elemente"
+                    intro="Status, Abschließen/Aufschließen und Türöffner stehen automatisch oben im Menü; hier kommt alles darunter."
+                    menu={{ ...menu, title: menu.title || 'Tür' }}
+                    onChange={patch => update(patch)}
+                    onClose={() => setOpen(false)}
+                />
+            )}
         </>
     );
 }

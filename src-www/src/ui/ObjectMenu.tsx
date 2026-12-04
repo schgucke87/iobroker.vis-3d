@@ -56,8 +56,15 @@ export function doorMenu(o: Opening): MenuDef {
         items.push({ id: 'unlock', kind: 'button', label: 'Aufschließen', icon: '🔓', stateId: o.lockId, mode: 'set', value: String(unlocked), x: 1, y, w: 1, h: 1, color: '#2e8b57' });
         y++;
     }
-    if (o.openerId) items.push({ id: 'open', kind: 'push', label: 'Türöffner (halten)', icon: '🚪', stateId: o.openerId, x: 0, y, w: 2, h: 1 });
-    return { title: 'Tür', cols: 2, items };
+    if (o.openerId) {
+        items.push({ id: 'open', kind: 'push', label: 'Türöffner (halten)', icon: '🚪', stateId: o.openerId, x: 0, y, w: 2, h: 1 });
+        y++;
+    }
+    // own elements below
+    const extra = o.menu?.items ?? [];
+    for (const it of extra) items.push({ ...it, id: `x-${it.id}`, y: it.y + y });
+    const cols = Math.max(2, extra.length ? (o.menu?.cols ?? 2) : 2);
+    return { title: o.menu?.title || 'Tür', icon: o.menu?.icon, cols, items };
 }
 
 /** The menu of a window's roller shutter: up, (stop,) down, half and the position. */
