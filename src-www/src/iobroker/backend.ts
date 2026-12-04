@@ -73,6 +73,10 @@ export interface Backend {
     cameraImage?(instance: string, name: string, width?: number): Promise<string>;
     /** Names of the cameras configured in a cameras adapter instance. */
     listCameras?(instance: string): Promise<string[]>;
+    /** A message to an adapter instance and its answer (throws after a while without one). */
+    sendTo?(instance: string, command: string, message: unknown): Promise<unknown>;
+    /** The settings (native part) of an adapter instance, or null. */
+    adapterConfig?(instance: string): Promise<Record<string, unknown> | null>;
 }
 
 /** Normalises a value to 0…1: booleans and on/off strings to 0/1, numbers relative to [min, max]. */

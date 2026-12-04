@@ -1,7 +1,7 @@
 import { DEMO_METERS, demoMeterHistory } from './demoMeters';
 import type { Backend, DatapointInfo, EnumInfo, StateInfo, StateValue } from './backend';
 import { DemoRobot, demoRobotStates } from './demoRobot';
-import { DemoPlayer, demoPlayerStates } from './demoPlayer';
+import { DemoPlayer, demoLmsQuery, demoPlayerStates } from './demoPlayer';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
 /**
@@ -253,6 +253,21 @@ export class DemoBackend implements Backend {
 
     async stateValues(id: string) {
         return POINTS.find(p => p.id === id)?.states ?? null;
+    }
+
+    /** squeezeboxrpc: the server's CLI queries, answered by the demo library. */
+    async sendTo(instance: string, command: string, message: unknown): Promise<unknown> {
+        await new Promise(r => setTimeout(r, 150));
+        if (instance === 'squeezeboxrpc.0' && command === 'cmdGeneral') {
+            const cmd = (message as { cmdArray?: unknown })?.cmdArray;
+            if (!Array.isArray(cmd)) return 'error: cmdArray is not an array';
+            return { result: demoLmsQuery(cmd as (string | number)[]) };
+        }
+        throw new Error(`${instance} antwortet nicht`);
+    }
+
+    async adapterConfig(): Promise<Record<string, unknown> | null> {
+        return null;
     }
 
     async listCameras() {

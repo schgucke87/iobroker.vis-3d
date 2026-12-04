@@ -132,6 +132,21 @@ export class SocketBackend implements Backend {
         return `data:${res.contentType || 'image/jpeg'};base64,${res.data}`;
     }
 
+    async sendTo(instance: string, command: string, message: unknown): Promise<unknown> {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`${instance} antwortet nicht`)), 15000)));
+        try {
+            return await Promise.race([this.conn.sendTo<unknown>(instance, command, message as Record<string, unknown>), timeout]);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async adapterConfig(instance: string): Promise<Record<string, unknown> | null> {
+        const obj = (await this.conn.getObject(`system.adapter.${instance}`).catch(() => null)) as { native?: Record<string, unknown> } | null;
+        return obj?.native ?? null;
+    }
+
     async listCameras(instance: string): Promise<string[]> {
         const obj = (await this.conn.getObject(`system.adapter.${instance}`).catch(() => null)) as { native?: { cameras?: { name?: string; enabled?: boolean }[] } } | null;
         return (obj?.native?.cameras ?? []).filter(c => c.name && c.enabled !== false).map(c => c.name!);

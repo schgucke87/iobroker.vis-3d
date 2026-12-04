@@ -156,6 +156,13 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   eintragen. Cover (auch unscharf als Hintergrund), Titel, Interpret · Album bzw. Sender, Fortschritt (läuft zwischen den
   Meldungen des Adapters weiter), ⏮ ⏯ ⏭, Zufall und Wiederholen (reihum aus → Playlist/Titel → Alben/Playlist), Ein/Aus,
   Lautstärke; ab drei Zeilen Höhe bis zu 6 Preset-Tasten (`btnPreset_N`), bei einer Zeile kompakt mit ⏯ und ⏭
+  - **⭐ Favoriten** des Servers (die der Adapter unter `squeezeboxrpc.N.Favorites` anlegt, mit Ordnern; im Adapter
+    „Favoriten verwenden“ einschalten): ▶ spielt über `cmdPlayFavorite`, ＋ hängt an (`favorites playlist add`)
+  - **📚 Bibliothek**: Interpreten → Alben → Titel, alle Alben, Playlists und Suche. Abgefragt wird mit den Befehlen der
+    Server-CLI (`artists`, `albums`, `titles`, `playlists`, `… search:`) per `sendTo(<Instanz>, "cmdGeneral", {cmdArray})`;
+    abgespielt mit `playlistcontrol cmd:load|add album_id:/artist_id:/track_id:/playlist_id:` über den `cmdGeneral`-Datenpunkt
+    des Players. Cover kommen direkt vom Server (Adresse aus den Adapter-Einstellungen) – der Browser muss ihn erreichen,
+    und unter https blockiert er http-Bilder
 - **Rollläden per Fenster**: Fenster mit Rollladen-Datenpunkt antippen → Menü mit Auf, Halb (oder Stopp, wenn ein
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,

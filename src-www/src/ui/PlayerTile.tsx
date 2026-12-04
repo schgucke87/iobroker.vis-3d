@@ -6,6 +6,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import type { MenuItem } from '../model/types';
 import { setStateValue, useConnection, useStateValue } from '../iobroker/connect';
+import { MusicBrowser, type MusicTab } from './MusicBrowser';
 import { formatTrackTime, nextCycle, num, playerIds, playMode } from '../model/player';
 
 /** Elapsed seconds, counted on between the adapter's reports while playing. */
@@ -44,6 +45,7 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
     const elapsed = useElapsed(p.time, p.state, playing, duration);
     const [vol, setVol] = useState<number | null>(null);
     const [coverOk, setCoverOk] = useState(true);
+    const [browse, setBrowse] = useState<MusicTab | null>(null);
     const cover = typeof artwork === 'string' && artwork.trim() ? artwork : '';
     useEffect(() => setCoverOk(true), [cover]);
 
@@ -151,6 +153,12 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                             }}
                         />
                         <span className="mp-vol">{vol ?? volume}</span>
+                        <button className="mp-browse" title="Favoriten" onClick={() => setBrowse('favorites')}>
+                            ⭐
+                        </button>
+                        <button className="mp-browse" title="Bibliothek" onClick={() => setBrowse('artists')}>
+                            📚
+                        </button>
                     </div>
                     {big && presets > 0 && (
                         <div className="mp-presets">
@@ -163,6 +171,7 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                     )}
                 </>
             )}
+            {browse && <MusicBrowser playerBase={base} playerName={i.label || base.slice(base.lastIndexOf('.') + 1)} artwork={artwork} live={live} startTab={browse} onClose={() => setBrowse(null)} />}
         </div>
     );
 }

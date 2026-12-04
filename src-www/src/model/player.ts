@@ -31,6 +31,9 @@ export function playerIds(base: string) {
         next: `${b}.btnForward`,
         prev: `${b}.btnRewind`,
         preset: (n: number) => `${b}.btnPreset_${n}`,
+        /** Server command for this player (inside of a JSON array) and favourite to play (its item id). */
+        cmdGeneral: `${b}.cmdGeneral`,
+        playFavorite: `${b}.cmdPlayFavorite`,
     };
 }
 
