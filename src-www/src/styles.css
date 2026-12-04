@@ -1119,3 +1119,12 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .crash-actions { display: flex; gap: 8px; margin-top: 10px; }
 .robot-refs li.ignored span:first-child { text-decoration: line-through; color: var(--muted); }
 .robot-rooms .warn { color: #b9770e; white-space: nowrap; }
+
+/* ---------- view & camera settings ---------- */
+.field.view-tilt { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: 'label value reset' 'slider slider slider'; align-items: center; gap: 2px 6px; }
+.field.view-tilt > span:first-child { grid-area: label; }
+.field.view-tilt .view-tilt-value { grid-area: value; }
+.field.view-tilt button { grid-area: reset; }
+.field.view-tilt input[type='range'] { grid-area: slider; width: 100%; min-width: 0; accent-color: var(--accent); }
+.view-tilt-value { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
+.view-camera-buttons { display: flex; flex-wrap: wrap; gap: 6px; }

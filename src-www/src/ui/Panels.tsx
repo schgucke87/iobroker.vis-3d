@@ -1,5 +1,6 @@
 import { HIT_AREAS, QUALITY, QUALITY_LABELS, resolveQuality, setHitArea, setQuality, useQuality, usePrefs, type HitArea, type Quality } from './prefs';
 import { de, linked, PanelTitle, Section } from './Section';
+import { ViewSettingsField } from './ViewSettings';
 import { detectFromTemplate, useWallProposals } from '../editor2d/wallProposals';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
@@ -460,6 +461,7 @@ export function PropertiesPanel() {
                         <span>Fangen (Shift hält es temporär aus)</span>
                     </label>
                     </Section>
+                    <ViewSettingsField />
                     <HitAreaField />
                 </>
             )}

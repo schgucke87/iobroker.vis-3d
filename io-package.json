@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.40.4",
+    "version": "0.41.0",
     "news": {
+      "0.41.0": {
+        "en": "View & camera: adjustable tilt for storey/room/building, choosable start view (building, explosion, storey, saved camera)",
+        "de": "Ansicht & Kamera: Neigung für Stockwerk/Raum/Gebäude einstellbar, Startansicht wählbar (Gebäude, Explosion, Stockwerk, gespeicherter Kamerapunkt)"
+      },
       "0.40.4": {
         "en": "No false \"3D graphics lost\" notice when the editor switches to 2D",
         "de": "Kein Fehlalarm „3D-Grafik verloren“ mehr beim Umschalten des Editors auf 2D"
@@ -78,10 +82,6 @@
       "0.27.0": {
         "en": "Neighbour house tool: simple houses with gable, hip or flat roof, e.g. for the buildings next door",
         "de": "Werkzeug Nachbarhaus: einfache Häuser mit Sattel-, Walm- oder Flachdach, z. B. für die Nachbarbebauung"
-      },
-      "0.26.0": {
-        "en": "Sketch tool: draw own objects (block, frame/raised bed, hedge) in the 2D plan; garden objects outside areas stand on the terrain; fixed an error when switching to the 2D view",
-        "de": "Skizze-Werkzeug: eigene Objekte (Block, Rahmen/Hochbeet, Hecke) im 2D-Plan zeichnen; Gartenobjekte außerhalb von Bereichen stehen auf dem Gelände; Fehler beim Wechsel auf die 2D-Ansicht behoben"
       }
     },
     "titleLang": {

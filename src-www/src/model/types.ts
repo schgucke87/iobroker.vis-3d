@@ -486,7 +486,26 @@ export type GroundMaterial = 'plain' | 'grass' | 'gravel' | 'paving' | 'snow';
 export type SkyMode = 'auto' | 'color' | 'day' | 'sunset' | 'night';
 
 /** Look of the whole project; every field has a default (see projectStyle()). */
+/** Camera of the view: tilts of the flights and what the view shows when it opens. */
+export interface ViewSettings {
+    /** Tilt from straight above (degrees) when a storey, a room or the whole building is shown. */
+    floorTilt?: number;
+    roomTilt?: number;
+    buildingTilt?: number;
+    /** Storeys and rooms: turn the camera so the plan fills the screen (default), or keep the direction it looks in. */
+    keepDirection?: boolean;
+    /**
+     * On opening: the building, then the storeys move apart (default) / only the building /
+     * the explosion at once / one storey / a saved camera position.
+     */
+    start?: 'auto' | 'building' | 'explode' | 'floor' | 'camera';
+    startFloorId?: string;
+    startCamera?: { position: [number, number, number]; target: [number, number, number] };
+}
+
 export interface ProjectStyle {
+    /** Camera of the view; not merged from defaults. */
+    view?: ViewSettings;
     /** Energy system (PV, battery, grid); not merged from defaults. */
     energy?: EnergyConfig;
     /** Favourites menu, always shown (collapsible) in the 3D view. */

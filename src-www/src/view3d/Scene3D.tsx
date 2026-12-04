@@ -31,11 +31,29 @@ import { Walker } from './Walker';
 const EXPLODE_GAP = 5;
 /** In the explosion view a roof also lifts off its storey by this much. */
 const ROOF_GAP = 2.2;
-const POLAR_BUILDING = THREE.MathUtils.degToRad(62);
+/** Default tilts from straight above (degrees); the project can change them (style.view). */
+export const DEFAULT_TILTS = { building: 62, floor: 18, room: 28 };
+const POLAR_BUILDING = THREE.MathUtils.degToRad(DEFAULT_TILTS.building);
 const POLAR_EXPLODE = THREE.MathUtils.degToRad(58);
 /** A storey is shown nearly from above (a little tilt keeps the walls readable). */
-const POLAR_FLOOR = THREE.MathUtils.degToRad(18);
-const POLAR_ROOM = THREE.MathUtils.degToRad(28);
+const POLAR_FLOOR = THREE.MathUtils.degToRad(DEFAULT_TILTS.floor);
+const POLAR_ROOM = THREE.MathUtils.degToRad(DEFAULT_TILTS.room);
+/** Tilt in degrees → polar angle, kept off the exact vertical (the controls cannot look straight down). */
+const tilt = (deg: number | undefined, fallback: number) => (deg === undefined ? fallback : THREE.MathUtils.degToRad(Math.min(85, Math.max(1, deg))));
+
+/** The camera controls of the 3D view, for "save the current camera" (null while there is no 3D view). */
+export const viewCamera: { current: CameraControls | null } = { current: null };
+/** Reads the camera as a start position (rounded to cm). */
+export function currentCamera(): { position: [number, number, number]; target: [number, number, number] } | null {
+    const c = viewCamera.current;
+    if (!c) return null;
+    const r = (v: THREE.Vector3) => v.toArray().map(n => Math.round(n * 100) / 100) as [number, number, number];
+    return { position: r(c.getPosition(new THREE.Vector3())), target: r(c.getTarget(new THREE.Vector3())) };
+}
+/** Moves the 3D view's camera to a saved position. */
+export function showCamera(cam: { position: [number, number, number]; target: [number, number, number] }, smooth = true) {
+    void viewCamera.current?.setLookAt(...cam.position, ...cam.target, smooth);
+}
 
 /**
  * Air between the storeys in the explosion view: so much that, seen from the
@@ -183,6 +201,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
     const [controlsReady, setControlsReady] = useState<CameraControls | null>(null);
     const controlsRef = useCallback((c: CameraControls | null) => {
         controls.current = c;
+        viewCamera.current = c;
         setControlsReady(c);
     }, []);
     const [focusRoom, setFocusRoom] = useState<DetectedRoom | null>(null);
@@ -241,7 +260,10 @@ export function Scene3D({ editable }: { editable: boolean }) {
 
     // Camera flights. Only re-run when the navigation target changes, not on every edit.
     // (the floor ids change when another project is loaded, which also re-fits the camera)
-    const navKey = `${focusFloorId ?? 'building'}|${explode}|${walk}|${focusRoom ? focusRoom.centroid.join(',') : ''}|${project.floors.map(f => f.id).join()}`;
+    const view = project.style?.view;
+    const navKey = `${focusFloorId ?? 'building'}|${explode}|${walk}|${focusRoom ? focusRoom.centroid.join(',') : ''}|${project.floors.map(f => f.id).join()}|${view?.floorTilt}|${view?.roomTilt}|${view?.buildingTilt}|${view?.keepDirection}`;
+    // the view opens at the saved camera (once, and only while nothing else was chosen)
+    const startCamera = useRef(!editable && view?.start === 'camera' && view.startCamera ? view.startCamera : null);
     const projectRef = useRef(project);
     projectRef.current = project;
     useEffect(() => {
@@ -249,11 +271,18 @@ export function Scene3D({ editable }: { editable: boolean }) {
         if (!c || walk) return;
         const p = projectRef.current;
         const idx = p.floors.findIndex(f => f.id === focusFloorId);
+        const v = p.style?.view;
+        const start = startCamera.current;
+        startCamera.current = null;
+        if (start && idx < 0 && !explode) {
+            void c.setLookAt(...start.position, ...start.target, false);
+            return;
+        }
         let box: THREE.Box3 | null;
         let polar: number;
         if (idx < 0) {
             box = buildingBox(p, offsets, elevations, roofLift);
-            polar = explode ? POLAR_EXPLODE : POLAR_BUILDING;
+            polar = explode ? POLAR_EXPLODE : tilt(v?.buildingTilt, POLAR_BUILDING);
         } else if (focusRoom) {
             const e = elevations[idx];
             const xs = focusRoom.polygon.map(q => q[0]);
@@ -262,16 +291,16 @@ export function Scene3D({ editable }: { editable: boolean }) {
                 new THREE.Vector3(Math.min(...xs), e, Math.min(...zs)),
                 new THREE.Vector3(Math.max(...xs), e + p.floors[idx].height, Math.max(...zs)),
             );
-            polar = POLAR_ROOM;
+            polar = tilt(v?.roomTilt, POLAR_ROOM);
         } else {
             const f = p.floors[idx];
             box = floorBox(f, elevations[idx], elevations[idx] + storeyHeight(f));
-            polar = POLAR_FLOOR;
+            polar = tilt(v?.floorTilt, POLAR_FLOOR);
         }
         if (!box) return;
         const aspect = (c.camera as THREE.PerspectiveCamera).aspect || 1;
-        // storeys and rooms: straight from above-ish, turned so they fill the screen best
-        const azimuth = idx < 0 ? c.azimuthAngle : alignedAzimuth(c.azimuthAngle, box, aspect);
+        // storeys and rooms: turned so they fill the screen best (unless the project keeps the direction)
+        const azimuth = idx < 0 || v?.keepDirection ? c.azimuthAngle : alignedAzimuth(c.azimuthAngle, box, aspect);
         flyTo(c, box, polar, azimuth, idx < 0 ? 1.12 : 1.06);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [navKey, controlsReady]);

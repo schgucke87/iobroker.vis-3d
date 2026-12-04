@@ -369,14 +369,24 @@ function WeatherChip() {
 const OPENING_EXPLODE_DELAY = 1600;
 
 function ViewerApp() {
-    // on opening: the whole building first (as after "Gebäude"), then the storeys move apart –
-    // unless the user picked something in the meantime
+    // on opening, as the project wants it (default: the whole building first, as after "Gebäude",
+    // then the storeys move apart – unless the user picked something in the meantime)
     useEffect(() => {
         const s = useEditor.getState();
+        const view = s.project.style?.view;
+        const start = view?.start ?? 'auto';
         s.setFocusFloor(null);
         s.setExplode(false);
+        if (start === 'floor' && view?.startFloorId && s.project.floors.some(f => f.id === view.startFloorId)) {
+            s.setFocusFloor(view.startFloorId);
+            return;
+        }
         const storeys = s.project.floors.filter(f => f.kind !== 'outdoor').length;
-        if (storeys < 2) return;
+        if (start === 'explode' && storeys >= 2) {
+            s.setExplode(true);
+            return;
+        }
+        if (start !== 'auto' || storeys < 2) return;
         const t = setTimeout(() => {
             const now = useEditor.getState();
             if (now.focusFloorId === null && !now.explode && !now.walk) now.setExplode(true);
