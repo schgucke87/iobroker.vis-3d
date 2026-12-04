@@ -1,6 +1,7 @@
 import { DEMO_METERS, demoMeterHistory } from './demoMeters';
 import type { Backend, DatapointInfo, EnumInfo, StateInfo, StateValue } from './backend';
 import { DemoRobot, demoRobotStates } from './demoRobot';
+import { DemoPlayer, demoPlayerStates } from './demoPlayer';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
 /**
@@ -118,6 +119,7 @@ const POINTS: DemoPoint[] = [
     ...weatherHour('daswetter.0.location_1.ForecastHourly.Current'),
     // a robot vacuum shaped like the Dreame adapter's (see demoRobot)
     ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write })),
+    ...demoPlayerStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write })),
 ];
 
 function weatherHour(base: string): DemoPoint[] {
@@ -157,6 +159,7 @@ export class DemoBackend implements Backend {
     files = null;
     private states = new Map<string, StateInfo>();
     private robot: DemoRobot;
+    private player: DemoPlayer;
     private subs = new Set<{ ids: Set<string>; cb: (id: string, s: StateInfo | null) => void }>();
 
     constructor() {
@@ -165,6 +168,7 @@ export class DemoBackend implements Backend {
         this.meters();
         setInterval(() => this.drift(), 4000);
         this.robot = new DemoRobot(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
+        this.player = new DemoPlayer(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
     }
 
     private emit(id: string) {
@@ -291,6 +295,7 @@ export class DemoBackend implements Backend {
         this.states.set(id, { val, ack: false, ts: Date.now() });
         this.emit(id);
         this.robot.command(id, val);
+        this.player.command(id, val);
         // the "device" confirms shortly after
         setTimeout(() => {
             this.states.set(id, { val, ack: true, ts: Date.now() });

@@ -7,6 +7,7 @@ import { numberOf } from '../model/roomSensors';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { normalizeValue } from '../iobroker/backend';
 import { useEditor } from '../model/store';
+import { PlayerTile } from './PlayerTile';
 import { RobotMenuExtras, RobotTile, robotMenu, useRobotPick } from '../view3d/RobotControl';
 
 export type MenuBehavior = Extract<Behavior, { type: 'menu' }>;
@@ -222,6 +223,8 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
             return <Thermostat item={i} live={live} value={v} />;
         case 'robot':
             return <RobotTile item={i} live={live} />;
+        case 'player':
+            return <PlayerTile item={i} live={live} />;
         case 'text':
             return (
                 <div className="menu-item mi-text" style={accent}>

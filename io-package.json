@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.41.0",
+    "version": "0.42.0",
     "news": {
+      "0.42.0": {
+        "en": "Exploded view adjustable (tilt, spacing); new menu element Music for Squeezebox players (squeezeboxrpc)",
+        "de": "Explosionsdarstellung einstellbar (Neigung, Abstand); neues Menüelement Musik für Squeezebox-Player (squeezeboxrpc)"
+      },
       "0.41.0": {
         "en": "View & camera: adjustable tilt for storey/room/building, choosable start view (building, explosion, storey, saved camera)",
         "de": "Ansicht & Kamera: Neigung für Stockwerk/Raum/Gebäude einstellbar, Startansicht wählbar (Gebäude, Explosion, Stockwerk, gespeicherter Kamerapunkt)"
@@ -78,10 +82,6 @@
       "0.28.0": {
         "en": "Textures per material: keep or remove the model's texture, apply a pattern or an own image, tiling and rotation",
         "de": "Texturen pro Material: Modelltextur behalten oder entfernen, Muster oder eigenes Bild auflegen, Kachelung und Drehung"
-      },
-      "0.27.0": {
-        "en": "Neighbour house tool: simple houses with gable, hip or flat roof, e.g. for the buildings next door",
-        "de": "Werkzeug Nachbarhaus: einfache Häuser mit Sattel-, Walm- oder Flachdach, z. B. für die Nachbarbebauung"
       }
     },
     "titleLang": {

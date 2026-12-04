@@ -131,8 +131,8 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
     Anmeldung), **MJPEG-Stream** (URL, läuft live) oder **Bild-URL** (wird alle n Sekunden neu geladen). RTSP können
     Browser nicht abspielen: die Kamera dafür im Kamera-Adapter als RTSP-Kamera anlegen oder einen MJPEG-Umsetzer
     (z. B. go2rtc) verwenden. Läuft die Visualisierung über https, blockiert der Browser http-Kameraadressen.
-- **Ansicht & Kamera** (Editor, Stockwerk-Panel): Neigung der Kamera für Stockwerk, Raum und Gebäude (0° = von oben),
-  wahlweise Blickrichtung beibehalten statt bildschirmfüllend zu drehen; **beim Öffnen** der Ansicht: Gebäude, dann
+- **Ansicht & Kamera** (Editor, Stockwerk-Panel): Neigung der Kamera für Stockwerk, Raum, Gebäude und
+  Explosionsdarstellung (0° = von oben), Abstand der Stockwerke in der Explosionsdarstellung (40–250 %), wahlweise Blickrichtung beibehalten statt bildschirmfüllend zu drehen; **beim Öffnen** der Ansicht: Gebäude, dann
   Explosionsdarstellung (Standard) / nur Gebäude / Explosionsdarstellung sofort / ein Stockwerk / ein **gespeicherter
   Kamerapunkt** („📷 Kamera speichern“ übernimmt den Blick der 3D-Ansicht im Editor)
 - **Saugroboter live**: Verhalten *Saugroboter (Position)* an einem Objekt (Bibliothek: *Saugroboter*, *Saugroboter-Station*) –
@@ -151,6 +151,11 @@ Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkte
   - **🧹 Räume saugen**: Räume im Plan antippen (oder in der Leiste wählen), „Saugen“ setzt die Raumschalter
     (`remote.custom-room-cleaning.map-N.…`, nach Namen/Raumtyp zugeordnet) und startet
   - Menüelement **Saugroboter** (Menü-Designer, Favoriten): Status, ▶ ⏸ 🏠 ⏹ und ab zwei Zeilen Höhe Hinfahren/Räume
+- **Musik (Squeezebox)**: Menüelement **Musik** für Player des Adapters `squeezeboxrpc` (Lyrion / Logitech Media Server,
+  Squeezebox, piCorePlayer …) – Player im Menü-Designer wählen (gefunden unter `squeezeboxrpc.N.Players.<Name>`) oder den Pfad
+  eintragen. Cover (auch unscharf als Hintergrund), Titel, Interpret · Album bzw. Sender, Fortschritt (läuft zwischen den
+  Meldungen des Adapters weiter), ⏮ ⏯ ⏭, Zufall und Wiederholen (reihum aus → Playlist/Titel → Alben/Playlist), Ein/Aus,
+  Lautstärke; ab drei Zeilen Höhe bis zu 6 Preset-Tasten (`btnPreset_N`), bei einer Zeile kompakt mit ⏯ und ⏭
 - **Rollläden per Fenster**: Fenster mit Rollladen-Datenpunkt antippen → Menü mit Auf, Halb (oder Stopp, wenn ein
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,
@@ -435,6 +440,7 @@ Wände werden parametrisch als Graph gespeichert (Knoten + Wände mit Stärke, H
 - [x] Sonne, Mond mit Mondphase, PV-Anlage und Energiefluss
 - [ ] Dächer für L-/U-förmige Grundrisse (bisher: Rechteck um die Außenwände)
 - [ ] Weitere Gerätetypen in den Vorschlägen (Bewegungsmelder, Steckdosen, Medien)
+- [x] Musik-Player (squeezeboxrpc) als Menüelement
 - [x] Saugroboter-Position live (Dreame, kalibriert über Räume)
 - [ ] vis-2-Widget zum Einbetten der 3D-Ansicht
 

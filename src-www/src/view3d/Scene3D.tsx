@@ -32,9 +32,9 @@ const EXPLODE_GAP = 5;
 /** In the explosion view a roof also lifts off its storey by this much. */
 const ROOF_GAP = 2.2;
 /** Default tilts from straight above (degrees); the project can change them (style.view). */
-export const DEFAULT_TILTS = { building: 62, floor: 18, room: 28 };
+export const DEFAULT_TILTS = { building: 62, floor: 18, room: 28, explode: 58 };
 const POLAR_BUILDING = THREE.MathUtils.degToRad(DEFAULT_TILTS.building);
-const POLAR_EXPLODE = THREE.MathUtils.degToRad(58);
+const POLAR_EXPLODE = THREE.MathUtils.degToRad(DEFAULT_TILTS.explode);
 /** A storey is shown nearly from above (a little tilt keeps the walls readable). */
 const POLAR_FLOOR = THREE.MathUtils.degToRad(DEFAULT_TILTS.floor);
 const POLAR_ROOM = THREE.MathUtils.degToRad(DEFAULT_TILTS.room);
@@ -61,14 +61,14 @@ export function showCamera(cam: { position: [number, number, number]; target: [n
  * depth D appears D·cos θ high, the gap g·sin θ: g ≥ D·cot θ), so every room
  * of every storey can be seen.
  */
-function explodeGap(project: Project): number {
+function explodeGap(project: Project, polar = POLAR_EXPLODE, spacing = 1): number {
     let w = 0;
     for (const f of project.floors) {
         const xs = Object.values(f.nodes).map(n => n.x);
         const zs = Object.values(f.nodes).map(n => n.y);
         if (xs.length) w = Math.max(w, Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs));
     }
-    return Math.min(14, Math.max(EXPLODE_GAP, (w * 0.95) / Math.tan(POLAR_EXPLODE)));
+    return spacing * Math.min(14, Math.max(EXPLODE_GAP, (w * 0.95) / Math.tan(polar)));
 }
 
 function floorBox(floor: Floor, y0: number, y1: number, pad = 0.5): THREE.Box3 | null {
@@ -218,7 +218,10 @@ export function Scene3D({ editable }: { editable: boolean }) {
     })();
     // a roof lifts off its storey too, and the storeys above make room for it
     const exploding = explode && focusIndex < 0;
-    const gap = useMemo(() => explodeGap(project), [project]);
+    const explodeView = project.style?.view;
+    const explodePolar = tilt(explodeView?.explodeTilt, POLAR_EXPLODE);
+    const explodeSpacing = (explodeView?.explodeSpacing ?? 100) / 100;
+    const gap = useMemo(() => explodeGap(project, explodePolar, explodeSpacing), [project, explodePolar, explodeSpacing]);
     // the roof floats as far above its storey as the storeys are apart
     const roofLift = project.floors.map(f => (exploding && f.roof && f.kind !== 'outdoor' ? Math.max(ROOF_GAP, gap) : 0));
     const offsets = (() => {
@@ -261,7 +264,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
     // Camera flights. Only re-run when the navigation target changes, not on every edit.
     // (the floor ids change when another project is loaded, which also re-fits the camera)
     const view = project.style?.view;
-    const navKey = `${focusFloorId ?? 'building'}|${explode}|${walk}|${focusRoom ? focusRoom.centroid.join(',') : ''}|${project.floors.map(f => f.id).join()}|${view?.floorTilt}|${view?.roomTilt}|${view?.buildingTilt}|${view?.keepDirection}`;
+    const navKey = `${focusFloorId ?? 'building'}|${explode}|${walk}|${focusRoom ? focusRoom.centroid.join(',') : ''}|${project.floors.map(f => f.id).join()}|${view?.floorTilt}|${view?.roomTilt}|${view?.buildingTilt}|${view?.keepDirection}|${view?.explodeTilt}|${view?.explodeSpacing}`;
     // the view opens at the saved camera (once, and only while nothing else was chosen)
     const startCamera = useRef(!editable && view?.start === 'camera' && view.startCamera ? view.startCamera : null);
     const projectRef = useRef(project);
@@ -282,7 +285,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
         let polar: number;
         if (idx < 0) {
             box = buildingBox(p, offsets, elevations, roofLift);
-            polar = explode ? POLAR_EXPLODE : tilt(v?.buildingTilt, POLAR_BUILDING);
+            polar = explode ? tilt(v?.explodeTilt, POLAR_EXPLODE) : tilt(v?.buildingTilt, POLAR_BUILDING);
         } else if (focusRoom) {
             const e = elevations[idx];
             const xs = focusRoom.polygon.map(q => q[0]);

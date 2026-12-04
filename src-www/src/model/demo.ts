@@ -273,6 +273,7 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
                   { id: 'fav3', kind: 'value' as const, label: 'PV', icon: '☀', stateId: 'demo.0.energie.pv_leistung', unit: 'W', decimals: 0, x: 2, y: 0, w: 1, h: 1 },
                   { id: 'fav4', kind: 'slider' as const, label: 'Rollladen Wohnen', icon: '🪟', stateId: 'demo.0.rollladen.wohnzimmer', unit: '%', decimals: 0, min: 0, max: 100, step: 10, x: 0, y: 1, w: 3, h: 1 },
                   { id: 'fav5', kind: 'robot' as const, label: 'Saugroboter', icon: '🤖', x: 0, y: 2, w: 3, h: 2 },
+                  { id: 'fav6', kind: 'player' as const, label: 'Wohnzimmer', icon: '🎵', playerId: 'squeezeboxrpc.0.Players.Wohnzimmer', presets: 3, x: 0, y: 4, w: 3, h: 3 },
               ],
           }
         : undefined;

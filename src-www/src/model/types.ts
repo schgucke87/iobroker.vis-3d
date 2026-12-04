@@ -255,7 +255,7 @@ export interface MenuDef {
     items: MenuItem[];
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -300,6 +300,9 @@ export interface MenuItem {
     modeOff?: string;
     /** robot: the object with the robot vacuum behaviour it controls. */
     robotId?: string;
+    /** player: the squeezeboxrpc player (squeezeboxrpc.0.Players.<Name>) and how many preset buttons it shows. */
+    playerId?: string;
+    presets?: number;
     /** camera: source and its settings. */
     camSource?: CameraSource;
     /** cameras adapter instance (default cameras.0) and camera name. */
@@ -492,6 +495,9 @@ export interface ViewSettings {
     floorTilt?: number;
     roomTilt?: number;
     buildingTilt?: number;
+    /** Explosion view: tilt (degrees) and the air between the storeys (% of the automatic gap). */
+    explodeTilt?: number;
+    explodeSpacing?: number;
     /** Storeys and rooms: turn the camera so the plan fills the screen (default), or keep the direction it looks in. */
     keepDirection?: boolean;
     /**

@@ -8,6 +8,7 @@ import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
 import { blockedAsMixedContent, DEFAULT_CAMERA_INSTANCE } from './CameraView';
 import { useConnection, useStateValue } from '../iobroker/connect';
 import { robotObjects } from '../view3d/RobotControl';
+import { findPlayers } from '../model/player';
 import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_MODE_VALUES } from '../model/behaviors';
 import type { CameraSource } from '../model/types';
@@ -21,6 +22,7 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     camera: { label: 'Kamera', icon: '📷', w: 3, h: 2 },
     thermostat: { label: 'Thermostat', icon: '🌡', w: 2, h: 2 },
     robot: { label: 'Saugroboter', icon: '🤖', w: 3, h: 2 },
+    player: { label: 'Musik', icon: '🎵', w: 3, h: 2 },
 };
 
 type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
@@ -83,6 +85,7 @@ export function MenuDesigner({
             ...(kind === 'value' ? { decimals: 1, unit: '' } : {}),
             ...(kind === 'slider' ? { min: 0, max: 100, step: 1, unit: '%', decimals: 0 } : {}),
             ...(kind === 'thermostat' ? { label: 'Heizung', min: 5, max: 30, step: 0.5, unit: '°C', decimals: 1 } : {}),
+            ...(kind === 'player' ? { label: 'Musik', icon: '🎵', presets: 0 } : {}),
             ...(kind === 'robot' ? { robotId: robotObjects(useEditor.getState().project)[0]?.id } : {}),
             ...(kind === 'camera' ? { camSource: 'cameras' as const, camInstance: DEFAULT_CAMERA_INSTANCE, camInterval: 2 } : {}),
         };
@@ -315,7 +318,8 @@ function ItemProps({
                 </>
             )}
             {i.kind === 'robot' && <RobotItemProps item={i} onChange={onChange} />}
-            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && (
+            {i.kind === 'player' && <PlayerItemProps item={i} onChange={onChange} />}
+            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}
@@ -541,6 +545,57 @@ function RobotItemProps({ item: i, onChange }: { item: MenuItem; onChange: (p: P
                 Zeigt Status und Akku und bietet die Befehle, die am Roboter-Objekt unter „Steuerung &amp; Status“ eingetragen sind. Ab 2 Zeilen Höhe
                 auch „Hinfahren“ und „Räume“ (danach im Plan tippen). Ein Roboter-Objekt bekommt man, indem man den Saugroboter aus der
                 Bibliothek platziert und ihm das Verhalten „Saugroboter (Position)“ gibt.
+            </div>
+        </>
+    );
+}
+
+/** Menu element "Musik": which player of the squeezeboxrpc adapter. */
+function PlayerItemProps({ item: i, onChange }: { item: MenuItem; onChange: (p: Partial<MenuItem>) => void }) {
+    const backend = useConnection(s => s.backend);
+    const [players, setPlayers] = useState<{ base: string; name: string }[] | null>(null);
+    useEffect(() => {
+        let alive = true;
+        backend
+            ?.listDatapoints()
+            .then(list => alive && setPlayers(findPlayers(list.map(d => d.id))))
+            .catch(() => alive && setPlayers([]));
+        return () => {
+            alive = false;
+        };
+    }, [backend]);
+    const known = players?.some(p => p.base === i.playerId);
+    return (
+        <>
+            <label className="field compact">
+                <span>Player</span>
+                <select
+                    value={known || !i.playerId ? (i.playerId ?? '') : '__manual'}
+                    onChange={e => {
+                        const base = e.target.value;
+                        if (base === '__manual') return;
+                        const p = players?.find(x => x.base === base);
+                        onChange({ playerId: base || undefined, ...(p && (!i.label || i.label === 'Musik' || players?.some(x => x.name === i.label)) ? { label: p.name } : {}) });
+                    }}
+                >
+                    <option value="">{players === null ? 'suche …' : players.length ? '– wählen –' : '– keiner gefunden –'}</option>
+                    {players?.map(p => (
+                        <option key={p.base} value={p.base}>
+                            {p.name} ({p.base.split('.').slice(0, 2).join('.')})
+                        </option>
+                    ))}
+                    {!known && i.playerId && <option value="__manual">{i.playerId}</option>}
+                </select>
+            </label>
+            <label className="field compact">
+                <span>Pfad</span>
+                <input value={i.playerId ?? ''} placeholder="squeezeboxrpc.0.Players.Kueche" onChange={e => onChange({ playerId: e.target.value.trim() || undefined })} />
+            </label>
+            <Num label="Preset-Tasten (0–6)" value={i.presets} fallback={0} step={1} onChange={v => onChange({ presets: Math.max(0, Math.min(6, Math.round(v))) || undefined })} />
+            <div className="hint-small">
+                Für Player des Adapters squeezeboxrpc (Lyrion / Logitech Media Server, Squeezebox, piCorePlayer …). Zeigt Cover, Titel, Fortschritt
+                und bietet Play/Pause, Vor/Zurück, Zufall, Wiederholen, Ein/Aus und Lautstärke. Bei 1 Zeile Höhe nur Titel, Play/Pause und Weiter;
+                die Preset-Tasten (btnPreset_1…) erscheinen ab 3 Zeilen Höhe.
             </div>
         </>
     );

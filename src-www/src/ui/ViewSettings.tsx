@@ -49,6 +49,18 @@ export function ViewSettingsField() {
             <TiltField label="Stockwerk" value={view.floorTilt} fallback={DEFAULT_TILTS.floor} onChange={floorTilt => set({ floorTilt })} />
             <TiltField label="Raum" value={view.roomTilt} fallback={DEFAULT_TILTS.room} onChange={roomTilt => set({ roomTilt })} />
             <TiltField label="Gebäude" value={view.buildingTilt} fallback={DEFAULT_TILTS.building} onChange={buildingTilt => set({ buildingTilt })} />
+            <TiltField label="Explosion" value={view.explodeTilt} fallback={DEFAULT_TILTS.explode} onChange={explodeTilt => set({ explodeTilt })} />
+            <label className="field view-tilt">
+                <span>Abstand Explosion</span>
+                <input type="range" min={40} max={250} step={5} value={view.explodeSpacing ?? 100} onChange={e => set({ explodeSpacing: Number(e.target.value) })} />
+                <span className="view-tilt-value">{view.explodeSpacing ?? 100} %</span>
+                <button className="small" title="Standard" disabled={view.explodeSpacing === undefined} onClick={() => set({ explodeSpacing: undefined })}>
+                    ↺
+                </button>
+            </label>
+            <div className="hint-small">
+                Der Abstand der Stockwerke in der Explosionsdarstellung wird aus der Neigung berechnet (100 % = gerade so, dass kein Stockwerk das darunter verdeckt).
+            </div>
             <label className="field check">
                 <input type="checkbox" checked={!!view.keepDirection} onChange={e => set({ keepDirection: e.target.checked || undefined })} />
                 <span>Blickrichtung beibehalten (statt Stockwerk/Raum bildschirmfüllend zu drehen)</span>

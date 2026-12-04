@@ -1,5 +1,6 @@
 import type { Behavior, BehaviorType, LightColorMode, MenuItem } from './types';
 import { normalizeValue, type StateValue } from '../iobroker/backend';
+import { playerReadIds } from './player';
 import { uid } from './ops';
 
 export const BEHAVIOR_LABELS: Record<BehaviorType, string> = {
@@ -265,7 +266,7 @@ export function lightColor(mode: LightColorMode | undefined, vals: (StateValue |
 
 /** All datapoint ids a menu element reads. */
 export function menuItemIds(i: MenuItem): string[] {
-    return [i.stateId, i.actualId, i.heatingId, i.modeId].filter((id): id is string => !!id);
+    return [i.stateId, i.actualId, i.heatingId, i.modeId, ...(i.kind === 'player' ? playerReadIds(i.playerId) : [])].filter((id): id is string => !!id);
 }
 
 /**
