@@ -335,8 +335,14 @@ export function Scene3D({ editable }: { editable: boolean }) {
             shadows
             frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}
             onCreated={({ gl }) => {
-                // the browser can drop the 3D graphics (out of graphics memory): say so instead of a black picture
-                gl.domElement.addEventListener('webglcontextlost', () => useGraphicsLost.setState({ lost: true }));
+                // the browser can drop the 3D graphics (out of graphics memory): say so instead of a black picture.
+                // Not when the view itself was closed (e.g. the editor switched to 2D): then the graphics are let go on purpose.
+                const canvas = gl.domElement;
+                canvas.addEventListener('webglcontextlost', () => {
+                    setTimeout(() => {
+                        if (canvas.isConnected) useGraphicsLost.setState({ lost: true });
+                    }, 0);
+                });
                 gl.domElement.addEventListener('webglcontextrestored', () => useGraphicsLost.setState({ lost: false }));
             }}>
             {/* the ground hides the basement: fade it out while a basement is selected */}

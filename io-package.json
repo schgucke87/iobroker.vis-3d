@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.40.3",
+    "version": "0.40.4",
     "news": {
+      "0.40.4": {
+        "en": "No false \"3D graphics lost\" notice when the editor switches to 2D",
+        "de": "Kein Fehlalarm „3D-Grafik verloren“ mehr beim Umschalten des Editors auf 2D"
+      },
       "0.40.3": {
         "en": "Robot calibration: pairs that do not fit the others are detected and left out; oversized robot rooms are flagged",
         "de": "Saugroboter-Kalibrierung: Punktpaare, die nicht zu den anderen passen, werden erkannt und ignoriert; zu große Roboter-Räume werden markiert"
@@ -78,10 +82,6 @@
       "0.26.0": {
         "en": "Sketch tool: draw own objects (block, frame/raised bed, hedge) in the 2D plan; garden objects outside areas stand on the terrain; fixed an error when switching to the 2D view",
         "de": "Skizze-Werkzeug: eigene Objekte (Block, Rahmen/Hochbeet, Hecke) im 2D-Plan zeichnen; Gartenobjekte außerhalb von Bereichen stehen auf dem Gelände; Fehler beim Wechsel auf die 2D-Ansicht behoben"
-      },
-      "0.25.0": {
-        "en": "Properties panel in foldable sections with a short summary, like the design tab",
-        "de": "Eigenschaften-Leiste in aufklappbaren Bereichen mit Kurzinfo, wie im Gestaltung-Reiter"
       }
     },
     "titleLang": {
