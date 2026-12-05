@@ -18,7 +18,11 @@ export interface FeatureMaterials {
     glass: THREE.Material;
     glassOpen: THREE.Material;
     glassTilted: THREE.Material;
+    /** PV modules: own materials per roof, so they fade with it (default: shared ones). */
+    pv?: PvMaterials;
 }
+
+export type PvMaterials = { cells: THREE.MeshStandardMaterial; frame: THREE.MeshStandardMaterial; rack: THREE.MeshStandardMaterial };
 
 /** Roof windows and dormers of a roof, in the storey's coordinate frame. */
 export function RoofFeatures3D({
@@ -28,9 +32,12 @@ export function RoofFeatures3D({
     spread,
     spreadBy = 0,
     energy,
+    fade,
 }: {
     frame: RoofFrame;
     features: RoofFeature[];
+    /** 0…1: how visible the roof is right now (labels fade with it). */
+    fade?: { current: number };
     mats: FeatureMaterials;
     /** 0…1: how far the roof planes have moved apart (explosion view); features move with their plane. */
     spread?: { current: number };
@@ -47,8 +54,8 @@ export function RoofFeatures3D({
                         <RoofWindow frame={frame} feature={f} mats={mats} />
                     ) : f.type === 'pv' ? (
                         <>
-                            <PvArray frame={frame} feature={f} />
-                            <PvLabel frame={frame} feature={f} energy={f.id === firstPv || f.stateId ? energy : undefined} />
+                            <PvArray frame={frame} feature={f} mats={mats.pv} />
+                            <PvLabel frame={frame} feature={f} energy={f.id === firstPv || f.stateId ? energy : undefined} fade={fade} />
                         </>
                     ) : (
                         <Dormer frame={frame} feature={f} mats={mats} />
@@ -74,10 +81,11 @@ function slopeBasis(frame: RoofFrame, x: number, y: number) {
     return { rp, q };
 }
 
-let pvMaterials: { cells: THREE.MeshStandardMaterial; frame: THREE.MeshStandardMaterial; rack: THREE.MeshStandardMaterial } | null = null;
-/** Dark blue cells with thin silver lines (shared by all modules). */
-function pvMats() {
-    if (pvMaterials) return pvMaterials;
+let pvTexture: THREE.CanvasTexture | null = null;
+let pvShared: PvMaterials | null = null;
+/** Dark blue cells with thin silver lines (one texture for all modules). */
+function pvCellTexture() {
+    if (pvTexture) return pvTexture;
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 192;
@@ -106,28 +114,36 @@ function pvMats() {
             g.lineTo(i * cw + cw * f, c.height);
             g.stroke();
         }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    pvMaterials = {
-        cells: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.25, metalness: 0.35, envMapIntensity: 1 }),
+    pvTexture = new THREE.CanvasTexture(c);
+    pvTexture.colorSpace = THREE.SRGBColorSpace;
+    pvTexture.anisotropy = 4;
+    return pvTexture;
+}
+
+/** A new set of PV materials (the cell texture is shared); a roof that fades uses its own set. */
+export function createPvMats(): PvMaterials {
+    return {
+        cells: new THREE.MeshStandardMaterial({ map: pvCellTexture(), roughness: 0.25, metalness: 0.35, envMapIntensity: 1 }),
         frame: new THREE.MeshStandardMaterial({ color: '#b9bec6', roughness: 0.4, metalness: 0.7 }),
         rack: new THREE.MeshStandardMaterial({ color: '#8a8f96', roughness: 0.6, metalness: 0.5 }),
     };
-    return pvMaterials;
+}
+
+function pvMats() {
+    return (pvShared ??= createPvMats());
 }
 
 /** Flat roofs get the modules on a rack tilted towards the "downhill" side. */
 const FLAT_TILT = (15 * Math.PI) / 180;
 
 /** A PV array: a grid of modules on the slope. */
-function PvArray({ frame, feature: f }: { frame: RoofFrame; feature: RoofFeature }) {
+function PvArray({ frame, feature: f, mats: own }: { frame: RoofFrame; feature: RoofFeature; mats?: PvMaterials }) {
     const layout = pvLayout(f);
     const { position, quaternion, flat } = useMemo(() => {
         const { rp, q } = slopeBasis(frame, f.x, f.y);
         return { position: new THREE.Vector3(f.x, rp.top + 0.06, f.y), quaternion: q, flat: rp.tan < 0.05 };
     }, [frame, f.x, f.y]);
-    const mats = pvMats();
+    const mats = own ?? pvMats();
     const { cols, rows, mw, ml } = layout;
     const g = PV_MODULE.gap;
     const W = cols * (mw + g) - g;
@@ -162,7 +178,7 @@ function PvArray({ frame, feature: f }: { frame: RoofFrame; feature: RoofFeature
 }
 
 /** Current power above a PV array: a sprite of constant screen size (outside the array's tilted frame). */
-function PvLabel({ frame, feature: f, energy }: { frame: RoofFrame; feature: RoofFeature; energy?: EnergyConfig }) {
+function PvLabel({ frame, feature: f, energy, fade }: { frame: RoofFrame; feature: RoofFeature; energy?: EnergyConfig; fade?: { current: number } }) {
     const raw = num(useStateValue(f.stateId ?? energy?.pvPower));
     // an array's own datapoint is in W; the total follows the energy settings
     const power = raw === undefined ? undefined : !f.stateId && energy?.inKw ? raw * 1000 : raw;
@@ -179,6 +195,11 @@ function PvLabel({ frame, feature: f, energy }: { frame: RoofFrame; feature: Roo
         hidden.current = h;
         if (sprite.current) sprite.current.visible = !h;
         invalidate();
+    });
+    // the label fades with its roof (it is drawn on top of everything, so it would otherwise stay until the roof is gone)
+    useFrame(() => {
+        const m = sprite.current?.material;
+        if (m && fade) m.opacity = fade.current;
     });
     if (!label) return null;
     const h = 0.036;

@@ -5,7 +5,7 @@ import type { Roof } from '../model/types';
 import { roofPlanes, ROOF_THICKNESS, type RoofFrame } from '../geometry/roof';
 import { buildRoofGeometry } from '../geometry/mesh';
 import { applySnowOpacity, snowMaterial, surfaceMaterial } from './textures';
-import { RoofFeatures3D, type FeatureMaterials } from './RoofFeatures3D';
+import { createPvMats, RoofFeatures3D, type FeatureMaterials } from './RoofFeatures3D';
 import { useEditor } from '../model/store';
 import { OCCLUDER } from './LabelOcclusion';
 
@@ -50,7 +50,7 @@ export function Roof3D(props: {
     const material = useMemo(() => surfaceMaterial(roof.type === 'flat' ? 'gravel' : 'rooftiles', color, 1, { roughness: 0.8, side: THREE.DoubleSide }), [color, roof.type]);
     useEffect(() => () => material.dispose(), [material]);
     const wallColor = props.wallColor ?? '#e4e0d8';
-    const extra = useMemo<Omit<FeatureMaterials, 'roof'>>(
+    const extra = useMemo<Omit<FeatureMaterials, 'roof' | 'pv'>>(
         () => ({
             wall: new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.9 }),
             frame: new THREE.MeshStandardMaterial({ color: '#4a4f57', roughness: 0.5 }),
@@ -61,6 +61,10 @@ export function Roof3D(props: {
         [wallColor],
     );
     useEffect(() => () => Object.values(extra).forEach(m => m.dispose()), [extra]);
+    // own PV materials, so the modules fade out with the roof instead of vanishing at the end
+    const pv = useMemo(() => (roof.features?.some(f => f.type === 'pv') ? createPvMats() : undefined), [roof.features]);
+    useEffect(() => () => pv && Object.values(pv).forEach(m => m.dispose()), [pv]);
+    const fade = useRef(props.state === 'closed' ? 1 : 0);
 
     const group = useRef<THREE.Group>(null);
     const anim = useRef({ lift: props.state === 'closed' ? 0 : 1, opacity: props.state === 'closed' ? 1 : 0, offset: props.offset });
@@ -92,12 +96,14 @@ export function Roof3D(props: {
         }
         material.opacity = a.opacity;
         material.depthWrite = a.opacity > 0.5;
-        for (const m of [extra.wall, extra.frame]) {
+        fade.current = a.opacity;
+        for (const m of [extra.wall, extra.frame, ...(pv ? [pv.cells, pv.frame, pv.rack] : [])]) {
             if (m.transparent !== transparent) {
                 m.transparent = transparent;
                 m.needsUpdate = true;
             }
             m.opacity = a.opacity;
+            m.depthWrite = a.opacity > 0.5;
         }
         applySnowOpacity(snowMat, snow * a.opacity);
         extra.glass.opacity = 0.45 * a.opacity;
@@ -114,7 +120,7 @@ export function Roof3D(props: {
                 </mesh>
             ))}
             {frame && roof.features?.length ? (
-                <RoofFeatures3D frame={frame} features={roof.features} mats={{ roof: material, ...extra }} spread={spread} spreadBy={SPREAD} energy={energy} />
+                <RoofFeatures3D frame={frame} features={roof.features} mats={{ roof: material, ...extra, pv }} fade={fade} spread={spread} spreadBy={SPREAD} energy={energy} />
             ) : null}
         </group>
     );
