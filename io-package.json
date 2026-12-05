@@ -1,0 +1,147 @@
+{
+  "common": {
+    "name": "vis-3d",
+    "version": "0.47.1",
+    "news": {
+      "0.47.1": {
+        "en": "Runs again on older tablets with Safari 15 (e.g. iPad Air 2)",
+        "de": "Läuft wieder auf älteren Tablets mit Safari 15 (z. B. iPad Air 2)"
+      },
+      "0.47.0": {
+        "en": "Storey bar top right can be folded; inside a chosen storey, clicks into the 3D model no longer switch storeys",
+        "de": "Stockwerk-Leiste oben rechts einklappbar; im gewählten Stockwerk wechseln Klicks ins 3D-Modell das Stockwerk nicht mehr"
+      },
+      "0.46.2": {
+        "en": "Storey labels open the storey directly; labels and hiding the storey buttons are separate options",
+        "de": "Stockwerk-Labels öffnen direkt das Stockwerk; Labels und Ausblenden der Stockwerk-Buttons sind getrennte Optionen"
+      },
+      "0.46.1": {
+        "en": "A storey label's menu opens top right instead of at the building",
+        "de": "Das Menü eines Stockwerk-Labels öffnet sich oben rechts statt am Gebäude"
+      },
+      "0.46.0": {
+        "en": "Storeys can be chosen via fold-out labels at the storeys instead of buttons, with a home button at the bottom for the whole building",
+        "de": "Stockwerkwahl wahlweise über aufklappbare Labels an den Stockwerken, mit Home-Button unten für das ganze Gebäude"
+      },
+      "0.45.2": {
+        "en": "PV modules fade out together with the roof when switching storeys instead of vanishing abruptly",
+        "de": "PV-Module blenden beim Stockwerkwechsel gemeinsam mit dem Dach aus, statt abrupt zu verschwinden"
+      },
+      "0.45.1": {
+        "en": "Progress notice at the bottom edge while 3D models are still loading",
+        "de": "Fortschrittsanzeige unten am Rand, solange 3D-Modelle nachladen"
+      },
+      "0.45.0": {
+        "en": "Loading screen; notice instead of the demo project when ioBroker cannot be reached; a selected storey shows only and all of its labels",
+        "de": "Ladebildschirm; Hinweis statt Demo-Projekt, wenn ioBroker nicht erreichbar ist; gewähltes Stockwerk zeigt nur und alle seine Labels"
+      },
+      "0.44.0": {
+        "en": "Own symbol for menus (room, object, door); own elements in the door menu, the lock badge opens the menu",
+        "de": "Eigenes Symbol für Menüs (Raum, Objekt, Tür); eigene Elemente im Tür-Menü, Schloss-Symbol öffnet das Menü"
+      },
+      "0.43.0": {
+        "en": "Music tile: server favourites and library (artists, albums, playlists, search) to play or queue",
+        "de": "Musik-Kachel: Server-Favoriten und Bibliothek (Interpreten, Alben, Playlists, Suche) zum Abspielen und Anhängen"
+      },
+      "0.42.0": {
+        "en": "Exploded view adjustable (tilt, spacing); new menu element Music for Squeezebox players (squeezeboxrpc)",
+        "de": "Explosionsdarstellung einstellbar (Neigung, Abstand); neues Menüelement Musik für Squeezebox-Player (squeezeboxrpc)"
+      },
+      "0.41.0": {
+        "en": "View & camera: adjustable tilt for storey/room/building, choosable start view (building, explosion, storey, saved camera)",
+        "de": "Ansicht & Kamera: Neigung für Stockwerk/Raum/Gebäude einstellbar, Startansicht wählbar (Gebäude, Explosion, Stockwerk, gespeicherter Kamerapunkt)"
+      },
+      "0.40.4": {
+        "en": "No false \"3D graphics lost\" notice when the editor switches to 2D",
+        "de": "Kein Fehlalarm „3D-Grafik verloren“ mehr beim Umschalten des Editors auf 2D"
+      },
+      "0.40.3": {
+        "en": "Robot calibration: pairs that do not fit the others are detected and left out; oversized robot rooms are flagged",
+        "de": "Saugroboter-Kalibrierung: Punktpaare, die nicht zu den anderen passen, werden erkannt und ignoriert; zu große Roboter-Räume werden markiert"
+      },
+      "0.40.2": {
+        "en": "Fixed a crash when selecting a room without a name (comfort range)",
+        "de": "Absturz behoben beim Auswählen eines Raums ohne Namen (Wohlfühlbereich)"
+      },
+      "0.40.1": {
+        "en": "Crash report: instead of a black screen the error is shown (to copy), or a note when the browser drops the 3D graphics",
+        "de": "Absturz-Anzeige: statt schwarzem Bild erscheint die Fehlermeldung (zum Kopieren) bzw. ein Hinweis, wenn der Browser die 3D-Grafik beendet"
+      },
+      "0.40.0": {
+        "en": "Robot vacuum control: menu with status and commands, tap to send it somewhere, tap rooms to clean, robot menu element",
+        "de": "Saugroboter steuern: Menü mit Status und Befehlen, Hinfahren per Tippen, Räume antippen und saugen, Menüelement Saugroboter"
+      },
+      "0.39.0": {
+        "en": "Robot vacuum: live position in the building (Dreame and others), calibration via rooms, driving trail",
+        "de": "Saugroboter: Live-Position im Gebäude (Dreame und andere), Kalibrierung über Räume, Fahrspur"
+      },
+      "0.38.0": {
+        "en": "Thermostat: switch the mode between heating and cooling (and auto/off)",
+        "de": "Thermostat: Modus Heizen/Kühlen (und Auto/Aus) umschaltbar"
+      },
+      "0.37.0": {
+        "en": "Thermostat menu element (set temperature with − / +, measured temperature, heating indicator)",
+        "de": "Thermostat als Menü-Element (Solltemperatur mit − / +, Ist-Temperatur, Heizen-Anzeige)"
+      }
+    },
+    "titleLang": {
+      "en": "3D visualization",
+      "de": "3D-Visualisierung"
+    },
+    "desc": {
+      "en": "3D visualization with wall editor, model import and state-driven objects",
+      "de": "3D-Visualisierung mit Wand-Editor, Modell-Import und datenpunktgesteuerten Objekten"
+    },
+    "authors": [
+      "schgucke87"
+    ],
+    "keywords": [
+      "visualization",
+      "3d",
+      "floorplan",
+      "vis"
+    ],
+    "license": "MIT",
+    "platform": "Javascript/Node.js",
+    "icon": "vis-3d.svg",
+    "type": "visualization",
+    "onlyWWW": true,
+    "noConfig": true,
+    "singleton": true,
+    "enabled": true,
+    "compact": true,
+    "connectionType": "local",
+    "dataSource": "push",
+    "readme": "https://github.com/schgucke87/iobroker.vis-3d/blob/main/README.md",
+    "localLinks": {
+      "_default": "%web_protocol%://%ip%:%web_port%/vis-3d/index.html",
+      "Editor": "%web_protocol%://%ip%:%web_port%/vis-3d/index.html?edit=1"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=5.0.0"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "web": ">=6.0.0"
+      }
+    ]
+  },
+  "native": {},
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "",
+      "type": "meta",
+      "common": {
+        "name": {
+          "en": "Project files",
+          "de": "Projektdateien"
+        },
+        "type": "meta.user"
+      },
+      "native": {}
+    }
+  ]
+}
