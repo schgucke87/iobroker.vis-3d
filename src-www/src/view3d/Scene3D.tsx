@@ -237,15 +237,18 @@ export function Scene3D({ editable }: { editable: boolean }) {
     const focusElevation = focusIndex >= 0 ? elevations[focusIndex] : Infinity;
     const focusKind = focusIndex >= 0 ? (project.floors[focusIndex].kind ?? 'normal') : null;
 
-    // a room chosen at a storey label is shown once its storey is
-    const pendingRoom = useRef<DetectedRoom | null>(null);
+    // a room chosen in a storey's menu is shown once its storey is
     useEffect(() => {
-        setFocusRoom(pendingRoom.current);
-        pendingRoom.current = null;
+        const s = useEditor.getState();
+        const at = s.pendingRoom;
+        const f = s.project.floors.find(x => x.id === focusFloorId);
+        setFocusRoom(at && f ? (detectRooms(f).find(r => pointInPolygon(at, r.polygon)) ?? null) : null);
+        if (at) useEditor.setState({ pendingRoom: null });
     }, [focusFloorId]);
-    // storey labels (instead of the buttons): which one is folded open
+    // storey labels (instead of the buttons); their menu opens top right
     const floorTags = project.style?.view?.floorNav === 'labels' && focusIndex < 0 && !walk;
-    const [openTag, setOpenTag] = useState<string | null>(null);
+    const openTag = useEditor(s => s.floorMenuId);
+    const setOpenTag = useEditor(s => s.setFloorMenu);
     const homeTick = useEditor(s => s.homeTick);
 
     // the house keeps rain and snow out (not in the explosion view, where it is taken apart)
@@ -579,21 +582,13 @@ export function Scene3D({ editable }: { editable: boolean }) {
                     {floorTags && (() => {
                         const box = floorBox(f, elevations[i], elevations[i] + storeyHeight(f), 0);
                         if (!box) return null;
-                        const show = (room: DetectedRoom | null) => {
-                            setOpenTag(null);
-                            pendingRoom.current = room;
-                            if (editable) setActiveFloor(f.id);
-                            else setFocusFloor(f.id);
-                        };
                         return (
                             <FloorTag
                                 floor={f}
                                 box={box}
                                 offset={offsets[i]}
                                 open={openTag === f.id}
-                                onToggle={() => setOpenTag(t => (t === f.id ? null : f.id))}
-                                onShow={() => show(null)}
-                                onRoom={show}
+                                onToggle={() => setOpenTag(openTag === f.id ? null : f.id)}
                             />
                         );
                     })()}

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.46.0",
+    "version": "0.46.1",
     "news": {
+      "0.46.1": {
+        "en": "A storey label's menu opens top right instead of at the building",
+        "de": "Das Menü eines Stockwerk-Labels öffnet sich oben rechts statt am Gebäude"
+      },
       "0.46.0": {
         "en": "Storeys can be chosen via fold-out labels at the storeys instead of buttons, with a home button at the bottom for the whole building",
         "de": "Stockwerkwahl wahlweise über aufklappbare Labels an den Stockwerken, mit Home-Button unten für das ganze Gebäude"
@@ -78,10 +82,6 @@
       "0.34.0": {
         "en": "Traffic light for humidity; room values side by side or stacked",
         "de": "Ampel für die Luftfeuchte; Raumwerte nebeneinander oder untereinander anzeigen"
-      },
-      "0.33.1": {
-        "en": "Datapoint picker no longer opens empty: fitting datapoints are listed first instead of an invisible filter",
-        "de": "Datenpunkt-Auswahl ist beim Öffnen nicht mehr leer: passende Datenpunkte stehen oben statt unsichtbar gefiltert"
       }
     },
     "titleLang": {

@@ -83,6 +83,12 @@ export interface EditorState {
     /** Back to the whole building; counts up so the camera flies there again even when it is shown already. */
     homeTick: number;
     goHome(): void;
+    /** Storey labels: whose menu is open (top right). */
+    floorMenuId: string | null;
+    setFloorMenu(id: string | null): void;
+    /** A room to fly into as soon as its storey is shown (anchor point of the room). */
+    pendingRoom: Vec2 | null;
+    showFloor(id: string, room?: Vec2 | null, editable?: boolean): void;
     setExplode(v: boolean): void;
     updateSettings(patch: Partial<Settings>): void;
 
@@ -257,7 +263,15 @@ export const useEditor = create<EditorState>()(
                 select: selection => set({ selection, multi: [] }),
                 setFocusFloor: focusFloorId => set({ focusFloorId, walk: false }),
                 homeTick: 0,
-                goHome: () => set(s => ({ focusFloorId: null, walk: false, homeTick: s.homeTick + 1 })),
+                goHome: () => set(s => ({ focusFloorId: null, walk: false, floorMenuId: null, homeTick: s.homeTick + 1 })),
+                floorMenuId: null,
+                setFloorMenu: floorMenuId => set({ floorMenuId }),
+                pendingRoom: null,
+                showFloor: (id, room, editable) => {
+                    set({ pendingRoom: room ?? null, floorMenuId: null });
+                    if (editable) get().setActiveFloor(id);
+                    else get().setFocusFloor(id);
+                },
                 setExplode: explode => set(explode ? { explode, walk: false } : { explode }),
                 updateSettings: patch => set(s => ({ settings: { ...s.settings, ...patch } })),
 
