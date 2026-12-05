@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.46.2",
+    "version": "0.47.0",
     "news": {
+      "0.47.0": {
+        "en": "Storey bar top right can be folded; inside a chosen storey, clicks into the 3D model no longer switch storeys",
+        "de": "Stockwerk-Leiste oben rechts einklappbar; im gewählten Stockwerk wechseln Klicks ins 3D-Modell das Stockwerk nicht mehr"
+      },
       "0.46.2": {
         "en": "Storey labels open the storey directly; labels and hiding the storey buttons are separate options",
         "de": "Stockwerk-Labels öffnen direkt das Stockwerk; Labels und Ausblenden der Stockwerk-Buttons sind getrennte Optionen"
@@ -78,10 +82,6 @@
       "0.36.0": {
         "en": "Comfort range for temperature and humidity per room (automatic by the room's name)",
         "de": "Wohlfühlbereich für Temperatur und Luftfeuchte pro Raum einstellbar (automatisch nach Raumname)"
-      },
-      "0.35.0": {
-        "en": "Traffic light for the room temperature too",
-        "de": "Ampel auch für die Raumtemperatur"
       }
     },
     "titleLang": {

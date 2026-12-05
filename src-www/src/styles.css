@@ -326,6 +326,8 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
     gap: 4px;
 }
 .floor-nav button { background: var(--overlay); text-align: left; min-width: 120px; }
+.floor-nav .floor-nav-head { font-weight: 600; }
+.floor-nav-arrow { display: inline-block; width: 1em; color: var(--muted); }
 .floor-nav:empty { display: none; }
 /* storey labels at the storeys: tapped, the storey is shown */
 .floor-tag {

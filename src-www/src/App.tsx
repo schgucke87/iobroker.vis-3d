@@ -300,6 +300,8 @@ function LeftTabs() {
     );
 }
 
+const NAV_FOLDED_KEY = 'vis3d.floorNavFolded';
+
 /** Floor switcher overlay in the 3D view. */
 function FloorNav({ editable = false }: { editable?: boolean }) {
     const floors = useEditor(s => s.project.floors);
@@ -309,6 +311,22 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
     const walk = useEditor(s => s.walk);
     // the storey buttons can be hidden (labels at the storeys instead); then a home button shows the building
     const tags = useEditor(s => !!(s.project.style?.view?.hideFloorButtons ?? s.project.style?.view?.floorNav === 'labels'));
+    // the buttons fold away (remembered on this device); the head then shows where the view is
+    const [folded, setFolded] = useState(() => {
+        try {
+            return localStorage.getItem(NAV_FOLDED_KEY) === '1';
+        } catch {
+            return false;
+        }
+    });
+    const fold = (v: boolean) => {
+        setFolded(v);
+        try {
+            localStorage.setItem(NAV_FOLDED_KEY, v ? '1' : '0');
+        } catch {
+            /* not stored: folds for this visit only */
+        }
+    };
     const s = useEditor.getState;
     if (walk)
         return (
@@ -334,6 +352,11 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
             </button>
         )}
         <nav className="floor-nav">
+            <button className="floor-nav-head" onClick={() => fold(!folded)} aria-expanded={!folded} title={folded ? 'Menü aufklappen' : 'Menü einklappen'}>
+                <span className="floor-nav-arrow">{folded ? '▸' : '▾'}</span> {focus === null ? (explode ? 'Explosion' : 'Gebäude') : (floors.find(f => f.id === focus)?.name ?? '')}
+            </button>
+            {!folded && (
+            <>
             {!tags && (
                 <button className={focus === null ? 'active' : ''} onClick={() => s().setFocusFloor(null)}>
                     Gebäude
@@ -363,6 +386,8 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
                 🌡 Heatmap
             </button>
             <LabelFilterButton />
+            </>
+            )}
             <WeatherChip />
             <EnergyCard />
         </nav>

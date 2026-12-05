@@ -402,7 +402,8 @@ export function Scene3D({ editable }: { editable: boolean }) {
                     <group key={f.id}>
                     {(() => {
                         const roofClick =
-                            roofState === 'closed' && !walk
+                            // storeys are chosen in the building view only, not from inside a storey
+                            roofState === 'closed' && !walk && focusIndex < 0
                                 ? (e: ThreeEvent<MouseEvent>) => {
                                       e.stopPropagation();
                                       if (editable) setActiveFloor(f.id);
@@ -458,7 +459,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                         selectedWallId={isFocus || focusIndex < 0 ? selectedWallId : undefined}
                         hoverRoom={hover?.floor === f.id && !placing ? hover.room : null}
                         onFloorClick={
-                            !walk && (focusIndex < 0 || (!isFocus && !hidden))
+                            !walk && focusIndex < 0
                                 ? e => {
                                       e.stopPropagation();
                                       if (editable) setActiveFloor(f.id);
