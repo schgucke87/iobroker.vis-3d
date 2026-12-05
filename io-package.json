@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.44.0",
+    "version": "0.45.0",
     "news": {
+      "0.45.0": {
+        "en": "Loading screen; notice instead of the demo project when ioBroker cannot be reached; a selected storey shows only and all of its labels",
+        "de": "Ladebildschirm; Hinweis statt Demo-Projekt, wenn ioBroker nicht erreichbar ist; gewähltes Stockwerk zeigt nur und alle seine Labels"
+      },
       "0.44.0": {
         "en": "Own symbol for menus (room, object, door); own elements in the door menu, the lock badge opens the menu",
         "de": "Eigenes Symbol für Menüs (Raum, Objekt, Tür); eigene Elemente im Tür-Menü, Schloss-Symbol öffnet das Menü"
@@ -78,10 +82,6 @@
       "0.31.0": {
         "en": "Camera pictures in menus and favourites: cameras adapter, MJPEG stream or picture URL, full-size view",
         "de": "Kamerabilder in Menüs und Favoriten: Kamera-Adapter, MJPEG-Stream oder Bild-URL, Großansicht"
-      },
-      "0.30.0": {
-        "en": "Walk mode: doors and windows open when approached, second joystick to look around",
-        "de": "Rundgang: Türen und Fenster öffnen sich beim Herankommen, zweiter Joystick zum Umsehen"
       }
     },
     "titleLang": {

@@ -445,6 +445,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                         offset={offsets[i] + fly}
                         opacity={hidden ? 0 : 1}
                         showLabels={isFocus}
+                        labelMode={focusIndex < 0 ? 'occluded' : !isFocus ? 'hidden' : walk ? 'occluded' : 'always'}
                         interactive={!editable && !hidden}
                         style={style}
                         heatmap={heatmap}

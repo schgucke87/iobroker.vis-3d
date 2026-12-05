@@ -34,7 +34,14 @@ Danach:
 
 Das Projekt und importierte Modelle werden im ioBroker-Dateisystem unter `vis-3d.0/main/` gespeichert – alle Browser und Tablets sehen denselben Stand.
 
-Ohne ioBroker (oder mit `?demo`) läuft die App mit simulierten Demo-Datenpunkten und speichert im Browser.
+Wird die App nicht von ioBroker ausgeliefert (eigener Webserver, Dev-Server) oder mit `?demo` aufgerufen, läuft sie mit simulierten
+Demo-Datenpunkten und speichert im Browser. Kommt sie von ioBroker, der Server antwortet aber nicht (z. B. als installierte App
+aus dem Zwischenspeicher), zeigt sie **„Keine Verbindung zu ioBroker“** und versucht es selbst erneut (oder auf Wunsch die Demo).
+Beim Start zeigt ein Ladebildschirm, was gerade passiert (App laden, verbinden, Projekt laden); bricht die Verbindung im
+Betrieb ab, erscheint oben ein Hinweis, bis sie wieder steht.
+
+Ist ein Stockwerk gewählt, zeigt die Ansicht nur dessen Labels (Räume, Werte, Türschlösser, Roboter …) – und alle, auch die
+sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Rundgang verdecken Wände sie wie bisher.
 
 ## Funktionen (aktueller Stand)
 

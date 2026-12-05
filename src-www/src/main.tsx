@@ -7,7 +7,8 @@ import { useEditor } from './model/store';
 import { loadLocal, loadProject, saveProject, useFileStore } from './storage/local';
 import { demoProject } from './model/demo';
 import * as THREE from 'three';
-import { initBackend, projectStateIds, syncSubscriptions, useConnection } from './iobroker/connect';
+import { ConnectError, initBackend, projectStateIds, syncSubscriptions, useConnection } from './iobroker/connect';
+import { BootScreen, ConnectFailed, ConnectionLost } from './ui/BootScreen';
 import { useSaveStatus } from './storage/saveStatus';
 import './styles.css';
 import { initTheme } from './ui/theme';
@@ -28,11 +29,20 @@ if (params.has('debug')) {
 
 async function start() {
     const root = createRoot(document.getElementById('root')!);
-    root.render(<div className="boot">Verbinde …</div>);
+    const isDemo = params.has('demo');
+    root.render(<BootScreen step={isDemo ? 'Starte Demo …' : 'Verbinde mit ioBroker …'} />);
 
-    const backend = await initBackend();
+    let backend;
+    try {
+        backend = await initBackend();
+    } catch (e) {
+        if (!(e instanceof ConnectError)) throw e;
+        root.render(<ConnectFailed error={e} />);
+        return;
+    }
     useFileStore(backend.files);
 
+    root.render(<BootScreen step="Lade Projekt …" />);
     let project = null;
     try {
         project = await loadProject();
@@ -79,6 +89,7 @@ async function start() {
             <CrashBoundary>
                 <App edit={edit} />
                 <GraphicsLost />
+                <ConnectionLost />
             </CrashBoundary>
         </StrictMode>,
     );

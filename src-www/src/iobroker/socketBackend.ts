@@ -132,6 +132,10 @@ export class SocketBackend implements Backend {
         return `data:${res.contentType || 'image/jpeg'};base64,${res.data}`;
     }
 
+    onConnectionChange(cb: (connected: boolean) => void) {
+        this.conn.registerConnectionHandler(cb);
+    }
+
     async sendTo(instance: string, command: string, message: unknown): Promise<unknown> {
         let timer: ReturnType<typeof setTimeout> | undefined;
         const timeout = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`${instance} antwortet nicht`)), 15000)));

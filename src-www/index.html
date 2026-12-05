@@ -16,9 +16,40 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="vis-3d" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- start screen: shown by the page itself while the app loads (the app takes over with its steps) -->
+    <style>
+      html, body, #root { height: 100%; margin: 0; }
+      .boot-screen {
+        --boot-bg: #f4f6fa; --boot-text: #1d2330; --boot-muted: #6b7385; --boot-accent: #3b74e8;
+        height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+        padding: 24px; box-sizing: border-box; text-align: center;
+        background: var(--boot-bg); color: var(--boot-text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        .boot-screen { --boot-bg: #14171f; --boot-text: #e7eaf0; --boot-muted: #9097a6; --boot-accent: #5b8ef0; }
+      }
+      .boot-screen img { width: 88px; height: 88px; animation: boot-float 2.4s ease-in-out infinite; }
+      .boot-name { font-size: 20px; font-weight: 700; letter-spacing: 0.02em; }
+      .boot-step { font-size: 14px; color: var(--boot-muted); min-height: 1.3em; }
+      .boot-bar { width: 180px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--boot-muted) 25%, transparent); overflow: hidden; }
+      .boot-bar > div { width: 40%; height: 100%; border-radius: 2px; background: var(--boot-accent); animation: boot-slide 1.2s ease-in-out infinite; }
+      .boot-screen.failed img { animation: none; filter: grayscale(1); opacity: 0.6; }
+      .boot-reason { max-width: 420px; font-size: 14px; line-height: 1.45; }
+      .boot-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+      @keyframes boot-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @keyframes boot-float { 50% { transform: translateY(-6px); } }
+      @media (prefers-reduced-motion: reduce) { .boot-screen img, .boot-bar > div { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-screen">
+        <img src="./icons/logo.svg" alt="" />
+        <div class="boot-name">vis-3d</div>
+        <div class="boot-step">Lade App …</div>
+        <div class="boot-bar"><div></div></div>
+      </div>
+    </div>
     <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

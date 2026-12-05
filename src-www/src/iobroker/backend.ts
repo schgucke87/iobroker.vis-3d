@@ -77,6 +77,8 @@ export interface Backend {
     sendTo?(instance: string, command: string, message: unknown): Promise<unknown>;
     /** The settings (native part) of an adapter instance, or null. */
     adapterConfig?(instance: string): Promise<Record<string, unknown> | null>;
+    /** Told when the connection is lost and when it stands again. */
+    onConnectionChange?(cb: (connected: boolean) => void): void;
 }
 
 /** Normalises a value to 0…1: booleans and on/off strings to 0/1, numbers relative to [min, max]. */

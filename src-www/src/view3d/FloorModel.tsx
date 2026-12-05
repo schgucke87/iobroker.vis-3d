@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { OCCLUDER, OccludedHtml } from './LabelOcclusion';
+import { LabelModeContext, OCCLUDER, OccludedHtml, type LabelMode } from './LabelOcclusion';
 import * as THREE from 'three';
 import type { DetectedRoom, Floor, Opening, ProjectStyle, Vec2 } from '../model/types';
 import { computeWallGeometry, clampOpening, pointOnWall, type WallFrame } from '../geometry/walls';
@@ -27,6 +27,8 @@ export interface FloorModelProps {
     /** 1 = visible, 0 = hidden. Animated. */
     opacity: number;
     showLabels: boolean;
+    /** How labels of this storey (objects, doors, rooms) show; default: hidden by what stands in front. */
+    labelMode?: LabelMode;
     style?: ProjectStyle;
     /** Colour room floors by temperature. */
     heatmap?: boolean;
@@ -250,6 +252,7 @@ export function FloorModel(props: FloorModelProps) {
     });
 
     return (
+        <LabelModeContext.Provider value={props.labelMode ?? 'occluded'}>
         <group ref={group} position={[0, elevation + offset, 0]} onClick={props.onFloorClick} userData={{ v3floor: floor.id }}>
             {wallGeos.map(w => (
                 <mesh
@@ -296,6 +299,7 @@ export function FloorModel(props: FloorModelProps) {
                         </OccludedHtml>
                     ))}
         </group>
+        </LabelModeContext.Provider>
     );
 }
 

@@ -11,27 +11,75 @@ import { weatherIds } from '../model/weather';
  * Chooses the data source at startup:
  * - `?demo`               → simulated datapoints
  * - `?host=192.168.1.5:8082` → ioBroker web adapter on another host (handy with `npm run dev`)
- * - otherwise             → the web adapter that serves this page; falls back to demo data
+ * - otherwise             → the web adapter that serves this page
+ *
+ * Only when the page is not served by ioBroker at all (no web adapter
+ * libraries, e.g. a plain web server or the dev server) does it fall back to
+ * demo data. When ioBroker is expected but cannot be reached, it throws a
+ * ConnectError, and the start screen says so (instead of quietly showing the
+ * demo house).
  */
 export async function initBackend(): Promise<Backend> {
     const params = new URLSearchParams(location.search);
     if (params.has('demo')) return setBackend(new DemoBackend(), null);
 
     const remote = params.get('host');
-    try {
-        const { SocketBackend } = await import('./socketBackend');
-        if (remote) {
-            const url = new URL(remote.includes('://') ? remote : `${location.protocol}//${remote}`);
+    const { SocketBackend } = await import('./socketBackend');
+    if (remote) {
+        const url = new URL(remote.includes('://') ? remote : `${location.protocol}//${remote}`);
+        try {
             await loadScript(`${url.origin}/lib/js/socket.io.js`);
-            const b = await SocketBackend.connect({ host: url.hostname, port: Number(url.port) || undefined, protocol: url.protocol });
-            return setBackend(b, null);
+        } catch {
+            throw new ConnectError('unreachable', `${url.host} ist nicht erreichbar.`);
         }
+        return setBackend(await connectOrThrow(() => SocketBackend.connect({ host: url.hostname, port: Number(url.port) || undefined, protocol: url.protocol })), null);
+    }
+
+    // is there an ioBroker web adapter behind this page?
+    const probe = await probeServer();
+    if (probe === 'unreachable') throw new ConnectError('unreachable', 'Der Server antwortet nicht – ist ioBroker gestartet und das Gerät im Netz?');
+    try {
+        if (probe === 'missing') throw new Error('Kein ioBroker web-Adapter gefunden');
         await loadScript('../lib/js/socket.io.js');
         await loadScript('_socket/info.js').catch(() => undefined); // optional: socket URL of the web adapter
         if (!(window as unknown as { io?: unknown }).io) throw new Error('Kein ioBroker web-Adapter gefunden');
-        return setBackend(await SocketBackend.connect({}), null);
     } catch (e) {
+        // not served by ioBroker: show what the app can do with demo data
         return setBackend(new DemoBackend(), String((e as Error)?.message ?? e));
+    }
+    return setBackend(await connectOrThrow(() => SocketBackend.connect({})), null);
+}
+
+/** ioBroker was expected but could not be reached. */
+export class ConnectError extends Error {
+    constructor(
+        public kind: 'unreachable' | 'timeout',
+        message: string,
+    ) {
+        super(message);
+    }
+}
+
+async function connectOrThrow(connect: () => Promise<Backend>): Promise<Backend> {
+    try {
+        return await connect();
+    } catch (e) {
+        throw new ConnectError('timeout', String((e as Error)?.message ?? e));
+    }
+}
+
+/**
+ * Whether the server that delivered this page answers and has the web
+ * adapter's libraries: `missing` when it answers without them (no ioBroker),
+ * `unreachable` when it does not answer (the page came from the app cache).
+ */
+export async function probeServer(): Promise<'ok' | 'missing' | 'unreachable'> {
+    try {
+        const res = await fetch('../lib/js/socket.io.js', { method: 'HEAD', cache: 'no-store' });
+        if (res.ok) return 'ok';
+        return res.status >= 500 ? 'unreachable' : 'missing';
+    } catch {
+        return 'unreachable';
     }
 }
 
@@ -58,13 +106,16 @@ interface ConnectionState {
     backend: Backend | null;
     /** Why the app runs on demo data although ioBroker was expected. */
     fallbackReason: string | null;
+    /** The connection to ioBroker stands (false while it is lost and being re-established). */
+    connected: boolean;
     values: Record<string, StateInfo | null>;
 }
 
-export const useConnection = create<ConnectionState>(() => ({ backend: null, fallbackReason: null, values: {} }));
+export const useConnection = create<ConnectionState>(() => ({ backend: null, fallbackReason: null, connected: true, values: {} }));
 
 function setBackend(b: Backend, reason: string | null): Backend {
-    useConnection.setState({ backend: b, fallbackReason: reason });
+    useConnection.setState({ backend: b, fallbackReason: reason, connected: true });
+    b.onConnectionChange?.(connected => useConnection.setState({ connected }));
     return b;
 }
 
