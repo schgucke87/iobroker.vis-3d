@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.47.0",
+    "version": "0.47.1",
     "news": {
+      "0.47.1": {
+        "en": "Runs again on older tablets with Safari 15 (e.g. iPad Air 2)",
+        "de": "Läuft wieder auf älteren Tablets mit Safari 15 (z. B. iPad Air 2)"
+      },
       "0.47.0": {
         "en": "Storey bar top right can be folded; inside a chosen storey, clicks into the 3D model no longer switch storeys",
         "de": "Stockwerk-Leiste oben rechts einklappbar; im gewählten Stockwerk wechseln Klicks ins 3D-Modell das Stockwerk nicht mehr"
@@ -78,10 +82,6 @@
       "0.37.0": {
         "en": "Thermostat menu element (set temperature with − / +, measured temperature, heating indicator)",
         "de": "Thermostat als Menü-Element (Solltemperatur mit − / +, Ist-Temperatur, Heizen-Anzeige)"
-      },
-      "0.36.0": {
-        "en": "Comfort range for temperature and humidity per room (automatic by the room's name)",
-        "de": "Wohlfühlbereich für Temperatur und Luftfeuchte pro Raum einstellbar (automatisch nach Raumname)"
       }
     },
     "titleLang": {

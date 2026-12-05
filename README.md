@@ -32,6 +32,8 @@ Danach:
 - Ansicht: `http://<ioBroker-IP>:8082/vis-3d/index.html`
 - Editor: `http://<ioBroker-IP>:8082/vis-3d/index.html?edit=1`
 
+**Unterstützte Browser:** aktuelle Browser sowie ältere Wandtablets ab Safari 15 / iPadOS 15 (z. B. iPad Air 2), Chrome/Edge ab 100, Firefox ab 100. Ältere Geräte mit wenig Speicher (2 GB) können bei großen Projekten mit vielen 3D-Modellen an ihre Grenzen kommen (auf Tablets wählt die Grafikqualität „Automatisch“ bereits die sparsame Stufe).
+
 Das Projekt und importierte Modelle werden im ioBroker-Dateisystem unter `vis-3d.0/main/` gespeichert – alle Browser und Tablets sehen denselben Stand.
 
 Wird die App nicht von ioBroker ausgeliefert (eigener Webserver, Dev-Server) oder mit `?demo` aufgerufen, läuft sie mit simulierten

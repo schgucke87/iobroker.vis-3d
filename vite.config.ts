@@ -16,6 +16,10 @@ export default defineConfig({
     outDir: '../www',
     emptyOutDir: true,
     chunkSizeWarningLimit: 2000,
+    // older tablets on the wall (e.g. iPad Air 2: at most iPadOS/Safari 15) must still run the view;
+    // Vite's default (Safari 16.4) leaves syntax in that Safari 15 cannot read (class static blocks)
+    target: ['es2020', 'safari15', 'chrome100', 'firefox100'],
+    cssTarget: ['safari15', 'chrome100', 'firefox100'],
   },
   test: {
     // keep the injected version available in tests too
