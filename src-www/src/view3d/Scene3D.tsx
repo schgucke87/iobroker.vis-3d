@@ -237,18 +237,9 @@ export function Scene3D({ editable }: { editable: boolean }) {
     const focusElevation = focusIndex >= 0 ? elevations[focusIndex] : Infinity;
     const focusKind = focusIndex >= 0 ? (project.floors[focusIndex].kind ?? 'normal') : null;
 
-    // a room chosen in a storey's menu is shown once its storey is
-    useEffect(() => {
-        const s = useEditor.getState();
-        const at = s.pendingRoom;
-        const f = s.project.floors.find(x => x.id === focusFloorId);
-        setFocusRoom(at && f ? (detectRooms(f).find(r => pointInPolygon(at, r.polygon)) ?? null) : null);
-        if (at) useEditor.setState({ pendingRoom: null });
-    }, [focusFloorId]);
-    // storey labels (instead of the buttons); their menu opens top right
-    const floorTags = project.style?.view?.floorNav === 'labels' && focusIndex < 0 && !walk;
-    const openTag = useEditor(s => s.floorMenuId);
-    const setOpenTag = useEditor(s => s.setFloorMenu);
+    useEffect(() => setFocusRoom(null), [focusFloorId]);
+    // a label with its name at each storey (tapped, it shows the storey)
+    const floorTags = !!(project.style?.view?.floorLabels ?? project.style?.view?.floorNav === 'labels') && focusIndex < 0 && !walk;
     const homeTick = useEditor(s => s.homeTick);
 
     // the house keeps rain and snow out (not in the explosion view, where it is taken apart)
@@ -378,7 +369,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
             // own stacking layer: the labels (HTML above the canvas) stay below the menus around the view
             style={{ isolation: 'isolate', zIndex: 0 }}
             shadows
-            frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => (setHover(null), setOpenTag(null))}
+            frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}
             onCreated={({ gl }) => {
                 // the browser can drop the 3D graphics (out of graphics memory): say so instead of a black picture.
                 // Not when the view itself was closed (e.g. the editor switched to 2D): then the graphics are let go on purpose.
@@ -587,8 +578,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
                                 floor={f}
                                 box={box}
                                 offset={offsets[i]}
-                                open={openTag === f.id}
-                                onToggle={() => setOpenTag(openTag === f.id ? null : f.id)}
+                                onClick={() => (editable ? setActiveFloor(f.id) : setFocusFloor(f.id))}
                             />
                         );
                     })()}

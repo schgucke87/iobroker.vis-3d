@@ -1,6 +1,5 @@
 /**
- * A label at a storey (instead of the storey buttons): its name; tapped, the
- * storey's menu opens top right (show the storey or go straight to a room).
+ * A label at a storey with its name; tapped, the storey is shown.
  * It sits beside the storey (its corner furthest right on the screen), half way up,
  * and moves with the storey in the explosion view.
  */
@@ -8,15 +7,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
-import type { DetectedRoom, Floor } from '../model/types';
-import { detectRooms } from '../geometry/rooms';
-
-/** The named rooms of a storey, by name (the menu offers them). */
-export function namedRooms(floor: Floor): DetectedRoom[] {
-    return detectRooms(floor)
-        .filter(r => r.meta?.name)
-        .sort((a, b) => a.meta!.name.localeCompare(b.meta!.name, 'de'));
-}
+import type { Floor } from '../model/types';
 
 export function FloorTag(props: {
     floor: Floor;
@@ -24,9 +15,7 @@ export function FloorTag(props: {
     box: THREE.Box3;
     /** Explosion offset (animated here like the storey). */
     offset: number;
-    /** Its menu is open (top right). */
-    open: boolean;
-    onToggle: () => void;
+    onClick: () => void;
 }) {
     const { floor, box } = props;
     const group = useRef<THREE.Group>(null);
@@ -57,14 +46,8 @@ export function FloorTag(props: {
     return (
         <group ref={group}>
             <Html zIndexRange={[60, 50]}>
-                <button
-                    className={`floor-tag${props.open ? ' open' : ''}`}
-                    onPointerDown={e => e.stopPropagation()}
-                    onClick={props.onToggle}
-                    aria-expanded={props.open}
-                    title="Menü des Stockwerks (oben rechts)"
-                >
-                    {floor.name} <span className="floor-tag-arrow">▸</span>
+                <button className="floor-tag" onPointerDown={e => e.stopPropagation()} onClick={props.onClick} title={`${floor.name} anzeigen`}>
+                    {floor.name}
                 </button>
             </Html>
         </group>

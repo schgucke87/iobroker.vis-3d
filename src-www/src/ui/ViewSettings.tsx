@@ -39,6 +39,8 @@ export function ViewSettingsField() {
         for (const k of Object.keys(next) as (keyof ViewSettings)[]) if (next[k] === undefined) delete next[k];
         useEditor.getState().updateStyle({ view: Object.keys(next).length ? next : undefined });
     };
+    const labels = view.floorLabels ?? view.floorNav === 'labels';
+    const hideButtons = view.hideFloorButtons ?? view.floorNav === 'labels';
     const start = view.start ?? 'auto';
     const startFloor = floors.find(f => f.id === view.startFloorId);
     const summary = `Stockwerk ${view.floorTilt ?? DEFAULT_TILTS.floor}° · Start: ${start === 'floor' && startFloor ? startFloor.name : START_LABELS[start]}`;
@@ -62,8 +64,12 @@ export function ViewSettingsField() {
                 Der Abstand der Stockwerke in der Explosionsdarstellung wird aus der Neigung berechnet (100 % = gerade so, dass kein Stockwerk das darunter verdeckt).
             </div>
             <label className="field check">
-                <input type="checkbox" checked={view.floorNav === 'labels'} onChange={e => set({ floorNav: e.target.checked ? 'labels' : undefined })} />
-                <span>Stockwerke über Labels am Gebäude wählen (statt der Buttons rechts; Home-Button unten für das ganze Gebäude)</span>
+                <input type="checkbox" checked={labels} onChange={e => set({ floorLabels: e.target.checked || undefined, floorNav: undefined })} />
+                <span>Labels an den Stockwerken (antippen zeigt das Stockwerk)</span>
+            </label>
+            <label className="field check">
+                <input type="checkbox" checked={hideButtons} onChange={e => set({ hideFloorButtons: e.target.checked || undefined, floorNav: undefined, floorLabels: labels || undefined })} />
+                <span>Stockwerk-Buttons rechts ausblenden (Home-Button unten für das ganze Gebäude)</span>
             </label>
             <label className="field check">
                 <input type="checkbox" checked={!!view.keepDirection} onChange={e => set({ keepDirection: e.target.checked || undefined })} />

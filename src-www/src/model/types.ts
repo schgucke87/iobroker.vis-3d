@@ -506,10 +506,11 @@ export interface ViewSettings {
     explodeSpacing?: number;
     /** Storeys and rooms: turn the camera so the plan fills the screen (default), or keep the direction it looks in. */
     keepDirection?: boolean;
-    /**
-     * How storeys are chosen in the view: the buttons at the right (default), or labels at the
-     * storeys themselves that fold open, with a home button at the bottom for the whole building.
-     */
+    /** A label with its name at each storey (building and explosion view); tapped, it shows the storey. */
+    floorLabels?: boolean;
+    /** Hide the storey buttons at the right; a home button at the bottom shows the whole building. */
+    hideFloorButtons?: boolean;
+    /** @deprecated earlier form of floorLabels + hideFloorButtons */
     floorNav?: 'labels';
     /**
      * On opening: the building, then the storeys move apart (default) / only the building /

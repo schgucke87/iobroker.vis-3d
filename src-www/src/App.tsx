@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
-import { namedRooms } from './view3d/FloorTag';
+import { useEffect, useState } from 'react';
 import { activeFloor, findAsset, redo, selectedObjectIds, undo, useEditor, type Tool, type ViewMode, emptyProject } from './model/store';
 import { PlanEditor } from './editor2d/PlanEditor';
 import { Scene3D } from './view3d/Scene3D';
@@ -308,8 +307,8 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
     const explode = useEditor(s => s.explode);
     const heatmap = useEditor(s => s.heatmap);
     const walk = useEditor(s => s.walk);
-    // the storeys can be chosen at labels on the storeys themselves instead (home button for the building)
-    const tags = useEditor(s => s.project.style?.view?.floorNav === 'labels');
+    // the storey buttons can be hidden (labels at the storeys instead); then a home button shows the building
+    const tags = useEditor(s => !!(s.project.style?.view?.hideFloorButtons ?? s.project.style?.view?.floorNav === 'labels'));
     const s = useEditor.getState;
     if (walk)
         return (
@@ -335,7 +334,6 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
             </button>
         )}
         <nav className="floor-nav">
-            {tags && focus === null && <FloorMenu editable={editable} />}
             {!tags && (
                 <button className={focus === null ? 'active' : ''} onClick={() => s().setFocusFloor(null)}>
                     Gebäude
@@ -369,33 +367,6 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
             <EnergyCard />
         </nav>
         </>
-    );
-}
-
-/** The menu of a storey whose label was tapped (storey labels instead of buttons): show it, or go straight to a room. */
-function FloorMenu({ editable }: { editable: boolean }) {
-    const id = useEditor(s => s.floorMenuId);
-    const floor = useEditor(s => s.project.floors.find(f => f.id === id));
-    const rooms = useMemo(() => (floor ? namedRooms(floor) : []), [floor]);
-    if (!floor) return null;
-    const s = useEditor.getState;
-    return (
-        <div className="floor-menu" role="menu">
-            <div className="floor-menu-head">
-                <span>{floor.name}</span>
-                <button className="small" onClick={() => s().setFloorMenu(null)} title="Schließen" aria-label="Schließen">
-                    ✕
-                </button>
-            </div>
-            <button className="floor-menu-show" onClick={() => s().showFloor(floor.id, null, editable)}>
-                ⤵ Stockwerk anzeigen
-            </button>
-            {rooms.map(r => (
-                <button key={r.meta!.id} onClick={() => s().showFloor(floor.id, r.meta!.anchor, editable)}>
-                    {r.meta!.name}
-                </button>
-            ))}
-        </div>
     );
 }
 
