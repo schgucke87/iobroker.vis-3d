@@ -6,6 +6,7 @@
  * standalone app in the browser's IndexedDB.
  */
 import * as THREE from 'three';
+import { create } from 'zustand';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { createBuiltin, isBuiltin } from './builtin';
@@ -88,17 +89,36 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 
 const cache = new Map<string, Promise<THREE.Object3D | null>>();
+
+/**
+ * Models being read right now, for the progress notice: `done` and `total`
+ * count since the last time nothing was loading; `failed` those that could
+ * not be read.
+ */
+export const useAssetLoading = create<{ pending: number; done: number; total: number; failed: number }>(() => ({ pending: 0, done: 0, total: 0, failed: 0 }));
+function loadStarted() {
+    useAssetLoading.setState(s => (s.pending === 0 ? { pending: 1, done: 0, total: 1, failed: 0 } : { pending: s.pending + 1, total: s.total + 1 }));
+}
+function loadEnded(ok: boolean) {
+    useAssetLoading.setState(s => ({ pending: Math.max(0, s.pending - 1), done: s.done + 1, failed: s.failed + (ok ? 0 : 1) }));
+}
 const listeners = new Set<() => void>();
 
 /** Loads an asset's prototype object (shared; clone it before adding to a scene). */
 export function loadAsset(id: string): Promise<THREE.Object3D | null> {
     let p = cache.get(id);
     if (!p) {
-        p = (async () => {
-            if (isBuiltin(id)) {
+        if (isBuiltin(id)) {
+            p = (async () => {
                 const obj = createBuiltin(id);
                 return obj ? mergeModel(obj) : null;
-            }
+            })().catch(() => null);
+            cache.set(id, p);
+            return p;
+        }
+        loadStarted();
+        let ok = false;
+        p = (async () => {
             const data = await getAssetData(id);
             if (!data) return null;
             const gltf = await loader.parseAsync(data, '');
@@ -110,11 +130,15 @@ export function loadAsset(id: string): Promise<THREE.Object3D | null> {
                 }
             });
             // one mesh per material: far fewer draw calls (see optimize.ts)
-            return mergeModel(gltf.scene);
-        })().catch(err => {
-            console.error(`Asset ${id} konnte nicht geladen werden`, err);
-            return null;
-        });
+            const model = mergeModel(gltf.scene);
+            ok = true;
+            return model;
+        })()
+            .catch(err => {
+                console.error(`Asset ${id} konnte nicht geladen werden`, err);
+                return null;
+            })
+            .finally(() => loadEnded(ok));
         cache.set(id, p);
     }
     return p;

@@ -8,7 +8,7 @@ import { loadLocal, loadProject, saveProject, useFileStore } from './storage/loc
 import { demoProject } from './model/demo';
 import * as THREE from 'three';
 import { ConnectError, initBackend, projectStateIds, syncSubscriptions, useConnection } from './iobroker/connect';
-import { BootScreen, ConnectFailed, ConnectionLost } from './ui/BootScreen';
+import { BootScreen, ConnectFailed, ConnectionLost, ModelLoading } from './ui/BootScreen';
 import { useSaveStatus } from './storage/saveStatus';
 import './styles.css';
 import { initTheme } from './ui/theme';
@@ -90,6 +90,7 @@ async function start() {
                 <App edit={edit} />
                 <GraphicsLost />
                 <ConnectionLost />
+                <ModelLoading />
             </CrashBoundary>
         </StrictMode>,
     );

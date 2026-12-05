@@ -407,6 +407,18 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 }
 .connection-lost .spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #fff; animation: spin 0.8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+.model-loading {
+    position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 850; max-width: calc(100% - 32px);
+    display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; font-size: 12px; white-space: nowrap;
+    background: var(--overlay, rgba(20, 24, 32, 0.85)); color: var(--text); border: 1px solid var(--border);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2); backdrop-filter: blur(6px); pointer-events: none;
+    animation: model-loading-in 0.25s ease-out;
+}
+.model-loading .spinner { width: 11px; height: 11px; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); border-top-color: var(--accent); animation: spin 0.8s linear infinite; flex: none; }
+.model-loading-bar { width: 70px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--muted) 30%, transparent); overflow: hidden; flex: none; }
+.model-loading-bar > span { display: block; height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s ease; }
+.model-loading.failed { pointer-events: auto; cursor: pointer; color: #b3261e; }
+@keyframes model-loading-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 .muted { color: var(--muted); }
 button.small { padding: 2px 8px; font-size: 12px; }
 

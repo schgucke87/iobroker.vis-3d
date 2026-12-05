@@ -38,7 +38,8 @@ Wird die App nicht von ioBroker ausgeliefert (eigener Webserver, Dev-Server) ode
 Demo-Datenpunkten und speichert im Browser. Kommt sie von ioBroker, der Server antwortet aber nicht (z. B. als installierte App
 aus dem Zwischenspeicher), zeigt sie **„Keine Verbindung zu ioBroker“** und versucht es selbst erneut (oder auf Wunsch die Demo).
 Beim Start zeigt ein Ladebildschirm, was gerade passiert (App laden, verbinden, Projekt laden); bricht die Verbindung im
-Betrieb ab, erscheint oben ein Hinweis, bis sie wieder steht.
+Betrieb ab, erscheint oben ein Hinweis, bis sie wieder steht. Laden danach noch 3D-Modelle nach, zeigt unten am Rand eine kleine Leiste
+„Lade 3D-Modelle · 5 von 12“ den Fortschritt (und kurz, falls Modelle nicht geladen werden konnten).
 
 Ist ein Stockwerk gewählt, zeigt die Ansicht nur dessen Labels (Räume, Werte, Türschlösser, Roboter …) – und alle, auch die
 sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Rundgang verdecken Wände sie wie bisher.

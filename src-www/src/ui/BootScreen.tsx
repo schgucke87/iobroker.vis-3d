@@ -5,6 +5,7 @@
  */
 import { useEffect, useState } from 'react';
 import { probeServer, useConnection, type ConnectError } from '../iobroker/connect';
+import { useAssetLoading } from '../assets/assetStore';
 
 const LOGO = './icons/logo.svg';
 
@@ -91,4 +92,47 @@ export function ConnectionLost() {
             <span className="spinner" /> Verbindung zu ioBroker unterbrochen – verbinde neu …
         </div>
     );
+}
+
+/**
+ * At the bottom edge while 3D models are still being read (after the view
+ * is already up): how many of how many, with a bar; afterwards briefly how
+ * many could not be read.
+ */
+export function ModelLoading() {
+    const { pending, done, total, failed } = useAssetLoading();
+    const [show, setShow] = useState(false);
+    const [failNote, setFailNote] = useState(0);
+    useEffect(() => {
+        if (pending > 0) {
+            // only for loading that takes a moment, so a single quick model does not flash
+            const t = setTimeout(() => setShow(true), 400);
+            return () => clearTimeout(t);
+        }
+        setShow(false);
+        if (failed > 0) {
+            setFailNote(failed);
+            const t = setTimeout(() => setFailNote(0), 8000);
+            return () => clearTimeout(t);
+        }
+    }, [pending > 0, failed]);
+    if (show && pending > 0)
+        return (
+            <div className="model-loading" role="status">
+                <span className="spinner" />
+                <span>
+                    Lade 3D-Modelle · {done} von {total}
+                </span>
+                <span className="model-loading-bar">
+                    <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+                </span>
+            </div>
+        );
+    if (failNote)
+        return (
+            <div className="model-loading failed" role="status" onClick={() => setFailNote(0)}>
+                ⚠ {failNote === 1 ? '1 Modell konnte' : `${failNote} Modelle konnten`} nicht geladen werden
+            </div>
+        );
+    return null;
 }

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.45.0",
+    "version": "0.45.1",
     "news": {
+      "0.45.1": {
+        "en": "Progress notice at the bottom edge while 3D models are still loading",
+        "de": "Fortschrittsanzeige unten am Rand, solange 3D-Modelle nachladen"
+      },
       "0.45.0": {
         "en": "Loading screen; notice instead of the demo project when ioBroker cannot be reached; a selected storey shows only and all of its labels",
         "de": "Ladebildschirm; Hinweis statt Demo-Projekt, wenn ioBroker nicht erreichbar ist; gewähltes Stockwerk zeigt nur und alle seine Labels"
@@ -78,10 +82,6 @@
       "0.32.0": {
         "en": "Own roof for single rooms, e.g. a garden shed or garage in the garden",
         "de": "Eigenes Dach für einzelne Räume, z. B. Gartenhaus oder Garage im Garten"
-      },
-      "0.31.0": {
-        "en": "Camera pictures in menus and favourites: cameras adapter, MJPEG stream or picture URL, full-size view",
-        "de": "Kamerabilder in Menüs und Favoriten: Kamera-Adapter, MJPEG-Stream oder Bild-URL, Großansicht"
       }
     },
     "titleLang": {
