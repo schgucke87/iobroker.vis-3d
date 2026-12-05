@@ -140,7 +140,7 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Browser nicht abspielen: die Kamera dafür im Kamera-Adapter als RTSP-Kamera anlegen oder einen MJPEG-Umsetzer
     (z. B. go2rtc) verwenden. Läuft die Visualisierung über https, blockiert der Browser http-Kameraadressen.
 - **Ansicht & Kamera** (Editor, Stockwerk-Panel): Neigung der Kamera für Stockwerk, Raum, Gebäude und
-  Explosionsdarstellung (0° = von oben), Abstand der Stockwerke in der Explosionsdarstellung (40–250 %), wahlweise Blickrichtung beibehalten statt bildschirmfüllend zu drehen; **beim Öffnen** der Ansicht: Gebäude, dann
+  Explosionsdarstellung (0° = von oben), Abstand der Stockwerke in der Explosionsdarstellung (40–250 %), wahlweise Blickrichtung beibehalten statt bildschirmfüllend zu drehen; wahlweise **Stockwerke über Labels wählen** statt über die Buttons rechts: an jedem Stockwerk steht ein Label mit seinem Namen, das aufgeklappt „Stockwerk anzeigen“ und die Räume des Stockwerks anbietet (ein Tipp fliegt direkt in den Raum); zurück zum ganzen Gebäude geht es mit dem **Home-Button** unten in der Mitte; **beim Öffnen** der Ansicht: Gebäude, dann
   Explosionsdarstellung (Standard) / nur Gebäude / Explosionsdarstellung sofort / ein Stockwerk / ein **gespeicherter
   Kamerapunkt** („📷 Kamera speichern“ übernimmt den Blick der 3D-Ansicht im Editor)
 - **Saugroboter live**: Verhalten *Saugroboter (Position)* an einem Objekt (Bibliothek: *Saugroboter*, *Saugroboter-Station*) –

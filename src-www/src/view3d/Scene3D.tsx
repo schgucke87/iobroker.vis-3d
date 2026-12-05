@@ -26,6 +26,7 @@ import { projectStyle } from '../model/style';
 import { ObjectInstance } from './Objects3D';
 import { computePlacement } from '../geometry/placement';
 import { Walker } from './Walker';
+import { FloorTag } from './FloorTag';
 
 /** Smallest air gap between storeys in the explosion view (m). */
 const EXPLODE_GAP = 5;
@@ -236,7 +237,16 @@ export function Scene3D({ editable }: { editable: boolean }) {
     const focusElevation = focusIndex >= 0 ? elevations[focusIndex] : Infinity;
     const focusKind = focusIndex >= 0 ? (project.floors[focusIndex].kind ?? 'normal') : null;
 
-    useEffect(() => setFocusRoom(null), [focusFloorId]);
+    // a room chosen at a storey label is shown once its storey is
+    const pendingRoom = useRef<DetectedRoom | null>(null);
+    useEffect(() => {
+        setFocusRoom(pendingRoom.current);
+        pendingRoom.current = null;
+    }, [focusFloorId]);
+    // storey labels (instead of the buttons): which one is folded open
+    const floorTags = project.style?.view?.floorNav === 'labels' && focusIndex < 0 && !walk;
+    const [openTag, setOpenTag] = useState<string | null>(null);
+    const homeTick = useEditor(s => s.homeTick);
 
     // the house keeps rain and snow out (not in the explosion view, where it is taken apart)
     const shelter = useMemo(() => {
@@ -264,7 +274,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
     // Camera flights. Only re-run when the navigation target changes, not on every edit.
     // (the floor ids change when another project is loaded, which also re-fits the camera)
     const view = project.style?.view;
-    const navKey = `${focusFloorId ?? 'building'}|${explode}|${walk}|${focusRoom ? focusRoom.centroid.join(',') : ''}|${project.floors.map(f => f.id).join()}|${view?.floorTilt}|${view?.roomTilt}|${view?.buildingTilt}|${view?.keepDirection}|${view?.explodeTilt}|${view?.explodeSpacing}`;
+    const navKey = `${focusFloorId ?? 'building'}|${homeTick}|${explode}|${walk}|${focusRoom ? focusRoom.centroid.join(',') : ''}|${project.floors.map(f => f.id).join()}|${view?.floorTilt}|${view?.roomTilt}|${view?.buildingTilt}|${view?.keepDirection}|${view?.explodeTilt}|${view?.explodeSpacing}`;
     // the view opens at the saved camera (once, and only while nothing else was chosen)
     const startCamera = useRef(!editable && view?.start === 'camera' && view.startCamera ? view.startCamera : null);
     const projectRef = useRef(project);
@@ -365,7 +375,7 @@ export function Scene3D({ editable }: { editable: boolean }) {
             // own stacking layer: the labels (HTML above the canvas) stay below the menus around the view
             style={{ isolation: 'isolate', zIndex: 0 }}
             shadows
-            frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => setHover(null)}
+            frameloop="demand" dpr={quality.dpr} camera={{ position: [18, 16, 22], fov: 40, near: 0.1, far: 500 }} onPointerMissed={() => (setHover(null), setOpenTag(null))}
             onCreated={({ gl }) => {
                 // the browser can drop the 3D graphics (out of graphics memory): say so instead of a black picture.
                 // Not when the view itself was closed (e.g. the editor switched to 2D): then the graphics are let go on purpose.
@@ -566,6 +576,27 @@ export function Scene3D({ editable }: { editable: boolean }) {
                             </group>
                         )}
                     </FloorModel>
+                    {floorTags && (() => {
+                        const box = floorBox(f, elevations[i], elevations[i] + storeyHeight(f), 0);
+                        if (!box) return null;
+                        const show = (room: DetectedRoom | null) => {
+                            setOpenTag(null);
+                            pendingRoom.current = room;
+                            if (editable) setActiveFloor(f.id);
+                            else setFocusFloor(f.id);
+                        };
+                        return (
+                            <FloorTag
+                                floor={f}
+                                box={box}
+                                offset={offsets[i]}
+                                open={openTag === f.id}
+                                onToggle={() => setOpenTag(t => (t === f.id ? null : f.id))}
+                                onShow={() => show(null)}
+                                onRoom={show}
+                            />
+                        );
+                    })()}
                     </group>
                 );
             })}

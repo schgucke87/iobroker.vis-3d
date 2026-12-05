@@ -62,6 +62,10 @@ export function ViewSettingsField() {
                 Der Abstand der Stockwerke in der Explosionsdarstellung wird aus der Neigung berechnet (100 % = gerade so, dass kein Stockwerk das darunter verdeckt).
             </div>
             <label className="field check">
+                <input type="checkbox" checked={view.floorNav === 'labels'} onChange={e => set({ floorNav: e.target.checked ? 'labels' : undefined })} />
+                <span>Stockwerke über Labels am Gebäude wählen (statt der Buttons rechts; Home-Button unten für das ganze Gebäude)</span>
+            </label>
+            <label className="field check">
                 <input type="checkbox" checked={!!view.keepDirection} onChange={e => set({ keepDirection: e.target.checked || undefined })} />
                 <span>Blickrichtung beibehalten (statt Stockwerk/Raum bildschirmfüllend zu drehen)</span>
             </label>

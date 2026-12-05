@@ -507,6 +507,11 @@ export interface ViewSettings {
     /** Storeys and rooms: turn the camera so the plan fills the screen (default), or keep the direction it looks in. */
     keepDirection?: boolean;
     /**
+     * How storeys are chosen in the view: the buttons at the right (default), or labels at the
+     * storeys themselves that fold open, with a home button at the bottom for the whole building.
+     */
+    floorNav?: 'labels';
+    /**
      * On opening: the building, then the storeys move apart (default) / only the building /
      * the explosion at once / one storey / a saved camera position.
      */

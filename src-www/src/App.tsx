@@ -307,6 +307,8 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
     const explode = useEditor(s => s.explode);
     const heatmap = useEditor(s => s.heatmap);
     const walk = useEditor(s => s.walk);
+    // the storeys can be chosen at labels on the storeys themselves instead (home button for the building)
+    const tags = useEditor(s => s.project.style?.view?.floorNav === 'labels');
     const s = useEditor.getState;
     if (walk)
         return (
@@ -323,11 +325,21 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
             </>
         );
     return (
-        <nav className="floor-nav">
-            <button className={focus === null ? 'active' : ''} onClick={() => s().setFocusFloor(null)}>
-                Gebäude
+        <>
+        {tags && (
+            <button className={`home-button${focus === null ? ' active' : ''}`} onClick={() => s().goHome()} title="Gesamtes Gebäude" aria-label="Gesamtes Gebäude">
+                <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+                    <path d="M3 11.2 12 4l9 7.2M5.5 9.5V20h5v-5.5h3V20h5V9.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
             </button>
-            {floors
+        )}
+        <nav className="floor-nav">
+            {!tags && (
+                <button className={focus === null ? 'active' : ''} onClick={() => s().setFocusFloor(null)}>
+                    Gebäude
+                </button>
+            )}
+            {!tags && floors
                 .slice()
                 .reverse()
                 .map(f => (
@@ -354,6 +366,7 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
             <WeatherChip />
             <EnergyCard />
         </nav>
+        </>
     );
 }
 

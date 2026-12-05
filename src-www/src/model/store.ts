@@ -80,6 +80,9 @@ export interface EditorState {
     /** Selects one thing (clears a multiple selection). */
     select(s: Selection | null): void;
     setFocusFloor(id: string | null): void;
+    /** Back to the whole building; counts up so the camera flies there again even when it is shown already. */
+    homeTick: number;
+    goHome(): void;
     setExplode(v: boolean): void;
     updateSettings(patch: Partial<Settings>): void;
 
@@ -253,6 +256,8 @@ export const useEditor = create<EditorState>()(
                 setView: view => set({ view }),
                 select: selection => set({ selection, multi: [] }),
                 setFocusFloor: focusFloorId => set({ focusFloorId, walk: false }),
+                homeTick: 0,
+                goHome: () => set(s => ({ focusFloorId: null, walk: false, homeTick: s.homeTick + 1 })),
                 setExplode: explode => set(explode ? { explode, walk: false } : { explode }),
                 updateSettings: patch => set(s => ({ settings: { ...s.settings, ...patch } })),
 

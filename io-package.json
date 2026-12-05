@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.45.2",
+    "version": "0.46.0",
     "news": {
+      "0.46.0": {
+        "en": "Storeys can be chosen via fold-out labels at the storeys instead of buttons, with a home button at the bottom for the whole building",
+        "de": "Stockwerkwahl wahlweise über aufklappbare Labels an den Stockwerken, mit Home-Button unten für das ganze Gebäude"
+      },
       "0.45.2": {
         "en": "PV modules fade out together with the roof when switching storeys instead of vanishing abruptly",
         "de": "PV-Module blenden beim Stockwerkwechsel gemeinsam mit dem Dach aus, statt abrupt zu verschwinden"
@@ -78,10 +82,6 @@
       "0.33.1": {
         "en": "Datapoint picker no longer opens empty: fitting datapoints are listed first instead of an invisible filter",
         "de": "Datenpunkt-Auswahl ist beim Öffnen nicht mehr leer: passende Datenpunkte stehen oben statt unsichtbar gefiltert"
-      },
-      "0.33.0": {
-        "en": "Room sensors: motion, smoke, CO₂ and fine particles; menu on the room label",
-        "de": "Raumsensoren: Bewegungsmelder, Rauchmelder, CO₂ und Feinstaub; Menü am Raum-Label"
       }
     },
     "titleLang": {

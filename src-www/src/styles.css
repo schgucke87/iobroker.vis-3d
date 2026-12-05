@@ -326,6 +326,37 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
     gap: 4px;
 }
 .floor-nav button { background: var(--overlay); text-align: left; min-width: 120px; }
+.floor-nav:empty { display: none; }
+/* storey labels at the storeys (instead of the buttons) */
+.floor-tag {
+    display: flex; flex-direction: column; align-items: stretch; min-width: 0;
+    background: var(--overlay); color: var(--text); border: 1px solid var(--border); border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); backdrop-filter: blur(6px); overflow: hidden; user-select: none;
+}
+.floor-tag button { background: transparent; border: 0; border-radius: 0; text-align: left; white-space: nowrap; color: inherit; font-size: 13px; padding: 5px 10px; cursor: pointer; }
+.floor-tag button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.floor-tag-name { font-weight: 600; }
+.floor-tag-arrow { display: inline-block; transition: transform 0.15s ease; color: var(--muted); }
+.floor-tag.open .floor-tag-arrow { transform: rotate(90deg); }
+/* the name stands right of the storey's corner; the list folds out below it, or above it in the lower half of the screen */
+.floor-tag { transform: translate(10px, -15px); }
+.floor-tag.up { flex-direction: column-reverse; transform: translate(10px, calc(-100% + 15px)); }
+.floor-tag.up.open .floor-tag-arrow { transform: rotate(-90deg); }
+.floor-tag.up .floor-tag-body { border-top: 0; border-bottom: 1px solid var(--border); flex-direction: column-reverse; }
+.floor-tag-body { display: flex; flex-direction: column; border-top: 1px solid var(--border); max-height: 240px; overflow-y: auto; animation: floor-tag-in 0.15s ease-out; }
+.floor-tag-body .floor-tag-show { color: var(--accent); font-weight: 600; }
+@keyframes floor-tag-in { from { opacity: 0; transform: translateY(-4px); } }
+/* home button at the bottom: the whole building */
+.home-button {
+    position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6;
+    width: 52px; height: 52px; border-radius: 50%; padding: 0; display: grid; place-items: center;
+    background: var(--overlay); color: var(--text); border: 1px solid var(--border);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22); backdrop-filter: blur(6px);
+}
+.home-button.active { color: var(--accent); }
+.home-button:active { transform: translateX(-50%) scale(0.94); }
+body:has(.home-button) .model-loading { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px); }
+body:has(.robot-pick-bar) .home-button { display: none; }
 .room-label-3d {
     background: var(--overlay);
     border-radius: 4px;
