@@ -27,6 +27,10 @@ export interface FloorModelProps {
     /** 1 = visible, 0 = hidden. Animated. */
     opacity: number;
     showLabels: boolean;
+    /** Height of the room labels above the floor (default: on the floor); raised while walking. */
+    roomLabelHeight?: number;
+    /** Index of a room whose label is not drawn (the one the walker stands in: shown at the top of the screen instead). */
+    skipRoomLabel?: number | null;
     /** How labels of this storey (objects, doors, rooms) show; default: hidden by what stands in front. */
     labelMode?: LabelMode;
     style?: ProjectStyle;
@@ -291,13 +295,13 @@ export function FloorModel(props: FloorModelProps) {
             )}
             <group ref={objects}>{props.children}</group>
             {showLabels &&
-                rooms
-                    .filter(r => r.meta)
-                    .map((r, i) => (
-                        <OccludedHtml key={i} position={[r.centroid[0], 0.05, r.centroid[1]]} zIndexRange={[10, 0]}>
+                rooms.map((r, i) =>
+                    r.meta && i !== props.skipRoomLabel ? (
+                        <OccludedHtml key={i} position={[r.centroid[0], props.roomLabelHeight ?? 0.05, r.centroid[1]]} zIndexRange={[10, 0]}>
                             <RoomLabel room={r} interactive={props.interactive} />
                         </OccludedHtml>
-                    ))}
+                    ) : null,
+                )}
         </group>
         </LabelModeContext.Provider>
     );
@@ -352,7 +356,7 @@ function RoomAlert(props: { geometry: THREE.BufferGeometry; motionId?: string; s
     return <mesh geometry={props.geometry} material={mat} position={[0, 0.01, 0]} renderOrder={2} userData={{ noWalk: true }} />;
 }
 
-function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: boolean }) {
+export function RoomLabel({ room, interactive }: { room: DetectedRoom; interactive?: boolean }) {
     const m = room.meta!;
     const temp = numberOf(useStateValue(m.temperatureId));
     const hum = numberOf(useStateValue(m.humidityId));

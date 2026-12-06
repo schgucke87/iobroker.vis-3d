@@ -317,6 +317,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   halten auf; Türen öffnen sich beim Herankommen von selbst und schließen sich dahinter wieder, Fenster öffnen sich,
   wenn man direkt davor steht (die Anzeige echter Fensterkontakte bleibt davon unberührt);
   Treppen, Stufen und Terrassen werden hinauf- und hinuntergegangen (auch in den Keller)
+  - Die Raum-Labels des Stockwerks, in dem man gerade läuft, schweben auf Brusthöhe im Raum (Wände verdecken sie,
+    durch Türen sieht man sie). Der Raum, in dem man steht, erscheint oben in der Mitte (auf schmalen Bildschirmen
+    über den Joysticks) mit seinen Werten; antippen öffnet sein Menü
 - Die Leiste oben rechts (Stockwerke, Explosion, Rundgang, Heatmap, Labels) lässt sich über ihren Kopf (▾ zeigt, wo man gerade ist) einklappen; das Gerät merkt sich das
 - Ein Stockwerk per Klick ins 3D-Modell wählen geht nur in der Gebäude-/Explosionsansicht; ist ein Stockwerk gewählt, wechseln Klicks auf andere Stockwerke, Dächer oder den Garten es nicht mehr (zurück über Gebäude/Home)
 - Gesamtes Gebäude → Stockwerk → Raum: Kamera fliegt jeweils weich auf das Ziel, obere Stockwerke fliegen samt Dach

@@ -1273,3 +1273,12 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .robot-pick-bar .robot-settings { flex-basis: 100%; }
 .robot-pick-bar .robot-setting { flex-direction: row; align-items: center; gap: 8px; }
 .robot-pick-bar .robot-setting > span { min-width: 64px; }
+/* Rundgang: the room the walker stands in */
+.walk-room { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 70; max-width: calc(100vw - 32px); }
+.walk-room .room-label-3d { white-space: normal; text-align: center; font-size: 14px; padding: 6px 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2); }
+/* narrow screens: the top is full of buttons, so the room sits above the joysticks */
+@media (max-width: 760px) {
+    .walk-room { top: auto; bottom: calc(176px + env(safe-area-inset-bottom, 0px)); z-index: 80; }
+    .walk-room .room-label-3d { font-size: 13px; }
+    .walk-hint.touch { bottom: 250px; }
+}

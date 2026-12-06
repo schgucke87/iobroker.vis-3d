@@ -339,7 +339,7 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
                     <WeatherChip />
                     <EnergyCard />
                 </nav>
-                <WalkHud />
+                <WalkHud interactive={!editable} />
             </>
         );
     return (

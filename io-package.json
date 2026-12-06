@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.48.0",
+    "version": "0.48.1",
     "news": {
+      "0.48.1": {
+        "en": "Walk: room labels of the current storey shown, the current room at the top opens its menu",
+        "de": "Rundgang: Raum-Labels des aktuellen Stockwerks sichtbar, der aktuelle Raum oben antippbar (öffnet sein Menü)"
+      },
       "0.48.0": {
         "en": "Robot vacuum: choose vacuum/mop, suction and water; zone cleaning by tapping two corners",
         "de": "Saugroboter: Saugen/Wischen, Saugkraft und Wasser wählen; Zonenreinigung durch Antippen von zwei Ecken"
@@ -78,10 +82,6 @@
       "0.39.0": {
         "en": "Robot vacuum: live position in the building (Dreame and others), calibration via rooms, driving trail",
         "de": "Saugroboter: Live-Position im Gebäude (Dreame und andere), Kalibrierung über Räume, Fahrspur"
-      },
-      "0.38.0": {
-        "en": "Thermostat: switch the mode between heating and cooling (and auto/off)",
-        "de": "Thermostat: Modus Heizen/Kühlen (und Auto/Aus) umschaltbar"
       }
     },
     "titleLang": {

@@ -27,6 +27,7 @@ import { ObjectInstance } from './Objects3D';
 import { computePlacement } from '../geometry/placement';
 import { Walker } from './Walker';
 import { FloorTag } from './FloorTag';
+import { WALK_LABEL_HEIGHT, WalkRoomTracker, useWalkRoom } from './walkRoom';
 
 /** Smallest air gap between storeys in the explosion view (m). */
 const EXPLODE_GAP = 5;
@@ -209,6 +210,8 @@ export function Scene3D({ editable }: { editable: boolean }) {
     const [hover, setHover] = useState<{ floor: string; room: number } | null>(null);
 
     const elevations = useMemo(() => floorElevations(project), [project]);
+    const walkFloors = useMemo(() => project.floors.map((floor, i) => ({ floor, elevation: elevations[i] })), [project, elevations]);
+    const walkRoom = useWalkRoom();
     const roofs = useMemo(() => project.floors.map(f => ({ main: roofFrame(f), rooms: roomRoofs(f) })), [project]);
     const openings = useMemo(() => stairOpenings(project, elevations), [project, elevations]);
     const focusIndex = project.floors.findIndex(f => f.id === focusFloorId);
@@ -449,8 +452,10 @@ export function Scene3D({ editable }: { editable: boolean }) {
                         elevation={elevations[i]}
                         offset={offsets[i] + fly}
                         opacity={hidden ? 0 : 1}
-                        showLabels={isFocus}
+                        showLabels={isFocus || (walk && walkRoom.floorId === f.id)}
                         labelMode={focusIndex < 0 ? 'occluded' : !isFocus ? 'hidden' : walk ? 'occluded' : 'always'}
+                        roomLabelHeight={walk ? WALK_LABEL_HEIGHT : undefined}
+                        skipRoomLabel={walk && walkRoom.floorId === f.id ? walkRoom.room : null}
                         interactive={!editable && !hidden}
                         style={style}
                         heatmap={heatmap}
@@ -604,7 +609,10 @@ export function Scene3D({ editable }: { editable: boolean }) {
 
             <DebugHandle />
             {walk ? (
-                <Walker house={houseBox} />
+                <>
+                    <Walker house={houseBox} />
+                    <WalkRoomTracker floors={walkFloors} />
+                </>
             ) : (
                 <CameraControls ref={controlsRef} makeDefault minDistance={2} maxDistance={150} maxPolarAngle={Math.PI / 2 - 0.05} />
             )}

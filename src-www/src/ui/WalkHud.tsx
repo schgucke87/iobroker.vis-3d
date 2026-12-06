@@ -1,11 +1,28 @@
 /** Controls shown while walking through the house: joystick (touch), how to move, Esc ends the walk. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEditor } from '../model/store';
 import { walkInput } from '../view3d/Walker';
+import { useWalkRoom } from '../view3d/walkRoom';
+import { RoomLabel } from '../view3d/FloorModel';
+import { detectRooms } from '../geometry/rooms';
 
 const RANGE = 46;
 
-export function WalkHud() {
+/** The room the walker stands in, at the top of the screen: its values, and tapped its menu. */
+function WalkRoomChip({ interactive }: { interactive: boolean }) {
+    const { floorId, room } = useWalkRoom();
+    const floor = useEditor(s => s.project.floors.find(f => f.id === floorId));
+    const rooms = useMemo(() => (floor ? detectRooms(floor) : []), [floor]);
+    const r = room !== null ? rooms[room] : undefined;
+    if (!r?.meta) return null;
+    return (
+        <div className="walk-room">
+            <RoomLabel room={r} interactive={interactive} />
+        </div>
+    );
+}
+
+export function WalkHud({ interactive = false }: { interactive?: boolean }) {
     const touch = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
     useEffect(() => {
         const key = (e: KeyboardEvent) => e.key === 'Escape' && useEditor.getState().setWalk(false);
@@ -14,6 +31,7 @@ export function WalkHud() {
     }, []);
     return (
         <>
+            <WalkRoomChip interactive={interactive} />
             {touch && (
                 <>
                     <Joystick side="left" onMove={(x, y) => ((walkInput.x = x), (walkInput.y = y))} />
