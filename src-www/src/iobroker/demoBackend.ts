@@ -118,7 +118,7 @@ const POINTS: DemoPoint[] = [
     // the current hour of the daswetter adapter (weather simulation); writable here to try out weather
     ...weatherHour('daswetter.0.location_1.ForecastHourly.Current'),
     // a robot vacuum shaped like the Dreame adapter's (see demoRobot)
-    ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write })),
+    ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write, ...(r.states ? { states: r.states } : {}) })),
     ...demoPlayerStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write })),
 ];
 

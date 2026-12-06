@@ -49,6 +49,10 @@ export const DEMO_ROBOT_IDS = {
     gotoY: `${R}.go-to-point.y`,
     gotoStart: `${R}.go-to-point.start`,
     roomStart: `${ROOMS}.start`,
+    mode: `${R}.cleaning-mode`,
+    suction: `${R}.suction-level`,
+    water: `${R}.water-volume`,
+    zone: `${R}.start-custom-clean`,
 };
 const roomSwitch = (a: (typeof AREAS)[number]) => `${ROOMS}.map-3.${a.sw}`;
 
@@ -56,7 +60,7 @@ const fmt = (p: Vec2) => JSON.stringify(demoRobotMap(p));
 /** Robot map (mm) → plan (m), the inverse of demoRobotMap. */
 const toPlan = ([rx, ry]: Vec2): Vec2 => [6 - (ry + 21) / 1000, 4 - (rx - 37) / 1000];
 
-type DemoState = { id: string; name: string; role: string; type: 'string' | 'number' | 'boolean'; val: string | number | boolean | null; write?: boolean };
+type DemoState = { id: string; name: string; role: string; type: 'string' | 'number' | 'boolean'; val: string | number | boolean | null; write?: boolean; states?: Record<string, string> };
 
 /** The robot's datapoints with their start values (docked). */
 export function demoRobotStates(): DemoState[] {
@@ -70,6 +74,11 @@ export function demoRobotStates(): DemoState[] {
         { id: I.gotoX, name: 'Ziel x', role: 'value', type: 'number', val: null, write: true },
         { id: I.gotoY, name: 'Ziel y', role: 'value', type: 'number', val: null, write: true },
         ...AREAS.map(a => ({ id: roomSwitch(a), name: a.sw, role: 'switch', type: 'boolean' as const, val: false, write: true })),
+        // like the adapter: English value lists
+        { id: I.mode, name: 'Cleaning Mode (4-23)', role: 'level', type: 'number', val: 0, write: true, states: { 0: 'Sweeping', 1: 'Mopping', 2: 'Sweep+Mop', 3: 'Mop after sweep' } },
+        { id: I.suction, name: 'Suction Level (4-4)', role: 'level', type: 'number', val: 1, write: true, states: { 0: 'Quiet', 1: 'Standard', 2: 'Strong', 3: 'Turbo' } },
+        { id: I.water, name: 'Water Volume (4-5)', role: 'level', type: 'number', val: 2, write: true, states: { 1: 'Low', 2: 'Medium', 3: 'High' } },
+        { id: I.zone, name: 'Start Custom Clean (4-1)', role: 'text', type: 'string', val: '[{"piid":1,"value":18}]', write: true },
     ];
     AREAS.forEach((a, i) => {
         const [x1, y1, x2, y2] = a.box;
@@ -101,8 +110,13 @@ function way(from: Vec2, to: Vec2): Vec2[] {
 }
 
 /** Lanes across a room, 0.6 m apart. */
-function lanes(a: (typeof AREAS)[number]): Vec2[] {
-    const [x1, y1, x2, y2] = a.box.map((v, i) => v + (i < 2 ? 0.45 : -0.45));
+const lanes = (a: (typeof AREAS)[number]) => lanesIn(a.box, 0.45);
+
+/** Lanes across a box (plan, m), `inset` from its edges. */
+function lanesIn(box: [number, number, number, number], inset: number): Vec2[] {
+    let [x1, y1, x2, y2] = box;
+    if (x2 - x1 > 2 * inset) [x1, x2] = [x1 + inset, x2 - inset];
+    if (y2 - y1 > 2 * inset) [y1, y2] = [y1 + inset, y2 - inset];
     const out: Vec2[] = [];
     let left = true;
     for (let y = y1; y <= y2 + 1e-6; y += 0.6) {
@@ -150,6 +164,7 @@ export class DemoRobot {
     /** Called for every write to a datapoint. */
     command(id: string, val: unknown) {
         const I = DEMO_ROBOT_IDS;
+        if (id === I.zone) return this.zones(val);
         if (val !== true && val !== 'true' && val !== 1) return;
         switch (id) {
             case I.start:
@@ -191,6 +206,29 @@ export class DemoRobot {
                 this.go(path, 18, 'charge');
                 break;
             }
+        }
+    }
+
+    /** start-custom-clean with status 19: the zones' boxes (robot map, mm) one after the other. */
+    private zones(val: unknown) {
+        try {
+            const params = JSON.parse(String(val)) as { piid: number; value: unknown }[];
+            if (params.find(p => p.piid === 1)?.value !== 19) return;
+            const { areas } = JSON.parse(String(params.find(p => p.piid === 10)?.value)) as { areas: number[][] };
+            let at = this.pos;
+            const path: Vec2[] = [];
+            for (const [x1, y1, x2, y2] of areas) {
+                const a = toPlan([x1, y1]);
+                const b = toPlan([x2, y2]);
+                const l = lanesIn([Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[0], b[0]), Math.max(a[1], b[1])], 0.15);
+                path.push(...way(at, l[0]), ...l);
+                at = l[l.length - 1];
+            }
+            if (!path.length) return;
+            path.push(...way(at, DEMO_DOCK));
+            this.go(path, 19, 'charge');
+        } catch {
+            // not a zone command
         }
     }
 

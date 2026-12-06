@@ -158,9 +158,16 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Roboter antippen öffnet das Menü
   - **📍 Hinfahren**: danach auf den Boden tippen – der Punkt wird über die Kalibrierung in Roboter-Koordinaten umgerechnet
     und an `remote.go-to-point.x/y` geschrieben, dann `start`; eine orange Fahne markiert das Ziel
-  - **🧹 Räume saugen**: Räume im Plan antippen (oder in der Leiste wählen), „Saugen“ setzt die Raumschalter
+  - **Saugen / Wischen**: Modus, Saugkraft und Wassermenge als Knöpfe im Menü und in der Leiste beim Räume-/Zonenwählen
+    (Dreame: `remote.cleaning-mode`, `remote.suction-level`, `remote.water-volume`; die Werte kommen aus `common.states`,
+    englische Dreame-Namen werden übersetzt). Beim reinen Saugen ist „Wasser“ ausgeblendet, beim reinen Wischen „Saugkraft“.
+    Die Einstellungen werden direkt vor jedem Start noch einmal geschrieben
+  - **🧹 Räume reinigen**: Räume im Plan antippen (oder in der Leiste wählen), „Starten“ setzt die Raumschalter
     (`remote.custom-room-cleaning.map-N.…`, nach Namen/Raumtyp zugeordnet) und startet
-  - Menüelement **Saugroboter** (Menü-Designer, Favoriten): Status, ▶ ⏸ 🏠 ⏹ und ab zwei Zeilen Höhe Hinfahren/Räume
+  - **▭ Zone reinigen**: zwei gegenüberliegende Ecken auf dem Boden antippen (mehrere Zonen möglich, ↶ nimmt die letzte
+    Ecke zurück). Die Zone wird so angezeigt, wie der Roboter sie reinigt (Rechteck in seiner eigenen Karte), und als
+    Zonenreinigung an `remote.start-custom-clean` geschickt (Status 19, mit Saugkraft und Wasser). Braucht die Kalibrierung
+  - Menüelement **Saugroboter** (Menü-Designer, Favoriten): Status, ▶ ⏸ 🏠 ⏹ und ab zwei Zeilen Höhe Hinfahren/Räume/Zone
 - **Musik (Squeezebox)**: Menüelement **Musik** für Player des Adapters `squeezeboxrpc` (Lyrion / Logitech Media Server,
   Squeezebox, piCorePlayer …) – Player im Menü-Designer wählen (gefunden unter `squeezeboxrpc.N.Players.<Name>`) oder den Pfad
   eintragen. Cover (auch unscharf als Hintergrund), Titel, Interpret · Album bzw. Sender, Fortschritt (läuft zwischen den

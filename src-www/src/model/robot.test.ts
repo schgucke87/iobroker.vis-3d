@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dreameControl, dreameDevice, dreameRooms, dreameRoomSwitches, dreameRoomTypes, fitRobotTransform, matchRooms, parseRobotPosition, robotStatusText, roomNameScore } from './robot';
+import { dreameControl, dreameDevice, dreameZoneCommand, modeHides, settingLabel, zoneBox, dreameRooms, dreameRoomSwitches, dreameRoomTypes, fitRobotTransform, matchRooms, parseRobotPosition, robotStatusText, roomNameScore } from './robot';
 import { DEMO_ROBOT, demoRobotMap, demoRobotStates } from '../iobroker/demoRobot';
 import type { Vec2 } from './types';
 
@@ -114,6 +114,7 @@ describe('Dreame control', () => {
     const ids = [
         `${d}.remote.startCleaning`, `${d}.remote.start-clean`, `${d}.remote.pause`, `${d}.remote.stop`, `${d}.remote.return-to-dock`, `${d}.remote.locate`,
         `${d}.remote.go-to-point.x`, `${d}.remote.go-to-point.y`, `${d}.remote.go-to-point.start`, `${d}.remote.custom-room-cleaning.start`,
+        `${d}.remote.cleaning-mode`, `${d}.remote.suction-level`, `${d}.remote.water-volume`, `${d}.remote.start-custom-clean`,
         `${d}.status.status`, `${d}.status.state`, `${d}.status.battery-level`,
         ...['corridor', 'dining-hall', 'kitchen', 'living-room', 'room-5', 'room-7'].map(k => `${d}.remote.custom-room-cleaning.map-11.${k}`),
     ];
@@ -129,6 +130,10 @@ describe('Dreame control', () => {
         expect(c.statusId).toBe(`${d}.status.status`);
         expect(c.gotoStartId).toBe(`${d}.remote.go-to-point.start`);
         expect(c.roomStartId).toBe(`${d}.remote.custom-room-cleaning.start`);
+        expect(c.modeId).toBe(`${d}.remote.cleaning-mode`);
+        expect(c.suctionId).toBe(`${d}.remote.suction-level`);
+        expect(c.waterId).toBe(`${d}.remote.water-volume`);
+        expect(c.zoneId).toBe(`${d}.remote.start-custom-clean`);
     });
     it('pairs the room switches with the rooms of the map (like Mrs. Schrubbes)', () => {
         const prefix = `${d}.map.maps.current.info.areaInfo`;
@@ -153,5 +158,52 @@ describe('Dreame control', () => {
         expect(robotStatusText(99, null, true)).toBe('99');
         expect(robotStatusText('Saugt')).toBe('Saugt');
         expect(robotStatusText(undefined)).toBeNull();
+    });
+});
+
+describe('cleaning settings', () => {
+    it('names the Dreame values in German', () => {
+        expect(settingLabel('Sweeping')).toBe('Saugen');
+        expect(settingLabel('Mopping')).toBe('Wischen');
+        expect(settingLabel('Sweep+Mop')).toBe('Saugen + Wischen');
+        expect(settingLabel('Turbo')).toBe('Turbo');
+        expect(settingLabel('Medium')).toBe('Mittel');
+        expect(settingLabel('Eigener Modus')).toBe('Eigener Modus');
+    });
+    it('leaves out water when only vacuuming and suction when only mopping', () => {
+        expect(modeHides('Saugen')).toBe('water');
+        expect(modeHides('Wischen')).toBe('suction');
+        expect(modeHides('Saugen + Wischen')).toBeNull();
+    });
+});
+
+describe('zones', () => {
+    // the demo robot's map is turned by 90° and mirrored against the plan
+    const refs = ([[3, 2.5], [8.5, 2], [3, 7]] as Vec2[]).map((plan, i) => ({ robot: demoRobotMap(plan), plan, label: `R${i}` }));
+    const t = fitRobotTransform(refs, 'mm')!;
+    it('turns two plan corners into a box of the robot map', () => {
+        const { box, outline } = zoneBox(t, [[1, 1], [3, 2]]);
+        const a = demoRobotMap([1, 1]);
+        const b = demoRobotMap([3, 2]);
+        expect(box[0]).toBeCloseTo(Math.min(a[0], b[0]), -1);
+        expect(box[2]).toBeCloseTo(Math.max(a[0], b[0]), -1);
+        expect(box[1]).toBeCloseTo(Math.min(a[1], b[1]), -1);
+        expect(box[3]).toBeCloseTo(Math.max(a[1], b[1]), -1);
+        expect(box[0]).toBeLessThan(box[2]);
+        expect(box[1]).toBeLessThan(box[3]);
+        // the map is turned by a right angle: the outline is the same rectangle on the plan
+        const xs = outline.map(p => p[0]);
+        const ys = outline.map(p => p[1]);
+        expect(Math.min(...xs)).toBeCloseTo(1, 2);
+        expect(Math.max(...xs)).toBeCloseTo(3, 2);
+        expect(Math.min(...ys)).toBeCloseTo(1, 2);
+        expect(Math.max(...ys)).toBeCloseTo(2, 2);
+    });
+    it('builds the Dreame zone command', () => {
+        const cmd = JSON.parse(dreameZoneCommand([[-1000, 200, 500, 1800]], { suction: 2, water: 3 }));
+        expect(cmd[0]).toEqual({ piid: 1, value: 19 });
+        expect(JSON.parse(cmd[1].value)).toEqual({ areas: [[-1000, 200, 500, 1800, 1, 2, 3]] });
+        const def = JSON.parse(JSON.parse(dreameZoneCommand([[0, 0, 1, 1]]))[1].value);
+        expect(def.areas[0].slice(4)).toEqual([1, 1, 2]);
     });
 });

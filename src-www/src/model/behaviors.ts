@@ -317,7 +317,7 @@ export function nextThermostatMode(i: MenuItem, cur: ThermostatMode | undefined)
 export function behaviorStateIds(b: Behavior): string[] {
     const ids = [b.stateId];
     if (b.type === 'menu') ids.push(...b.items.flatMap(menuItemIds));
-    if (b.type === 'robot') ids.push(b.yId ?? '', b.statusId ?? '', b.batteryId ?? '');
+    if (b.type === 'robot') ids.push(b.yId ?? '', b.statusId ?? '', b.batteryId ?? '', b.modeId ?? '', b.suctionId ?? '', b.waterId ?? '');
     if (b.type === 'light') {
         if (b.onId) ids.push(b.onId);
         ids.push(...(b.colorIds ?? []));

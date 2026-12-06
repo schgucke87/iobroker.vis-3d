@@ -206,6 +206,10 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
         gotoYId: RI.gotoY,
         gotoStartId: RI.gotoStart,
         roomStartId: RI.roomStart,
+        modeId: RI.mode,
+        suctionId: RI.suction,
+        waterId: RI.water,
+        zoneId: RI.zone,
         rooms: [
             ['room-1', 'Wohnzimmer', 'Wohnzimmer'],
             ['kitchen', 'Küche', 'Küche'],

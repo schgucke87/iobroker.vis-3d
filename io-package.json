@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.47.1",
+    "version": "0.48.0",
     "news": {
+      "0.48.0": {
+        "en": "Robot vacuum: choose vacuum/mop, suction and water; zone cleaning by tapping two corners",
+        "de": "Saugroboter: Saugen/Wischen, Saugkraft und Wasser wählen; Zonenreinigung durch Antippen von zwei Ecken"
+      },
       "0.47.1": {
         "en": "Runs again on older tablets with Safari 15 (e.g. iPad Air 2)",
         "de": "Läuft wieder auf älteren Tablets mit Safari 15 (z. B. iPad Air 2)"
@@ -78,10 +82,6 @@
       "0.38.0": {
         "en": "Thermostat: switch the mode between heating and cooling (and auto/off)",
         "de": "Thermostat: Modus Heizen/Kühlen (und Auto/Aus) umschaltbar"
-      },
-      "0.37.0": {
-        "en": "Thermostat menu element (set temperature with − / +, measured temperature, heating indicator)",
-        "de": "Thermostat als Menü-Element (Solltemperatur mit − / +, Ist-Temperatur, Heizen-Anzeige)"
       }
     },
     "titleLang": {

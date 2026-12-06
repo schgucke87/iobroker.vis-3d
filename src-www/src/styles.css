@@ -1264,3 +1264,12 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .field.view-tilt input[type='range'] { grid-area: slider; width: 100%; min-width: 0; accent-color: var(--accent); }
 .view-tilt-value { text-align: right; font-variant-numeric: tabular-nums; font-size: 12px; }
 .view-camera-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.robot-settings { display: flex; flex-direction: column; gap: 6px; }
+.robot-setting { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+.robot-setting > span { color: var(--muted); }
+.robot-setting-options { display: flex; flex-wrap: wrap; gap: 4px; }
+.robot-setting-options button { border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+.robot-setting-options button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.robot-pick-bar .robot-settings { flex-basis: 100%; }
+.robot-pick-bar .robot-setting { flex-direction: row; align-items: center; gap: 8px; }
+.robot-pick-bar .robot-setting > span { min-width: 64px; }

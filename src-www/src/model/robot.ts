@@ -404,7 +404,87 @@ export function dreameControl(device: string, ids: string[]) {
         gotoYId: pick('remote.go-to-point.y'),
         gotoStartId: pick('remote.go-to-point.start'),
         roomStartId: pick('remote.custom-room-cleaning.start'),
+        modeId: pick('remote.cleaning-mode'),
+        suctionId: pick('remote.suction-level'),
+        waterId: pick('remote.water-volume'),
+        zoneId: pick('remote.start-custom-clean'),
     };
+}
+
+// ---------------- cleaning settings ----------------
+
+export type RobotSetting = 'mode' | 'suction' | 'water';
+
+/** The Dreame adapter's values (remote.cleaning-mode, suction-level, water-volume), for datapoints without a value list. */
+export const DREAME_SETTINGS: Record<RobotSetting, Record<string, string>> = {
+    mode: { 0: 'Sweeping', 1: 'Mopping', 2: 'Sweep+Mop', 3: 'Mop after sweep' },
+    suction: { 0: 'Quiet', 1: 'Standard', 2: 'Strong', 3: 'Turbo' },
+    water: { 1: 'Low', 2: 'Medium', 3: 'High' },
+};
+
+const SETTING_WORDS: Record<string, string> = {
+    sweeping: 'Saugen',
+    vacuum: 'Saugen',
+    vacuuming: 'Saugen',
+    mopping: 'Wischen',
+    mop: 'Wischen',
+    'sweep+mop': 'Saugen + Wischen',
+    'sweep and mop': 'Saugen + Wischen',
+    'vacuum and mop': 'Saugen + Wischen',
+    'mop after sweep': 'Erst saugen, dann wischen',
+    quiet: 'Leise',
+    silent: 'Leise',
+    standard: 'Standard',
+    strong: 'Stark',
+    turbo: 'Turbo',
+    max: 'Max',
+    low: 'Wenig',
+    medium: 'Mittel',
+    high: 'Viel',
+};
+
+/** A setting's option in German where it is one of the known English words, else as the adapter names it. */
+export const settingLabel = (s: string) => SETTING_WORDS[s.trim().toLowerCase()] ?? s;
+
+/** What the chosen mode leaves out: no water when only vacuuming, no suction when only mopping. */
+export function modeHides(modeLabel: string | null | undefined): RobotSetting | null {
+    if (!modeLabel) return null;
+    if (modeLabel === 'Saugen') return 'water';
+    if (modeLabel === 'Wischen') return 'suction';
+    return null;
+}
+
+// ---------------- zones ----------------
+
+/** A zone: two opposite corners on the plan (metres). */
+export type RobotZone = [Vec2, Vec2];
+
+/**
+ * A zone as the robot cleans it: a box along the axes of its own map. The
+ * box holding both corners (in robot units, rounded), and its outline on the
+ * plan (turned with the map, so the view shows what the robot will clean).
+ */
+export function zoneBox(t: RobotTransform, zone: RobotZone): { box: [number, number, number, number]; outline: Vec2[] } {
+    const a = t.invert(zone[0]);
+    const b = t.invert(zone[1]);
+    const x1 = Math.round(Math.min(a[0], b[0]));
+    const x2 = Math.round(Math.max(a[0], b[0]));
+    const y1 = Math.round(Math.min(a[1], b[1]));
+    const y2 = Math.round(Math.max(a[1], b[1]));
+    const outline = ([[x1, y1], [x2, y1], [x2, y2], [x1, y2]] as Vec2[]).map(p => t.apply(p));
+    return { box: [x1, y1, x2, y2], outline };
+}
+
+/**
+ * The Dreame command for cleaning zones (written to remote.start-custom-clean):
+ * status 19 (zone cleaning) and the boxes with repeats, suction and water.
+ */
+export function dreameZoneCommand(boxes: [number, number, number, number][], opts: { repeats?: number; suction?: number; water?: number } = {}): string {
+    const areas = boxes.map(b => [...b, Math.max(1, opts.repeats ?? 1), opts.suction ?? 1, opts.water ?? 2]);
+    return JSON.stringify([
+        { piid: 1, value: 19 },
+        { piid: 10, value: JSON.stringify({ areas }) },
+    ]);
 }
 
 /**

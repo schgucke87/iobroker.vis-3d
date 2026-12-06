@@ -8,30 +8,39 @@ import * as THREE from 'three';
 import { create } from 'zustand';
 import type { Floor, MenuDef, MenuItem, Project, Vec2 } from '../model/types';
 import { useEditor } from '../model/store';
-import { getBackend, setStateValue, useStateValue } from '../iobroker/connect';
+import { getBackend, setStateValue, useConnection, useStateValue } from '../iobroker/connect';
 import { detectRooms } from '../geometry/rooms';
 import { pointInPolygon } from '../geometry/vec';
-import { dreameDevice, fitRobotTransform, robotStatusText } from '../model/robot';
+import { DREAME_SETTINGS, dreameDevice, dreameZoneCommand, fitRobotTransform, modeHides, robotStatusText, settingLabel, zoneBox, type RobotSetting, type RobotZone } from '../model/robot';
 import type { RobotBehavior } from './RobotView';
 
-type Mode = 'goto' | 'rooms';
+type Mode = 'goto' | 'rooms' | 'zone';
 
 /** What the view is picking for a robot right now, and where it was sent. */
 export const useRobotPick = create<{
     pick: { mode: Mode; objectId: string; behaviorId: string } | null;
     rooms: string[];
+    /** Zone corners tapped so far (plan, m): each two make a zone. */
+    corners: Vec2[];
     target: { objectId: string; at: Vec2; ts: number } | null;
-}>(() => ({ pick: null, rooms: [], target: null }));
+}>(() => ({ pick: null, rooms: [], corners: [], target: null }));
 
-export const startRobotPick = (mode: Mode, objectId: string, behaviorId: string) => useRobotPick.setState({ pick: { mode, objectId, behaviorId }, rooms: [] });
-const stopPick = () => useRobotPick.setState({ pick: null, rooms: [] });
+export const startRobotPick = (mode: Mode, objectId: string, behaviorId: string) => useRobotPick.setState({ pick: { mode, objectId, behaviorId }, rooms: [], corners: [] });
+const stopPick = () => useRobotPick.setState({ pick: null, rooms: [], corners: [] });
+
+/** The zones of the tapped corners (a lone last corner is no zone yet). */
+const cornerZones = (c: Vec2[]): RobotZone[] => Array.from({ length: Math.floor(c.length / 2) }, (_, i) => [c[2 * i], c[2 * i + 1]]);
+
+const calibrated = (b: RobotBehavior) => (b.refs?.length ?? 0) >= 2;
+/** Can the robot clean zones (Dreame command datapoint and a calibration to turn plan points into robot points)? */
+export const robotCanZone = (b: RobotBehavior) => !!b.zoneId && calibrated(b);
 
 /** Can the robot do anything in the menu (or show its status)? */
 export const robotHasMenu = (b: RobotBehavior) =>
-    !!(b.statusId || b.batteryId || Object.values(b.commands ?? {}).some(Boolean) || (b.gotoXId && b.gotoYId) || b.rooms?.length);
+    !!(b.statusId || b.batteryId || Object.values(b.commands ?? {}).some(Boolean) || (b.gotoXId && b.gotoYId) || b.rooms?.length || b.modeId || b.suctionId || b.waterId || b.zoneId);
 
 const COMMANDS: { key: keyof NonNullable<RobotBehavior['commands']>; label: string; icon: string; color?: string }[] = [
-    { key: 'start', label: 'Saugen', icon: '▶', color: '#2e8b57' },
+    { key: 'start', label: 'Start', icon: '▶', color: '#2e8b57' },
     { key: 'pause', label: 'Pause', icon: '⏸' },
     { key: 'stop', label: 'Stopp', icon: '⏹', color: '#c0392b' },
     { key: 'dock', label: 'Zur Station', icon: '🏠' },
@@ -54,14 +63,11 @@ export function robotMenu(b: RobotBehavior, title: string): MenuDef {
 
 const statesCache = new Map<string, Record<string, string> | null>();
 
-/** "Saugt · 🔋 72 %" (null when the robot reports neither). */
-export function useRobotStatus(b: RobotBehavior | undefined): string | null {
-    const v = useStateValue(b?.statusId || undefined);
-    const bat = useStateValue(b?.batteryId || undefined);
-    const id = b?.statusId;
+/** The value list (common.states) of a datapoint, loaded once. */
+function useStates(id: string | undefined): Record<string, string> | null {
     const [states, setStates] = useState<Record<string, string> | null>(() => (id ? (statesCache.get(id) ?? null) : null));
     useEffect(() => {
-        if (!id) return;
+        if (!id) return setStates(null);
         if (statesCache.has(id)) return setStates(statesCache.get(id) ?? null);
         let alive = true;
         void getBackend()
@@ -75,6 +81,14 @@ export function useRobotStatus(b: RobotBehavior | undefined): string | null {
             alive = false;
         };
     }, [id]);
+    return states;
+}
+
+/** "Saugt · 🔋 72 %" (null when the robot reports neither). */
+export function useRobotStatus(b: RobotBehavior | undefined): string | null {
+    const v = useStateValue(b?.statusId || undefined);
+    const bat = useStateValue(b?.batteryId || undefined);
+    const states = useStates(b?.statusId || undefined);
     if (!b) return null;
     const status = robotStatusText(v, states, !!dreameDevice(b.statusId ?? ''));
     const n = typeof bat === 'number' ? bat : Number(bat);
@@ -83,19 +97,90 @@ export function useRobotStatus(b: RobotBehavior | undefined): string | null {
     return text || null;
 }
 
+// ---------- cleaning settings ----------
+
+const SETTINGS: { key: RobotSetting; field: 'modeId' | 'suctionId' | 'waterId'; label: string }[] = [
+    { key: 'mode', field: 'modeId', label: 'Modus' },
+    { key: 'suction', field: 'suctionId', label: 'Saugkraft' },
+    { key: 'water', field: 'waterId', label: 'Wasser' },
+];
+
+/** The options of a setting: its value list, else the Dreame adapter's (for a Dreame datapoint). */
+function useSettingOptions(id: string | undefined, key: RobotSetting): [string, string][] {
+    const states = useStates(id);
+    const list = states && Object.keys(states).length ? states : id && dreameDevice(id) ? DREAME_SETTINGS[key] : null;
+    return list ? Object.entries(list).map(([v, l]) => [v, settingLabel(l)]) : [];
+}
+
+const same = (a: unknown, b: string) => a !== undefined && a !== null && String(a) === b;
+
+function SettingRow({ id, setting, label, hidden }: { id: string; setting: RobotSetting; label: string; hidden?: boolean }) {
+    const value = useStateValue(id);
+    const options = useSettingOptions(id, setting);
+    if (hidden || !options.length) return null;
+    return (
+        <div className="robot-setting">
+            <span>{label}</span>
+            <div className="robot-setting-options">
+                {options.map(([v, l]) => (
+                    <button
+                        key={v}
+                        className={same(value, v) ? 'on' : ''}
+                        aria-pressed={same(value, v)}
+                        onClick={() => setStateValue(id, /^-?\d+$/.test(v) ? Number(v) : v)}
+                    >
+                        {l}
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+/** Mode, suction and water as rows of buttons (only those the robot has; water hides while only vacuuming and so on). */
+export function RobotSettings({ b }: { b: RobotBehavior }) {
+    const mode = useStateValue(b.modeId || undefined);
+    const modeOptions = useSettingOptions(b.modeId || undefined, 'mode');
+    const hides = modeHides(modeOptions.find(([v]) => same(mode, v))?.[1]);
+    if (!b.modeId && !b.suctionId && !b.waterId) return null;
+    return (
+        <div className="robot-settings">
+            {SETTINGS.map(s => {
+                const id = b[s.field];
+                return id ? <SettingRow key={s.key} id={id} setting={s.key} label={s.label} hidden={hides === s.key} /> : null;
+            })}
+        </div>
+    );
+}
+
+/** Writes the chosen settings once more: some robots only take them right before a start. */
+function resendSettings(b: RobotBehavior) {
+    const { values } = useConnection.getState();
+    for (const id of [b.modeId, b.suctionId, b.waterId]) {
+        const v = id ? values[id]?.val : undefined;
+        if (id && v !== undefined && v !== null && v !== '') setStateValue(id, v);
+    }
+}
+
+const numberOf = (id: string | undefined) => {
+    const v = id ? useConnection.getState().values[id]?.val : undefined;
+    const n = typeof v === 'number' ? v : Number(v);
+    return v !== undefined && v !== null && v !== '' && Number.isFinite(n) ? n : undefined;
+};
+
 // ---------- the menu part ----------
 
-/** Below the buttons: status, "drive there" and "clean rooms". */
+/** Below the buttons: status, settings, "drive there", "clean rooms" and "clean a zone". */
 export function RobotMenuExtras({ b, objectId, close }: { b: RobotBehavior; objectId: string; close: () => void }) {
     const status = useRobotStatus(b);
-    const calibrated = (b.refs?.length ?? 0) >= 2;
     return (
         <div className="robot-menu">
             {status && <div className="robot-menu-status">{status}</div>}
+            <RobotSettings b={b} />
             {b.gotoXId && b.gotoYId && (
                 <button
-                    disabled={!calibrated}
-                    title={calibrated ? 'Danach auf den Boden tippen' : 'Erst im Editor kalibrieren'}
+                    disabled={!calibrated(b)}
+                    title={calibrated(b) ? 'Danach auf den Boden tippen' : 'Erst im Editor kalibrieren'}
                     onClick={() => {
                         startRobotPick('goto', objectId, b.id);
                         close();
@@ -111,7 +196,19 @@ export function RobotMenuExtras({ b, objectId, close }: { b: RobotBehavior; obje
                         close();
                     }}
                 >
-                    🧹 Räume saugen …
+                    🧹 Räume reinigen …
+                </button>
+            )}
+            {b.zoneId && (
+                <button
+                    disabled={!calibrated(b)}
+                    title={calibrated(b) ? 'Danach zwei gegenüberliegende Ecken auf dem Boden antippen' : 'Erst im Editor kalibrieren'}
+                    onClick={() => {
+                        startRobotPick('zone', objectId, b.id);
+                        close();
+                    }}
+                >
+                    ▭ Zone reinigen …
                 </button>
             )}
         </div>
@@ -144,13 +241,31 @@ export function sendRobotTo(b: RobotBehavior, objectId: string, at: Vec2): boole
 /** Cleans the chosen rooms (plan room names, or the robot's names for rooms not on the plan). */
 export function cleanRobotRooms(b: RobotBehavior, chosen: string[]) {
     if (!b.rooms?.length || !b.roomStartId) return;
+    resendSettings(b);
     for (const r of b.rooms) setStateValue(r.id, chosen.includes(r.plan ?? r.label));
     setTimeout(() => setStateValue(b.roomStartId!, true), 500);
 }
 
+/** Cleans zones (plan corners) with the chosen suction and water. */
+export function cleanRobotZones(b: RobotBehavior, zones: RobotZone[]): boolean {
+    const t = b.refs ? fitRobotTransform(b.refs, b.unit ?? 'mm', b.mirror, b.adjust) : null;
+    if (!t || !b.zoneId || !zones.length) return false;
+    resendSettings(b);
+    const cmd = dreameZoneCommand(
+        zones.map(z => zoneBox(t, z).box),
+        { suction: numberOf(b.suctionId), water: numberOf(b.waterId) },
+    );
+    setTimeout(() => setStateValue(b.zoneId!, cmd), 500);
+    return true;
+}
+
+/** Zones smaller than this (m) are taps that missed, not zones. */
+const MIN_ZONE = 0.3;
+const zoneOk = ([a, c]: RobotZone) => Math.abs(a[0] - c[0]) >= MIN_ZONE && Math.abs(a[1] - c[1]) >= MIN_ZONE;
+
 /** The bar at the bottom while picking: what to tap, the chosen rooms, start and cancel. */
 export function RobotPickBar() {
-    const { pick, rooms } = useRobotPick();
+    const { pick, rooms, corners } = useRobotPick();
     const robot = useEditor(s => (pick ? (findRobot(pick.objectId, pick.behaviorId, s.project.floors)?.b ?? null) : null));
     useEffect(() => {
         if (!pick) return;
@@ -161,10 +276,37 @@ export function RobotPickBar() {
     if (!pick || !robot) return null;
     const b = robot;
     const names = [...new Set((b.rooms ?? []).map(r => r.plan ?? r.label))];
+    const zones = cornerZones(corners);
     return (
         <div className="robot-pick-bar">
             {pick.mode === 'goto' ? (
                 <span>📍 Auf den Boden tippen, wohin der Roboter fahren soll</span>
+            ) : pick.mode === 'zone' ? (
+                <>
+                    <span>
+                        ▭{' '}
+                        {corners.length % 2
+                            ? 'Jetzt die gegenüberliegende Ecke antippen'
+                            : zones.length
+                              ? `${zones.length === 1 ? '1 Zone' : `${zones.length} Zonen`} – für eine weitere wieder zwei Ecken antippen`
+                              : 'Zwei gegenüberliegende Ecken der Zone auf dem Boden antippen'}
+                    </span>
+                    {corners.length > 0 && (
+                        <button title="Letzte Ecke zurücknehmen" onClick={() => useRobotPick.setState({ corners: corners.slice(0, -1) })}>
+                            ↶
+                        </button>
+                    )}
+                    <RobotSettings b={b} />
+                    <button
+                        className="primary"
+                        disabled={!zones.length}
+                        onClick={() => {
+                            if (cleanRobotZones(b, zones)) stopPick();
+                        }}
+                    >
+                        Starten
+                    </button>
+                </>
             ) : (
                 <>
                     <span>🧹 Räume antippen:</span>
@@ -179,6 +321,7 @@ export function RobotPickBar() {
                             </button>
                         ))}
                     </div>
+                    <RobotSettings b={b} />
                     <button
                         className="primary"
                         disabled={!rooms.length}
@@ -187,7 +330,7 @@ export function RobotPickBar() {
                             stopPick();
                         }}
                     >
-                        Saugen{rooms.length ? ` (${rooms.length})` : ''}
+                        Starten{rooms.length ? ` (${rooms.length})` : ''}
                     </button>
                 </>
             )}
@@ -227,9 +370,10 @@ function roomShape(poly: Vec2[]) {
 export function RobotPicker({ objectId, b, robotAt }: { objectId: string; b: RobotBehavior; robotAt: Vec2 | null }) {
     const pick = useRobotPick(s => (s.pick?.objectId === objectId && s.pick.behaviorId === b.id ? s.pick : null));
     const chosen = useRobotPick(s => s.rooms);
+    const corners = useRobotPick(s => (s.pick?.objectId === objectId ? s.corners : null));
     const target = useRobotPick(s => (s.target?.objectId === objectId ? s.target : null));
     const floor = useEditor(s => s.project.floors.find(f => f.objects[objectId]));
-    const { camera, gl, invalidate } = useThree();
+    const { camera, gl, events, invalidate } = useThree();
     const frame = useRef<THREE.Group>(null);
     const planRooms = useMemo(() => (floor && pick?.mode === 'rooms' ? detectRooms(floor).filter(r => r.meta) : []), [floor, pick?.mode]);
     const cleanable = useMemo(() => {
@@ -244,7 +388,11 @@ export function RobotPicker({ objectId, b, robotAt }: { objectId: string; b: Rob
             down = { x: e.clientX, y: e.clientY };
         };
         const onClick = (e: MouseEvent) => {
-            if (e.target !== gl.domElement) return;
+            // the floor, or a label lying over it (labels are drawn in the canvas' container)
+            const t = e.target as Node | null;
+            const connected = events.connected as unknown;
+            const container = connected instanceof HTMLElement ? connected : gl.domElement.parentElement;
+            if (t !== gl.domElement && !(container && t && container.contains(t))) return;
             // a drag (turning the view) is no tap
             if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return;
             const parent = frame.current?.parent;
@@ -254,6 +402,11 @@ export function RobotPicker({ objectId, b, robotAt }: { objectId: string; b: Rob
             if (!p) return;
             if (pick.mode === 'goto') {
                 if (sendRobotTo(b, objectId, p)) stopPick();
+            } else if (pick.mode === 'zone') {
+                const { corners } = useRobotPick.getState();
+                // the second corner of a zone too close to the first is a slip: it moves the first instead
+                if (corners.length % 2 && !zoneOk([corners[corners.length - 1], p])) useRobotPick.setState({ corners: [...corners.slice(0, -1), p] });
+                else useRobotPick.setState({ corners: [...corners, p] });
             } else {
                 const room = cleanable.find(r => pointInPolygon(p, r.polygon));
                 if (!room) return;
@@ -271,7 +424,7 @@ export function RobotPicker({ objectId, b, robotAt }: { objectId: string; b: Rob
             window.removeEventListener('click', onClick, true);
             document.body.classList.remove('robot-picking');
         };
-    }, [pick, gl, camera, b, objectId, cleanable, invalidate]);
+    }, [pick, gl, events, camera, b, objectId, cleanable, invalidate]);
 
     // the target counts as reached when the robot is close (or after five minutes)
     useEffect(() => {
@@ -282,7 +435,14 @@ export function RobotPicker({ objectId, b, robotAt }: { objectId: string; b: Rob
 
     const shapes = useMemo(() => cleanable.map(r => ({ name: r.meta!.name, geo: roomShape(r.polygon) })), [cleanable]);
     useEffect(() => () => shapes.forEach(s => s.geo.dispose()), [shapes]);
-    useEffect(() => invalidate(), [chosen, pick, target, invalidate]);
+    // the zones as the robot will clean them (boxes along its own map), and a lone first corner
+    const zoneShapes = useMemo(() => {
+        const t = pick?.mode === 'zone' && b.refs ? fitRobotTransform(b.refs, b.unit ?? 'mm', b.mirror, b.adjust) : null;
+        return t && corners ? cornerZones(corners).map(z => roomShape(zoneBox(t, z).outline)) : [];
+    }, [pick?.mode, corners, b.refs, b.unit, b.mirror, b.adjust]);
+    useEffect(() => () => zoneShapes.forEach(g => g.dispose()), [zoneShapes]);
+    const lone = pick?.mode === 'zone' && corners && corners.length % 2 ? corners[corners.length - 1] : null;
+    useEffect(() => invalidate(), [chosen, pick, target, corners, invalidate]);
 
     return (
         <group ref={frame}>
@@ -291,6 +451,17 @@ export function RobotPicker({ objectId, b, robotAt }: { objectId: string; b: Rob
                     <meshBasicMaterial color="#3d8bfd" transparent opacity={chosen.includes(s.name) ? 0.45 : 0.12} depthWrite={false} />
                 </mesh>
             ))}
+            {zoneShapes.map((g, i) => (
+                <mesh key={i} geometry={g} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} raycast={() => null} userData={{ noWalk: true }}>
+                    <meshBasicMaterial color="#3d8bfd" transparent opacity={0.4} depthWrite={false} />
+                </mesh>
+            ))}
+            {lone && (
+                <mesh rotation={[-Math.PI / 2, 0, 0]} position={[lone[0], 0.025, lone[1]]} raycast={() => null} userData={{ noWalk: true }}>
+                    <ringGeometry args={[0.06, 0.12, 24]} />
+                    <meshBasicMaterial color="#3d8bfd" transparent opacity={0.95} depthWrite={false} />
+                </mesh>
+            )}
             {target && (
                 <group position={[target.at[0], 0, target.at[1]]}>
                     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.025, 0]} raycast={() => null} userData={{ noWalk: true }}>
@@ -358,7 +529,7 @@ export function RobotTile({ item: i, live }: { item: MenuItem; live: boolean }) 
             {status && <span className="mi-state">{status}</span>}
             <div className="mi-robot-buttons">
                 {c.start && (
-                    <button title="Saugen" onClick={() => press(c.start)}>
+                    <button title="Start" onClick={() => press(c.start)}>
                         ▶
                     </button>
                 )}
@@ -378,7 +549,7 @@ export function RobotTile({ item: i, live }: { item: MenuItem; live: boolean }) 
                     </button>
                 )}
             </div>
-            {!small && (b.gotoXId || (b.rooms?.length && b.roomStartId)) && (
+            {!small && (b.gotoXId || (b.rooms?.length && b.roomStartId) || robotCanZone(b)) && (
                 <div className="mi-robot-buttons">
                     {b.gotoXId && b.gotoYId && (b.refs?.length ?? 0) >= 2 && (
                         <button title="Hinfahren: danach auf den Boden tippen" onClick={() => pick('goto')}>
@@ -386,8 +557,13 @@ export function RobotTile({ item: i, live }: { item: MenuItem; live: boolean }) 
                         </button>
                     )}
                     {!!b.rooms?.length && b.roomStartId && (
-                        <button title="Räume antippen, dann Saugen" onClick={() => pick('rooms')}>
+                        <button title="Räume antippen, dann Starten" onClick={() => pick('rooms')}>
                             🧹 Räume
+                        </button>
+                    )}
+                    {robotCanZone(b) && (
+                        <button title="Zone: zwei Ecken antippen, dann Starten" onClick={() => pick('zone')}>
+                            ▭ Zone
                         </button>
                     )}
                 </div>

@@ -273,7 +273,7 @@ function RobotControlFields({ b, update, device }: { b: RobotB; update: (p: Part
     const [busy, setBusy] = useState(false);
     const [note, setNote] = useState<string | null>(null);
     const commands = b.commands ?? {};
-    const configured = !!(b.statusId || Object.values(commands).some(Boolean) || b.gotoXId || b.rooms?.length);
+    const configured = !!(b.statusId || Object.values(commands).some(Boolean) || b.gotoXId || b.rooms?.length || b.modeId || b.zoneId);
 
     const setupDreame = async () => {
         if (!device || !backend?.getStates) return setNote('Keine ioBroker-Verbindung');
@@ -298,8 +298,17 @@ function RobotControlFields({ b, update, device }: { b: RobotB; update: (p: Part
                 gotoStartId: c.gotoStartId,
                 roomStartId: c.roomStartId,
                 rooms: rooms.length ? rooms : undefined,
+                modeId: c.modeId,
+                suctionId: c.suctionId,
+                waterId: c.waterId,
+                zoneId: c.zoneId,
             });
-            setNote(`${Object.keys(c.commands).length} Befehle, ${rooms.length} Räume (${rooms.filter(r => r.plan).length} im Plan zugeordnet) übernommen.`);
+            const settings = [c.modeId && 'Modus', c.suctionId && 'Saugkraft', c.waterId && 'Wasser', c.zoneId && 'Zonenreinigung'].filter(Boolean);
+            setNote(
+                `${Object.keys(c.commands).length} Befehle, ${rooms.length} Räume (${rooms.filter(r => r.plan).length} im Plan zugeordnet)` +
+                    (settings.length ? `, ${settings.join(', ')}` : '') +
+                    ' übernommen.',
+            );
         } catch (e) {
             setNote(e instanceof Error ? e.message : String(e));
         } finally {
@@ -312,7 +321,7 @@ function RobotControlFields({ b, update, device }: { b: RobotB; update: (p: Part
             <summary>
                 <strong>Steuerung &amp; Status</strong>
             </summary>
-            <div className="hint-small">Antippen des Roboters in der Ansicht öffnet ein Menü mit Status, Befehlen, „Hinfahren“ und „Räume saugen“.</div>
+            <div className="hint-small">Antippen des Roboters in der Ansicht öffnet ein Menü mit Status, Befehlen, Saugen/Wischen, „Hinfahren“, „Räume reinigen“ und „Zone reinigen“.</div>
             {device && (
                 <button onClick={() => void setupDreame()} disabled={busy}>
                     {busy ? 'Lade …' : '⚙ Dreame-Steuerung einrichten'}
@@ -329,7 +338,13 @@ function RobotControlFields({ b, update, device }: { b: RobotB; update: (p: Part
             <StateIdField label="Ziel x" value={b.gotoXId ?? ''} onChange={id => update({ gotoXId: id || undefined })} />
             <StateIdField label="Ziel y" value={b.gotoYId ?? ''} onChange={id => update({ gotoYId: id || undefined })} />
             <StateIdField label="Ziel anfahren" value={b.gotoStartId ?? ''} onChange={id => update({ gotoStartId: id || undefined })} />
-            <div className="hint-small">Räume saugen (je Raum ein Schalter, dann Start):</div>
+            <div className="hint-small">Reinigungsart (die Werte kommen aus der Werteliste des Datenpunkts):</div>
+            <StateIdField label="Modus (Saugen / Wischen …)" value={b.modeId ?? ''} onChange={id => update({ modeId: id || undefined })} />
+            <StateIdField label="Saugkraft" value={b.suctionId ?? ''} onChange={id => update({ suctionId: id || undefined })} />
+            <StateIdField label="Wassermenge" value={b.waterId ?? ''} onChange={id => update({ waterId: id || undefined })} />
+            <div className="hint-small">Zone reinigen (Dreame: remote.start-custom-clean; braucht die Kalibrierung):</div>
+            <StateIdField label="Zonenreinigung" value={b.zoneId ?? ''} onChange={id => update({ zoneId: id || undefined })} />
+            <div className="hint-small">Räume reinigen (je Raum ein Schalter, dann Start):</div>
             <StateIdField label="Raumreinigung starten" value={b.roomStartId ?? ''} onChange={id => update({ roomStartId: id || undefined })} />
             {!!b.rooms?.length && (
                 <div className="robot-rooms">

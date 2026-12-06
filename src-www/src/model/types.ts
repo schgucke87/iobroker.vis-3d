@@ -238,6 +238,12 @@ export type Behavior =
           /** Room cleaning: one switch per room (set true for the chosen ones), then start. */
           roomStartId?: string;
           rooms?: { id: string; label: string; plan?: string }[];
+          /** Cleaning settings, chosen in the view and written again right before a start: mode (vacuum / mop …), suction and water level. */
+          modeId?: string;
+          suctionId?: string;
+          waterId?: string;
+          /** Zone cleaning: the Dreame command datapoint (remote.start-custom-clean), written with the zones in robot map coordinates. */
+          zoneId?: string;
       }
     | {
           id: string;
