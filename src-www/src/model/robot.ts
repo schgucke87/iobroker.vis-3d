@@ -535,3 +535,22 @@ export function dreameRoomTypes(device: string, values: Record<string, StateValu
     }
     return out;
 }
+
+/** Dreame status numbers after which a zone task is over: ready, charging, off, sleeping. */
+const ZONE_DONE = new Set([0, 6, 10, 14, 17]);
+/** Dreame status "cleaning a zone". */
+const ZONE_RUNNING = 19;
+
+/**
+ * How a started zone task stands, from the robot's status: it runs once the
+ * status reported zone cleaning, and is over when it then reports ready /
+ * charging. Never reaching zone cleaning (the command did not take) or a
+ * very long task also ends it, so the zones do not stay forever.
+ */
+export function zoneTask(status: unknown, task: { since: number; running: boolean }, now = Date.now()): 'waiting' | 'running' | 'done' {
+    const n = typeof status === 'number' ? status : Number(status);
+    if (now - task.since > 6 * 3600_000) return 'done';
+    if (n === ZONE_RUNNING) return 'running';
+    if (task.running) return Number.isFinite(n) && ZONE_DONE.has(n) ? 'done' : 'running';
+    return now - task.since > 120_000 ? 'done' : 'waiting';
+}

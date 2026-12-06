@@ -11,7 +11,7 @@ import { useEditor } from '../model/store';
 import { getBackend, setStateValue, useConnection, useStateValue } from '../iobroker/connect';
 import { detectRooms } from '../geometry/rooms';
 import { pointInPolygon } from '../geometry/vec';
-import { DREAME_SETTINGS, dreameDevice, dreameZoneCommand, fitRobotTransform, modeHides, robotStatusText, settingLabel, zoneBox, type RobotSetting, type RobotZone } from '../model/robot';
+import { zoneTask, DREAME_SETTINGS, dreameDevice, dreameZoneCommand, fitRobotTransform, modeHides, robotStatusText, settingLabel, zoneBox, type RobotSetting, type RobotZone } from '../model/robot';
 import type { RobotBehavior } from './RobotView';
 
 type Mode = 'goto' | 'rooms' | 'zone';
@@ -23,7 +23,38 @@ export const useRobotPick = create<{
     /** Zone corners tapped so far (plan, m): each two make a zone. */
     corners: Vec2[];
     target: { objectId: string; at: Vec2; ts: number } | null;
-}>(() => ({ pick: null, rooms: [], corners: [], target: null }));
+    /** Zones being cleaned, per robot object: shown until the task is over (kept over a reload). */
+    tasks: Record<string, ZoneTaskState>;
+}>(() => ({ pick: null, rooms: [], corners: [], target: null, tasks: loadTasks() }));
+
+interface ZoneTaskState {
+    /** Outlines on the plan (m), as the robot cleans them. */
+    outlines: Vec2[][];
+    since: number;
+    /** The robot reported zone cleaning since. */
+    running: boolean;
+}
+
+const TASKS_KEY = 'vis3d.robotZones';
+function loadTasks(): Record<string, ZoneTaskState> {
+    try {
+        const v = JSON.parse(localStorage.getItem(TASKS_KEY) ?? '{}') as Record<string, ZoneTaskState>;
+        return v && typeof v === 'object' ? v : {};
+    } catch {
+        return {};
+    }
+}
+function setTask(objectId: string, task: ZoneTaskState | null) {
+    const tasks = { ...useRobotPick.getState().tasks };
+    if (task) tasks[objectId] = task;
+    else delete tasks[objectId];
+    useRobotPick.setState({ tasks });
+    try {
+        localStorage.setItem(TASKS_KEY, JSON.stringify(tasks));
+    } catch {
+        /* only for this visit */
+    }
+}
 
 export const startRobotPick = (mode: Mode, objectId: string, behaviorId: string) => useRobotPick.setState({ pick: { mode, objectId, behaviorId }, rooms: [], corners: [] });
 const stopPick = () => useRobotPick.setState({ pick: null, rooms: [], corners: [] });
@@ -247,7 +278,7 @@ export function cleanRobotRooms(b: RobotBehavior, chosen: string[]) {
 }
 
 /** Cleans zones (plan corners) with the chosen suction and water. */
-export function cleanRobotZones(b: RobotBehavior, zones: RobotZone[]): boolean {
+export function cleanRobotZones(b: RobotBehavior, objectId: string, zones: RobotZone[]): boolean {
     const t = b.refs ? fitRobotTransform(b.refs, b.unit ?? 'mm', b.mirror, b.adjust) : null;
     if (!t || !b.zoneId || !zones.length) return false;
     resendSettings(b);
@@ -256,6 +287,7 @@ export function cleanRobotZones(b: RobotBehavior, zones: RobotZone[]): boolean {
         { suction: numberOf(b.suctionId), water: numberOf(b.waterId) },
     );
     setTimeout(() => setStateValue(b.zoneId!, cmd), 500);
+    setTask(objectId, { outlines: zones.map(z => zoneBox(t, z).outline), since: Date.now(), running: false });
     return true;
 }
 
@@ -301,7 +333,7 @@ export function RobotPickBar() {
                         className="primary"
                         disabled={!zones.length}
                         onClick={() => {
-                            if (cleanRobotZones(b, zones)) stopPick();
+                            if (cleanRobotZones(b, pick.objectId, zones)) stopPick();
                         }}
                     >
                         Starten
@@ -441,8 +473,26 @@ export function RobotPicker({ objectId, b, robotAt }: { objectId: string; b: Rob
         return t && corners ? cornerZones(corners).map(z => roomShape(zoneBox(t, z).outline)) : [];
     }, [pick?.mode, corners, b.refs, b.unit, b.mirror, b.adjust]);
     useEffect(() => () => zoneShapes.forEach(g => g.dispose()), [zoneShapes]);
+
+    // a started zone task: its zones stay until the robot is done
+    const task = useRobotPick(s => s.tasks[objectId]);
+    const status = useStateValue(b.statusId || undefined);
+    useEffect(() => {
+        if (!task) return;
+        const check = () => {
+            const st = zoneTask(useConnection.getState().values[b.statusId ?? '']?.val, task);
+            if (st === 'done') setTask(objectId, null);
+            else if (st === 'running' && !task.running) setTask(objectId, { ...task, running: true });
+        };
+        check();
+        // also when the status does not change (never starts)
+        const timer = setInterval(check, 15_000);
+        return () => clearInterval(timer);
+    }, [task, status, b.statusId, objectId]);
+    const taskShapes = useMemo(() => (task ? task.outlines.map(o => ({ fill: roomShape(o), line: new THREE.BufferGeometry().setFromPoints(o.map(([x, y]) => new THREE.Vector3(x, 0.03, y))) })) : []), [task?.outlines]);
+    useEffect(() => () => taskShapes.forEach(g => (g.fill.dispose(), g.line.dispose())), [taskShapes]);
     const lone = pick?.mode === 'zone' && corners && corners.length % 2 ? corners[corners.length - 1] : null;
-    useEffect(() => invalidate(), [chosen, pick, target, corners, invalidate]);
+    useEffect(() => invalidate(), [chosen, pick, target, corners, taskShapes, invalidate]);
 
     return (
         <group ref={frame}>
@@ -455,6 +505,16 @@ export function RobotPicker({ objectId, b, robotAt }: { objectId: string; b: Rob
                 <mesh key={i} geometry={g} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} raycast={() => null} userData={{ noWalk: true }}>
                     <meshBasicMaterial color="#3d8bfd" transparent opacity={0.4} depthWrite={false} />
                 </mesh>
+            ))}
+            {taskShapes.map((g, i) => (
+                <group key={`task${i}`}>
+                    <mesh geometry={g.fill} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} raycast={() => null} userData={{ noWalk: true }}>
+                        <meshBasicMaterial color="#3d8bfd" transparent opacity={0.22} depthWrite={false} />
+                    </mesh>
+                    <lineLoop geometry={g.line} raycast={() => null} userData={{ noWalk: true }}>
+                        <lineBasicMaterial color="#3d8bfd" transparent opacity={0.9} depthWrite={false} />
+                    </lineLoop>
+                </group>
             ))}
             {lone && (
                 <mesh rotation={[-Math.PI / 2, 0, 0]} position={[lone[0], 0.025, lone[1]]} raycast={() => null} userData={{ noWalk: true }}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dreameControl, dreameDevice, dreameZoneCommand, modeHides, settingLabel, zoneBox, dreameRooms, dreameRoomSwitches, dreameRoomTypes, fitRobotTransform, matchRooms, parseRobotPosition, robotStatusText, roomNameScore } from './robot';
+import { zoneTask, dreameControl, dreameDevice, dreameZoneCommand, modeHides, settingLabel, zoneBox, dreameRooms, dreameRoomSwitches, dreameRoomTypes, fitRobotTransform, matchRooms, parseRobotPosition, robotStatusText, roomNameScore } from './robot';
 import { DEMO_ROBOT, demoRobotMap, demoRobotStates } from '../iobroker/demoRobot';
 import type { Vec2 } from './types';
 
@@ -205,5 +205,20 @@ describe('zones', () => {
         expect(JSON.parse(cmd[1].value)).toEqual({ areas: [[-1000, 200, 500, 1800, 1, 2, 3]] });
         const def = JSON.parse(JSON.parse(dreameZoneCommand([[0, 0, 1, 1]]))[1].value);
         expect(def.areas[0].slice(4)).toEqual([1, 1, 2]);
+    });
+});
+
+describe('zoneTask', () => {
+    const t0 = 1_000_000;
+    it('waits for the robot to start, runs, and ends when it is back', () => {
+        expect(zoneTask(6, { since: t0, running: false }, t0 + 5000)).toBe('waiting');
+        expect(zoneTask(19, { since: t0, running: false }, t0 + 5000)).toBe('running');
+        expect(zoneTask(1, { since: t0, running: true }, t0 + 60_000)).toBe('running');
+        expect(zoneTask(3, { since: t0, running: true }, t0 + 60_000)).toBe('running');
+        expect(zoneTask(6, { since: t0, running: true }, t0 + 60_000)).toBe('done');
+        expect(zoneTask('0', { since: t0, running: true }, t0 + 60_000)).toBe('done');
+    });
+    it('gives up when the robot never starts', () => {
+        expect(zoneTask(6, { since: t0, running: false }, t0 + 121_000)).toBe('done');
     });
 });

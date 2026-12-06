@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.48.1",
+    "version": "0.48.2",
     "news": {
+      "0.48.2": {
+        "en": "Robot vacuum: started zones stay visible until the robot is done",
+        "de": "Saugroboter: gestartete Zonen bleiben sichtbar, bis der Roboter fertig ist"
+      },
       "0.48.1": {
         "en": "Walk: room labels of the current storey shown, the current room at the top opens its menu",
         "de": "Rundgang: Raum-Labels des aktuellen Stockwerks sichtbar, der aktuelle Raum oben antippbar (öffnet sein Menü)"
@@ -78,10 +82,6 @@
       "0.40.0": {
         "en": "Robot vacuum control: menu with status and commands, tap to send it somewhere, tap rooms to clean, robot menu element",
         "de": "Saugroboter steuern: Menü mit Status und Befehlen, Hinfahren per Tippen, Räume antippen und saugen, Menüelement Saugroboter"
-      },
-      "0.39.0": {
-        "en": "Robot vacuum: live position in the building (Dreame and others), calibration via rooms, driving trail",
-        "de": "Saugroboter: Live-Position im Gebäude (Dreame und andere), Kalibrierung über Räume, Fahrspur"
       }
     },
     "titleLang": {
