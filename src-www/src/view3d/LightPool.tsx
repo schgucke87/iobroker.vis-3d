@@ -12,7 +12,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { INDOOR_DECAY } from './LightCulling';
+import { INDOOR_DECAY, indoorDecay } from './LightCulling';
 
 interface LampSource {
     marker: THREE.Object3D;
@@ -65,7 +65,8 @@ export function LightPool({ size }: { size: number }) {
             light.color.set(a.l.color);
             light.intensity = a.l.intensity;
             light.distance = a.l.range;
-            light.decay = a.l.decay;
+            // inside lamps light only their own room (the shader reads the room from the decay)
+            light.decay = a.l.decay === INDOOR_DECAY ? indoorDecay(a.pos.x, a.pos.y, a.pos.z) : a.l.decay;
         }
     });
     return (

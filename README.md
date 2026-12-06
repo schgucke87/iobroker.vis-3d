@@ -210,7 +210,7 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     darüber (Umweltbundesamt); PM2.5 grün bis 15 µg/m³ (WHO), gelb bis 35, rot darüber
   - **Bewegungsmelder**: der Boden des Raums leuchtet blau, das Label zeigt 🚶
   - **Rauchmelder**: bei Alarm blinkt der Raum rot, das Label meldet „🔥 Rauchalarm“
-  - Werte am Raum-Label **nebeneinander** (eine Zeile) oder **untereinander** – umschaltbar im Menü „🏷 Labels“ (pro Gerät)
+  - Werte am Raum-Label **untereinander** (Standard) oder **nebeneinander** (eine Zeile) – umschaltbar im Menü „🏷 Labels“ (pro Gerät)
 - **Menü am Raum-Label**: pro Raum ein eigenes Menü (Schalter, Taster, Messwerte, Regler, Thermostat, Texte, Kamerabilder) gestalten –
   in der Ansicht öffnet es sich beim Antippen des Raum-Labels (erkennbar am ☰)
 - Rollläden an Fenstern (Panzer fährt entsprechend der Position herunter)
@@ -305,6 +305,8 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
 - Wände: Standardfarbe innen und außen (Fassade) – welche Wandseite außen liegt, wird automatisch erkannt;
   jede Wandseite lässt sich einzeln färben (im Panel nach dem angrenzenden Raum benannt)
 - Böden: Parkett, Fliesen, Naturstein, Teppich oder einfarbig – als Standard und pro Raum, in beliebiger Farbe
+- Decken: eigene Farbe (Stil → Haus & Grundstück → Decken; Standard fast weiß) – die Unterseite des darüberliegenden
+  Stockwerks, zu sehen beim Rundgang
 - Objekte: Farbe pro Material des Modells (z. B. Bezug, Kissen und Füße eines Sofas), auch bei importierten Modellen
 - Objekte: **Texturen** pro Material (Eigenschaften → Texturen): die Textur eines importierten Modells behalten oder
   entfernen, ein Muster auflegen (Holz, Fliesen, Stein, Teppich, Pflaster, Kies, Rasen, Dachziegel – in der Farbe des
@@ -329,8 +331,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Stockwerke und Räume nahezu von oben, gerade ausgerichtet und formatfüllend ins Display eingepasst
 - Explosionsansicht (Stockwerke so weit auseinandergezogen, dass jedes Stockwerk ganz einsehbar ist; das Dach hebt
   im selben Abstand wie die Stockwerke ab und klappt auseinander)
-- **Lampen bleiben in ihrem Stockwerk**: Licht von Leuchten im Haus scheint nicht durch Decken ins nächste Geschoss
-  und nicht durch die Außenwände auf Fassade, Rasen oder Terrasse; Gartenleuchten scheinen nicht ins Haus
+- **Lampen bleiben in ihrem Raum**: Licht von Leuchten im Haus scheint nicht durch Decken ins nächste Geschoss,
+  nicht durch Innenwände in den Nachbarraum und nicht durch die Außenwände auf Fassade, Rasen oder Terrasse;
+  Gartenleuchten scheinen nicht ins Haus
   (Grundlage sind die geschlossenen Räume eines Geschosses)
 - **Sonne und Mond** am Himmel: bei „Tageszeit (live)“ an ihrer echten Position, der Mond in der aktuellen **Mondphase**
   (Sichel, Halbmond, Vollmond – auch bei Tag/Abendrot/Nacht); Wolken und Nebel verdecken sie, nachts kommt das Licht vom Mond

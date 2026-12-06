@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.48.2",
+    "version": "0.49.0",
     "news": {
+      "0.49.0": {
+        "en": "Light stays in its own room (not through inner walls either), ceiling colour, door threshold without flicker, room labels stacked by default",
+        "de": "Licht bleibt im eigenen Raum (auch nicht durch Innenwände), Deckenfarbe einstellbar, Türschwelle ohne Flimmern, Raum-Labels standardmäßig untereinander"
+      },
       "0.48.2": {
         "en": "Robot vacuum: started zones stay visible until the robot is done",
         "de": "Saugroboter: gestartete Zonen bleiben sichtbar, bis der Roboter fertig ist"
@@ -78,10 +82,6 @@
       "0.40.1": {
         "en": "Crash report: instead of a black screen the error is shown (to copy), or a note when the browser drops the 3D graphics",
         "de": "Absturz-Anzeige: statt schwarzem Bild erscheint die Fehlermeldung (zum Kopieren) bzw. ein Hinweis, wenn der Browser die 3D-Grafik beendet"
-      },
-      "0.40.0": {
-        "en": "Robot vacuum control: menu with status and commands, tap to send it somewhere, tap rooms to clean, robot menu element",
-        "de": "Saugroboter steuern: Menü mit Status und Befehlen, Hinfahren per Tippen, Räume antippen und saugen, Menüelement Saugroboter"
       }
     },
     "titleLang": {

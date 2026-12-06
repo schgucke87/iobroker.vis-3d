@@ -5,6 +5,7 @@ export const DEFAULT_STYLE: ProjectStyle = {
     wallExterior: '#e4e0d8',
     floorColor: '#d8c6a5',
     floorMaterial: 'plain',
+    ceilingColor: '#f6f4f0',
     groundColor: '#d6dccf',
     groundMaterial: 'plain',
     sky: 'color',

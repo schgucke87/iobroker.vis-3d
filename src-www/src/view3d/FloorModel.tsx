@@ -131,6 +131,14 @@ export function FloorModel(props: FloorModelProps) {
             for (const h of holes) pieces = pieces.flatMap(pc => subtractConvex(pc, h));
             const geos = pieces.map(pc => buildPrism(pc, -floor.slab, 0).toNonIndexed());
             const merged = geos.length ? mergeGeometries(geos, false) : new THREE.BufferGeometry();
+            // the pieces lie one after the other: keep their material groups (top, sides, ceiling)
+            if (merged) {
+                let at = 0;
+                for (const g of geos) {
+                    for (const gr of g.groups) merged.addGroup(at + gr.start, gr.count, gr.materialIndex);
+                    at += g.getAttribute('position').count;
+                }
+            }
             geos.forEach(g => g.dispose());
             return merged ?? new THREE.BufferGeometry();
         });
@@ -184,6 +192,8 @@ export function FloorModel(props: FloorModelProps) {
         const color = r.meta?.floorColor ?? (outdoor ? '#a39e94' : style.floorColor);
         return cached(`floor|${pattern}|${color}|${hover}`, () => surfaceMaterial(pattern, color, 1, { roughness: 0.8, ...glow }));
     };
+    /** The underside of the slab: the ceiling of the storey below (garden areas: the floor's own colour). */
+    const ceilingMat = cached(`ceiling|${style.ceilingColor}`, () => new THREE.MeshStandardMaterial({ color: style.ceilingColor, roughness: 0.95, metalness: 0 }));
     /** [right face, left face, edges] of a wall: its own colours, else the interior/exterior colour. */
     const wallMats = (id: string): THREE.Material[] => {
         if (id === props.selectedWallId) return [mats.wallSelected, mats.wallSelected, mats.wallSelected];
@@ -277,7 +287,10 @@ export function FloorModel(props: FloorModelProps) {
                     key={i}
                     room={r}
                     geometry={roomGeos[i]}
-                    material={heat => roomMat(r, i, heat)}
+                    material={heat => {
+                        const top = roomMat(r, i, heat);
+                        return floor.kind === 'outdoor' ? top : [top, top, ceilingMat];
+                    }}
                     heatmap={!!props.heatmap}
                     onClick={props.onRoomClick ? e => props.onRoomClick!(r, e) : undefined}
                     onPointerOver={props.onRoomHover ? e => (e.stopPropagation(), props.onRoomHover!(i)) : undefined}
@@ -310,7 +323,7 @@ export function FloorModel(props: FloorModelProps) {
 function RoomFloor(props: {
     room: DetectedRoom;
     geometry: THREE.BufferGeometry;
-    material: (heatColor?: string) => THREE.Material;
+    material: (heatColor?: string) => THREE.Material | THREE.Material[];
     heatmap: boolean;
     onClick?: (e: ThreeEvent<MouseEvent>) => void;
     onPointerOver?: (e: ThreeEvent<PointerEvent>) => void;
@@ -444,6 +457,9 @@ interface OpeningMats {
     shutter: THREE.Material;
 }
 
+/** Gap under a door leaf (m). */
+const LEAF_GAP = 0.008;
+
 function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame; opening: Opening; mats: OpeningMats; interactive?: boolean }) {
     const o = clampOpening(opening, frame);
     const [x, z] = pointOnWall(frame, o.offset);
@@ -549,8 +565,9 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
                 leavesOf(o, sw).map((lf, i) => (
                     // a door leaf turns around its hinge towards the swing side
                     <group key={i} position={[lf.hinge, 0, 0]} rotation={[0, lf.turn * THREE.MathUtils.degToRad(80 * doorSwing), 0]}>
-                        <mesh position={[(lf.dir * lf.width) / 2, (h - p) / 2, 0]} material={mats.leaf} castShadow userData={{ noWalk: true }}>
-                            <boxGeometry args={[lf.width, h - p, 0.04]} />
+                        {/* a little air under the leaf, like a real door (and it does not touch the floor) */}
+                        <mesh position={[(lf.dir * lf.width) / 2, LEAF_GAP + (h - p - LEAF_GAP) / 2, 0]} material={mats.leaf} castShadow userData={{ noWalk: true }}>
+                            <boxGeometry args={[lf.width, h - p - LEAF_GAP, 0.04]} />
                         </mesh>
                     </group>
                 ))}

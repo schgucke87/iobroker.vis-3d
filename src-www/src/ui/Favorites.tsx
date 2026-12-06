@@ -88,7 +88,7 @@ export type RoomLabelLayout = 'row' | 'column';
 
 export const useLabelFilter = create<{ hidden: string[]; roomLayout: RoomLabelLayout }>(() => ({
     hidden: load<string[]>('vis3d.hiddenLabels', []),
-    roomLayout: load<RoomLabelLayout>('vis3d.roomLabelLayout', 'row'),
+    roomLayout: load<RoomLabelLayout>('vis3d.roomLabelLayout', 'column'),
 }));
 
 export function setRoomLabelLayout(roomLayout: RoomLabelLayout) {

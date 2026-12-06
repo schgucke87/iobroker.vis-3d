@@ -159,6 +159,10 @@ export function StylePanel() {
                 </label>
                 <ColorField label="Farbe" value={project.style?.floorColor} fallback={style.floorColor} swatches={SWATCHES.floor} onChange={floorColor => set({ floorColor })} />
                 <div className="hint-small">Jeder Raum kann einen eigenen Bodenbelag bekommen (Raum anklicken).</div>
+
+                <h4 className="sub-head">Decken</h4>
+                <ColorField label="Farbe" value={project.style?.ceilingColor} fallback={style.ceilingColor} swatches={SWATCHES.wall} onChange={ceilingColor => set({ ceilingColor })} />
+                <div className="hint-small">Die Unterseite des darüberliegenden Stockwerks – zu sehen beim Rundgang.</div>
             </Section>
         </div>
     );

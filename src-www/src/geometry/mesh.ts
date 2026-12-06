@@ -45,7 +45,9 @@ export function buildWallGeometry(frame: WallFrame, bottom: number, top?: [numbe
         const x1 = o.offset + o.width / 2;
         // a door on the ground floor would touch the profile's bottom edge, which
         // breaks triangulation; keep a hairline of material instead
-        const y0 = Math.max(o.sill, bottom + 0.001);
+        // a door's threshold sinks a few millimetres below the floor, so the room's floor covers it
+        // (both at the same height flicker in the doorway)
+        const y0 = Math.max(o.sill > 0.001 ? o.sill : o.sill - THRESHOLD_DROP, bottom + 0.001);
         // under a sloping roof the opening must stay below the wall's top edge
         const y1 = Math.min(o.sill + o.height, Math.min(topAt(x0), topAt(x1), topAt(o.offset)) - 0.05);
         if (y1 <= y0 + 0.05) continue;
@@ -99,8 +101,22 @@ export function buildPrism(polygon: Vec2[], y0: number, y1: number): THREE.Buffe
     geo.rotateX(-Math.PI / 2);
     geo.translate(0, y0, 0);
     geo.computeVertexNormals();
+    // material groups: 0 the top, 1 the sides, 2 the underside (the ceiling of the room below).
+    // three puts both lids in one group, the underside's triangles first.
+    const lids = geo.groups.find(g => g.materialIndex === 0);
+    if (lids) {
+        const half = lids.count / 2;
+        const rest = geo.groups.filter(g => g !== lids);
+        geo.clearGroups();
+        geo.addGroup(lids.start, half, 2);
+        geo.addGroup(lids.start + half, half, 0);
+        for (const g of rest) geo.addGroup(g.start, g.count, g.materialIndex ?? 1);
+    }
     return geo;
 }
+
+/** How far a door's threshold lies below the floor (m). */
+export const THRESHOLD_DROP = 0.005;
 
 /** Rotation about Y that aligns local +X with the plan direction (dx, dy). */
 export const yawFor = (dir: Vec2): number => -Math.atan2(dir[1], dir[0]);

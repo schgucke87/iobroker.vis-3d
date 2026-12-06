@@ -538,6 +538,8 @@ export interface ProjectStyle {
     wallExterior: string;
     floorColor: string;
     floorMaterial: FloorMaterial;
+    /** Colour of the ceilings (the underside of the storey above), seen when walking through the house. */
+    ceilingColor: string;
     groundColor: string;
     groundMaterial: GroundMaterial;
     sky: SkyMode;
