@@ -149,13 +149,24 @@ export interface AiRequest {
     current?: CadDoc;
     /** Photo or sketch as a data URL. */
     image?: string;
+    /** Several photos / sketches of the same object (data URLs), e.g. from the front, the side and a sketch with sizes. */
+    images?: string[];
 }
+
+/** Most pictures sent with one request. */
+export const MAX_AI_IMAGES = 4;
+
+/** The request's pictures (image and images together, at most MAX_AI_IMAGES). */
+export const requestImages = (req: AiRequest): string[] => [...(req.image ? [req.image] : []), ...(req.images ?? [])].slice(0, MAX_AI_IMAGES);
 
 export class AiError extends Error {}
 
 function userText(req: AiRequest): string {
-    if (!req.current?.shapes.length) return req.prompt;
-    return `Here is the current model:\n${JSON.stringify({ parts: docToParts(req.current) })}\n\nChange it as follows: ${req.prompt}`;
+    const n = requestImages(req).length;
+    const pictures =
+        n > 1 ? `\n\nThe ${n} attached pictures all show this same object (different views, details or a sketch with sizes); combine what they show into one model.` : '';
+    if (!req.current?.shapes.length) return req.prompt + pictures;
+    return `Here is the current model:\n${JSON.stringify({ parts: docToParts(req.current) })}\n\nChange it as follows: ${req.prompt}${pictures}`;
 }
 
 async function readError(r: Response): Promise<string> {
@@ -179,7 +190,7 @@ function httpError(provider: AiProvider, status: number, message: string): AiErr
 
 async function callOpenAI(req: AiRequest, key: string, model: string, signal?: AbortSignal): Promise<string> {
     const content: unknown[] = [{ type: 'text', text: userText(req) }];
-    if (req.image) content.push({ type: 'image_url', image_url: { url: req.image } });
+    for (const url of requestImages(req)) content.push({ type: 'image_url', image_url: { url } });
     const r = await fetch('https://api.openai.com/v1/chat/completions', {
         method: 'POST',
         signal,
@@ -215,8 +226,8 @@ export function geminiSchema(s: unknown): unknown {
 
 async function callGemini(req: AiRequest, key: string, model: string, signal?: AbortSignal): Promise<string> {
     const parts: unknown[] = [{ text: userText(req) }];
-    if (req.image) {
-        const m = /^data:([^;]+);base64,(.*)$/.exec(req.image);
+    for (const url of requestImages(req)) {
+        const m = /^data:([^;]+);base64,(.*)$/.exec(url);
         if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
     }
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {

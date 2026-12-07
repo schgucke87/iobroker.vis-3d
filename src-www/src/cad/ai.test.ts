@@ -96,6 +96,24 @@ describe('AI providers', () => {
         expect(body.contents[0].parts[1].inlineData).toEqual({ mimeType: 'image/png', data: 'BBBB' });
     });
 
+    it('sends several pictures of the same object (at most four)', async () => {
+        const ok = () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(table) }, finish_reason: 'stop' }] }));
+        const fetchMock = vi.fn(async () => ok());
+        vi.stubGlobal('fetch', fetchMock);
+        const images = ['A', 'B', 'C', 'D', 'E'].map(x => `data:image/jpeg;base64,${x}`);
+        await generateDesign({ prompt: 'Sessel', images }, settings('openai'));
+        const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+        const content = body.messages[1].content as { type: string; text?: string; image_url?: { url: string } }[];
+        expect(content.filter(c => c.type === 'image_url').map(c => c.image_url!.url)).toEqual(images.slice(0, 4));
+        expect(content[0].text).toContain('4 attached pictures all show this same object');
+
+        const gem = vi.fn(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(table) }] }, finishReason: 'STOP' }] })));
+        vi.stubGlobal('fetch', gem);
+        await generateDesign({ prompt: 'Sessel', images: images.slice(0, 2) }, settings('gemini'));
+        const g = JSON.parse((gem.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+        expect(g.contents[0].parts.slice(1).map((p: { inlineData: { data: string } }) => p.inlineData.data)).toEqual(['A', 'B']);
+    });
+
     it('explains errors in German', async () => {
         vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: { message: 'Incorrect API key' } }), { status: 401 })));
         await expect(generateDesign({ prompt: 'x' }, settings('openai'))).rejects.toThrow(/API-Schlüssel ungültig/);

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.49.0",
+    "version": "0.49.1",
     "news": {
+      "0.49.1": {
+        "en": "AI generator: up to 4 photos/sketches at once",
+        "de": "KI-Generator: bis zu 4 Fotos/Skizzen auf einmal"
+      },
       "0.49.0": {
         "en": "Light stays in its own room (not through inner walls either), ceiling colour, door threshold without flicker, room labels stacked by default",
         "de": "Licht bleibt im eigenen Raum (auch nicht durch Innenwände), Deckenfarbe einstellbar, Türschwelle ohne Flimmern, Raum-Labels standardmäßig untereinander"
@@ -78,10 +82,6 @@
       "0.40.2": {
         "en": "Fixed a crash when selecting a room without a name (comfort range)",
         "de": "Absturz behoben beim Auswählen eines Raums ohne Namen (Wohlfühlbereich)"
-      },
-      "0.40.1": {
-        "en": "Crash report: instead of a black screen the error is shown (to copy), or a note when the browser drops the 3D graphics",
-        "de": "Absturz-Anzeige: statt schwarzem Bild erscheint die Fehlermeldung (zum Kopieren) bzw. ein Hinweis, wenn der Browser die 3D-Grafik beendet"
       }
     },
     "titleLang": {

@@ -282,7 +282,7 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Teileliste mit Ein-/Ausblenden, „Auf Boden absetzen“ (D)
 - Möbel-Editor: Teile und Gruppen **spiegeln** (links/rechts mit M, vorne/hinten mit Umschalt+M)
 - **Objekte per KI erzeugen** (Bibliothek → „✨ Mit KI erzeugen …“ oder „✨ KI“ im Möbel-Editor): Beschreibung
-  (optional mit Foto oder Skizze) → ChatGPT (OpenAI) oder Gemini (Google) baut das Objekt aus Grundkörpern, Bohrungen
+  (optional mit bis zu 4 Fotos oder Skizzen desselben Objekts, z. B. von vorn, von der Seite und eine Skizze mit Maßen) → ChatGPT (OpenAI) oder Gemini (Google) baut das Objekt aus Grundkörpern, Bohrungen
   und Gruppen; danach ganz normal im Möbel-Editor weiterbearbeiten oder per KI ändern lassen („Beine länger, Platte
   weiß“). Eigener API-Schlüssel nötig – er wird nur im Browser gespeichert, nicht im Projekt; Modell frei wählbar
 - Modell-Import auch als **ZIP** (z. B. OBJ mit MTL und Texturen in Unterordnern)

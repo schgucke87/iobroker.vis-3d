@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AI_PROVIDERS, AiError, generateDesign, loadAiSettings, saveAiSettings, type AiDesign, type AiProvider, type AiSettings } from './ai';
+import { AI_PROVIDERS, MAX_AI_IMAGES, AiError, generateDesign, loadAiSettings, saveAiSettings, type AiDesign, type AiProvider, type AiSettings } from './ai';
 import type { CadDoc } from './types';
 
 const EXAMPLES = [
@@ -17,7 +17,7 @@ const EXAMPLES = [
 export function AiPanel(props: { doc: CadDoc; onResult: (doc: CadDoc, design: AiDesign) => void; onClose: () => void }) {
     const [settings, setSettings] = useState<AiSettings>(loadAiSettings);
     const [prompt, setPrompt] = useState('');
-    const [image, setImage] = useState<string | null>(null);
+    const [images, setImages] = useState<string[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [note, setNote] = useState<string | null>(null);
@@ -39,7 +39,7 @@ export function AiPanel(props: { doc: CadDoc; onResult: (doc: CadDoc, design: Ai
         setNote(null);
         abort.current = new AbortController();
         try {
-            const { doc, design } = await generateDesign({ prompt: prompt.trim(), current: change ? props.doc : undefined, image: image ?? undefined }, settings, abort.current.signal);
+            const { doc, design } = await generateDesign({ prompt: prompt.trim(), current: change ? props.doc : undefined, images }, settings, abort.current.signal);
             props.onResult(doc, design);
             setNote(design.note || `${doc.shapes.length} Teile erzeugt.`);
         } catch (e) {
@@ -50,25 +50,28 @@ export function AiPanel(props: { doc: CadDoc; onResult: (doc: CadDoc, design: Ai
         }
     };
 
-    const pickImage = () => {
+    const pickImages = () => {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = 'image/*';
+        input.multiple = true;
         input.onchange = () => {
-            const f = input.files?.[0];
-            if (!f) return;
-            // downscale large photos: smaller uploads, the model needs no more detail
-            const img = new Image();
-            img.onload = () => {
-                const s = Math.min(1, 1024 / Math.max(img.width, img.height));
-                const c = document.createElement('canvas');
-                c.width = Math.round(img.width * s);
-                c.height = Math.round(img.height * s);
-                c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-                setImage(c.toDataURL('image/jpeg', 0.85));
-                URL.revokeObjectURL(img.src);
-            };
-            img.src = URL.createObjectURL(f);
+            const files = [...(input.files ?? [])].slice(0, MAX_AI_IMAGES);
+            for (const f of files) {
+                // downscale large photos: smaller uploads, the model needs no more detail
+                const img = new Image();
+                img.onload = () => {
+                    const s = Math.min(1, 1024 / Math.max(img.width, img.height));
+                    const c = document.createElement('canvas');
+                    c.width = Math.round(img.width * s);
+                    c.height = Math.round(img.height * s);
+                    c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+                    const url = c.toDataURL('image/jpeg', 0.85);
+                    setImages(list => (list.length >= MAX_AI_IMAGES ? list : [...list, url]));
+                    URL.revokeObjectURL(img.src);
+                };
+                img.src = URL.createObjectURL(f);
+            }
         };
         input.click();
     };
@@ -145,17 +148,21 @@ export function AiPanel(props: { doc: CadDoc; onResult: (doc: CadDoc, design: Ai
                 </div>
             )}
             <div className="ai-actions">
-                <button onClick={pickImage} disabled={busy} title="Foto oder Skizze als Vorlage mitschicken">
-                    📷 {image ? 'Bild ersetzen' : 'Foto/Skizze'}
+                <button
+                    onClick={pickImages}
+                    disabled={busy || images.length >= MAX_AI_IMAGES}
+                    title={`Fotos oder Skizzen als Vorlage mitschicken (bis zu ${MAX_AI_IMAGES}, z. B. von vorn, von der Seite und eine Skizze mit Maßen)`}
+                >
+                    📷 {images.length ? `Bild hinzufügen (${images.length}/${MAX_AI_IMAGES})` : 'Fotos/Skizzen'}
                 </button>
-                {image && (
-                    <span className="ai-thumb">
-                        <img src={image} alt="" />
-                        <button className="small link" onClick={() => setImage(null)}>
-                            entfernen
+                {images.map((url, i) => (
+                    <span key={i} className="ai-thumb">
+                        <img src={url} alt="" />
+                        <button className="small link" title="Bild entfernen" onClick={() => setImages(list => list.filter((_, j) => j !== i))}>
+                            ✕
                         </button>
                     </span>
-                )}
+                ))}
                 <div className="spacer" />
                 {busy ? (
                     <>
