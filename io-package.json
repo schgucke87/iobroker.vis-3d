@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.50.2",
+    "version": "0.50.3",
     "news": {
+      "0.50.3": {
+        "en": "System status: waiting time before reporting, per kind of problem",
+        "de": "Systemstatus: Wartezeit bis zur Meldung pro Fehlerart einstellbar"
+      },
       "0.50.2": {
         "en": "System status: groups in the problem list can be folded; choose which kinds of problems are reported",
         "de": "Systemstatus: Gruppen im Fehlerfenster einklappbar; wählbar, welche Fehlerarten gemeldet werden"
@@ -78,10 +82,6 @@
       "0.42.0": {
         "en": "Exploded view adjustable (tilt, spacing); new menu element Music for Squeezebox players (squeezeboxrpc)",
         "de": "Explosionsdarstellung einstellbar (Neigung, Abstand); neues Menüelement Musik für Squeezebox-Player (squeezeboxrpc)"
-      },
-      "0.41.0": {
-        "en": "View & camera: adjustable tilt for storey/room/building, choosable start view (building, explosion, storey, saved camera)",
-        "de": "Ansicht & Kamera: Neigung für Stockwerk/Raum/Gebäude einstellbar, Startansicht wählbar (Gebäude, Explosion, Stockwerk, gespeicherter Kamerapunkt)"
       }
     },
     "titleLang": {

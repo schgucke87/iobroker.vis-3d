@@ -87,6 +87,10 @@ describe('healthProblems', () => {
         expect(healthProblems(sources, values, { battery: 30, ignore: ['connection:shelly.0'] }, NOW).map(x => x.key)).toEqual(['battery:zigbee.0.abc']);
         // only the chosen kinds
         expect(healthProblems(sources, values, { battery: 30, kinds: ['battery'] }, NOW).map(x => x.key)).toEqual(['battery:zigbee.0.abc']);
+        // a waiting time per kind: offline only after 10 minutes, batteries at once
+        const ten = { 'zigbee.0.abc.available': { val: false, ack: true, ts: NOW - 5 * 60000 }, 'zigbee.0.abc.battery': fresh(5) };
+        expect(healthProblems(sources, ten, { delay: { offline: 10, battery: 0 } }, NOW).map(x => x.key)).toEqual(['battery:zigbee.0.abc']);
+        expect(healthProblems(sources, ten, { delay: { offline: 4 } }, NOW).map(x => x.key)).toEqual(['offline:zigbee.0.abc']);
         // the last change counts, not the last update
         const lc = { 'zigbee.0.abc.available': { val: false, ack: true, ts: NOW, lc: NOW - HEALTH_GRACE * 2 } };
         expect(healthProblems(sources, lc, {}, NOW).map(x => x.key)).toEqual(['offline:zigbee.0.abc']);

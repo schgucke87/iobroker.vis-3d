@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { setExtraSubscriptions, useConnection } from '../iobroker/connect';
 import type { DatapointInfo, InstanceInfo } from '../iobroker/backend';
-import { DEFAULT_BATTERY_LIMIT, kindEnabled, SOURCE_PROBLEM, healthProblems, healthSources, problemMatcher, PROBLEM_GROUPS, sinceText, type HealthSource, type Problem, type ProblemKind } from '../model/health';
+import { DEFAULT_BATTERY_LIMIT, kindDelay, kindEnabled, MAX_DELAY_MIN, SOURCE_PROBLEM, healthProblems, healthSources, problemMatcher, PROBLEM_GROUPS, sinceText, type HealthSource, type Problem, type ProblemKind } from '../model/health';
 import { useEditor } from '../model/store';
 import { dreameDevice } from '../model/robot';
 import type { HealthSettings, Project } from '../model/types';
@@ -302,7 +302,8 @@ export function HealthSettingsPanel() {
                 <>
                     <h4 className="sub-head">Melden</h4>
                     {PROBLEM_GROUPS.map(g => (
-                        <label key={g.kind} className="field check">
+                        <Fragment key={g.kind}>
+                        <label className="field check">
                             <input
                                 type="checkbox"
                                 checked={kindEnabled(settings, g.kind)}
@@ -316,22 +317,40 @@ export function HealthSettingsPanel() {
                                 {g.icon} {KIND_HINTS[g.kind]}
                             </span>
                         </label>
+                        {kindEnabled(settings, g.kind) && g.kind === 'battery' && (
+                            <label className="health-delay">
+                                <span>unter</span>
+                                <input
+                                    type="number"
+                                    min={1}
+                                    max={90}
+                                    value={settings.battery ?? DEFAULT_BATTERY_LIMIT}
+                                    onChange={e => update({ battery: Math.max(1, Math.min(90, Number(e.target.value) || DEFAULT_BATTERY_LIMIT)) })}
+                                />
+                                <span>%</span>
+                            </label>
+                        )}
+                        {kindEnabled(settings, g.kind) && (
+                            <label className="health-delay">
+                                <span title="Erst melden, wenn das Problem so lange besteht">⏱ nach</span>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={MAX_DELAY_MIN}
+                                        step={1}
+                                        value={kindDelay(settings, g.kind) / 60000}
+                                        onChange={e => {
+                                            const v = Number(e.target.value);
+                                            if (!Number.isFinite(v)) return;
+                                            update({ delay: { ...settings.delay, [g.kind]: Math.max(0, Math.min(MAX_DELAY_MIN, Math.round(v))) } });
+                                        }}
+                                    />
+                                <span>Min.</span>
+                            </label>
+                        )}
+                        </Fragment>
                     ))}
-                    {kindEnabled(settings, 'battery') && (
-                    <label className="field">
-                        <span>Batterie schwach unter</span>
-                        <span className="input-unit">
-                            <input
-                                type="number"
-                                min={1}
-                                max={90}
-                                value={settings.battery ?? DEFAULT_BATTERY_LIMIT}
-                                onChange={e => update({ battery: Math.max(1, Math.min(90, Number(e.target.value) || DEFAULT_BATTERY_LIMIT)) })}
-                            />
-                            <em>%</em>
-                        </span>
-                    </label>
-                    )}
+                    <div className="hint-small">Ein Problem wird erst gemeldet, wenn es so lange ununterbrochen besteht (0 = sofort).</div>
                     {problems.length > 0 && <h4 className="sub-head">Aktuelle Probleme</h4>}
                     {problems.length > 0 && <div className="hint-small">Haken entfernen, um ein Problem nicht mehr zu melden.</div>}
                     {problems.map(p => (

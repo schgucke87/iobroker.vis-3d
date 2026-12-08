@@ -536,6 +536,8 @@ export interface HealthSettings {
     ignore?: string[];
     /** Kinds of problems that are reported (unset: all). */
     kinds?: ('adapter' | 'offline' | 'battery' | 'error')[];
+    /** Minutes a problem must last before it is reported, per kind (default 2). */
+    delay?: Partial<Record<'adapter' | 'offline' | 'battery' | 'error', number>>;
 }
 
 export interface ProjectStyle {

@@ -45,6 +45,14 @@ export interface Problem {
 
 /** A problem must last this long before it is reported. */
 export const HEALTH_GRACE = 2 * 60 * 1000;
+/** Longest waiting time that can be set (minutes): one week. */
+export const MAX_DELAY_MIN = 7 * 24 * 60;
+
+/** How long (ms) a problem of this kind must last before it is reported. */
+export function kindDelay(settings: HealthSettings, kind: ProblemKind): number {
+    const min = settings.delay?.[kind];
+    return typeof min === 'number' && Number.isFinite(min) ? Math.max(0, Math.min(MAX_DELAY_MIN, min)) * 60000 : HEALTH_GRACE;
+}
 export const DEFAULT_BATTERY_LIMIT = 20;
 
 export const PROBLEM_GROUPS: { kind: ProblemKind; label: string; icon: string }[] = [
@@ -145,7 +153,7 @@ export function healthProblems(
     const found = new Map<string, Problem>();
     const add = (p: Problem, s: StateInfo) => {
         const since = p.since ?? s.lc ?? s.ts;
-        if (since && now - since < HEALTH_GRACE) return;
+        if (since && now - since < kindDelay(settings, p.kind)) return;
         if (ignore.has(p.key) || found.has(p.key)) return;
         found.set(p.key, { ...p, since });
     };

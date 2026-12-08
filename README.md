@@ -354,10 +354,11 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Homematic `STICKY_UNREACH` zählt nicht, es bleibt bis zum Quittieren gesetzt),
   schwache Batterien (`indicator.lowbat`, `LOWBAT` oder `value.battery` unter einer einstellbaren Schwelle, Standard 20 %)
   und Saugroboter, die einen Fehler melden. Ist der **Device-Watcher**-Adapter installiert, werden dessen Listen
-  (`offlineList`, `lowBatteryList`) verwendet. Ein Problem wird erst gemeldet, wenn es länger als 2 Minuten besteht.
+  (`offlineList`, `lowBatteryList`) verwendet.
   Anzeige: Chip oben rechts („✓ System ok“ / „⚠ 3 Probleme“) mit gruppierter Liste (Gerät, Raum, seit wann, auslösender Datenpunkt), ⚠ an
   betroffenen Objekten und Raum-Labels in 3D sowie das Menüelement **Systemstatus** für Favoriten und Menüs.
   Welche Arten gemeldet werden (Adapter, Geräte offline, Batterie, Gerätefehler), ist einzeln wählbar – z. B. nur Batterien.
+  Pro Art lässt sich einstellen, wie lange ein Problem bestehen muss, bevor es gemeldet wird (Standard 2 Minuten, 0 = sofort).
   Die Gruppen im Fehlerfenster lassen sich einklappen (merkt sich das Gerät).
   Einzelne Meldungen lassen sich ausblenden, die ganze Funktion abschalten
 - Raumbeschriftungen, Fenster und Türen
