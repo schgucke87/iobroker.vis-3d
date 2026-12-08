@@ -1327,3 +1327,4 @@ body.robot-picking canvas { cursor: crosshair !important; }
     transform: translateY(-60%);
 }
 .value-labels-3d .health-badge { transform: none; }
+.health-source { font-size: 10.5px; color: var(--muted); font-family: ui-monospace, monospace; overflow-wrap: anywhere; opacity: 0.8; }

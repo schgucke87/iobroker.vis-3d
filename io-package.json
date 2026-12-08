@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.50.0",
+    "version": "0.50.1",
     "news": {
+      "0.50.1": {
+        "en": "System status: Homematic STICKY_UNREACH no longer reports a device as offline; the list shows the triggering datapoint",
+        "de": "Systemstatus: Homematic STICKY_UNREACH meldet kein Gerät mehr als offline; die Liste zeigt den auslösenden Datenpunkt"
+      },
       "0.50.0": {
         "en": "System status: detects stopped adapters, offline devices, low batteries and device errors; chip, list, 3D badges and tile",
         "de": "Systemstatus: erkennt gestoppte Adapter, offline Geräte, schwache Batterien und Gerätefehler; Chip, Liste, ⚠ in 3D und Kachel"
@@ -78,10 +82,6 @@
       "0.40.4": {
         "en": "No false \"3D graphics lost\" notice when the editor switches to 2D",
         "de": "Kein Fehlalarm „3D-Grafik verloren“ mehr beim Umschalten des Editors auf 2D"
-      },
-      "0.40.3": {
-        "en": "Robot calibration: pairs that do not fit the others are detected and left out; oversized robot rooms are flagged",
-        "de": "Saugroboter-Kalibrierung: Punktpaare, die nicht zu den anderen passen, werden erkannt und ignoriert; zu große Roboter-Räume werden markiert"
       }
     },
     "titleLang": {

@@ -69,6 +69,9 @@ export function sourceKind(dp: DatapointInfo): HealthSourceKind | null {
     const role = (dp.role ?? '').toLowerCase();
     const last = lastPart(dp.id).toUpperCase();
     if (dp.id.startsWith('system.')) return null;
+    // Homematic STICKY_UNREACH stays true until acknowledged, even when the device answers again (older hm-rpc
+    // versions created it with the role indicator.unreach, and existing objects keep their role)
+    if (last.includes('STICKY') || role.includes('sticky')) return null;
     if (role === 'indicator.unreach' || role === 'indicator.maintenance.unreach' || last === 'UNREACH') return 'unreach';
     if (role === 'indicator.lowbat' || role === 'indicator.maintenance.lowbat' || last === 'LOWBAT' || last === 'LOW_BAT') return 'lowbat';
     if ((role === 'indicator.reachable' || role === 'indicator.connected') && !INSTANCE_CONNECTION.test(dp.id)) return 'reachable';

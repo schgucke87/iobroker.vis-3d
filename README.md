@@ -350,11 +350,12 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   `influxdb.0`, `sql.0`) – dort für jeden Zählerstand die Aufzeichnung aktivieren
 - **🩺 Systemstatus** (Gestaltung → Systemstatus): erkennt technische Probleme im Smarthome automatisch – gestoppte
   Adapter (`system.adapter.X.alive`) und Adapter ohne Verbindung (`X.info.connection`), nicht erreichbare Geräte
-  (`indicator.unreach`, `indicator.maintenance.unreach`, `UNREACH`, `indicator.reachable`/`indicator.connected` = false),
+  (`indicator.unreach`, `indicator.maintenance.unreach`, `UNREACH`, `indicator.reachable`/`indicator.connected` = false;
+  Homematic `STICKY_UNREACH` zählt nicht, es bleibt bis zum Quittieren gesetzt),
   schwache Batterien (`indicator.lowbat`, `LOWBAT` oder `value.battery` unter einer einstellbaren Schwelle, Standard 20 %)
   und Saugroboter, die einen Fehler melden. Ist der **Device-Watcher**-Adapter installiert, werden dessen Listen
   (`offlineList`, `lowBatteryList`) verwendet. Ein Problem wird erst gemeldet, wenn es länger als 2 Minuten besteht.
-  Anzeige: Chip oben rechts („✓ System ok“ / „⚠ 3 Probleme“) mit gruppierter Liste (Gerät, Raum, seit wann), ⚠ an
+  Anzeige: Chip oben rechts („✓ System ok“ / „⚠ 3 Probleme“) mit gruppierter Liste (Gerät, Raum, seit wann, auslösender Datenpunkt), ⚠ an
   betroffenen Objekten und Raum-Labels in 3D sowie das Menüelement **Systemstatus** für Favoriten und Menüs.
   Einzelne Meldungen lassen sich ausblenden, die ganze Funktion abschalten
 - Raumbeschriftungen, Fenster und Türen

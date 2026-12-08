@@ -220,6 +220,7 @@ export function HealthList({ limit }: { limit?: number }) {
                                     {p.room && ` · ${p.room}`}
                                     {p.since ? ` · ${sinceText(p.since, now)}` : ''}
                                 </span>
+                                {!limit && p.sourceId && <span className="health-source">{p.sourceId}</span>}
                             </div>
                         ))}
                     </section>

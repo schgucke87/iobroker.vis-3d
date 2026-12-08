@@ -11,6 +11,8 @@ describe('healthSources', () => {
     const points = [
         dp('zigbee.0.abc.available', 'indicator.reachable', { deviceId: 'zigbee.0.abc', device: 'Sensor Bad', rooms: ['Bad'] }),
         dp('hm-rpc.0.X1.0.UNREACH', 'indicator.maintenance.unreach', { deviceId: 'hm-rpc.0.X1', device: 'Thermostat' }),
+        dp('hm-rpc.0.X1.0.STICKY_UNREACH', 'indicator.unreach', { deviceId: 'hm-rpc.0.X1', device: 'Thermostat' }),
+        dp('hm-rpc.0.X2.0.STICKY_UNREACH', 'indicator.unreach.sticky', { deviceId: 'hm-rpc.0.X2', device: 'Aktor' }),
         dp('hm-rpc.0.X1.0.LOWBAT', 'indicator.maintenance.lowbat', { deviceId: 'hm-rpc.0.X1', device: 'Thermostat' }),
         dp('zigbee.0.abc.battery', 'value.battery', { unit: '%', deviceId: 'zigbee.0.abc', device: 'Sensor Bad' }),
         dp('modbus.0.soc', 'value.battery', { unit: '%' }),
