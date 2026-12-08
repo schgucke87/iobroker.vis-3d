@@ -115,6 +115,22 @@ export function healthSources(datapoints: DatapointInfo[], instances: InstanceIn
     return out;
 }
 
+/** Which problem kind a source reports. */
+export const SOURCE_PROBLEM: Record<HealthSourceKind, ProblemKind> = {
+    alive: 'adapter',
+    connection: 'adapter',
+    unreach: 'offline',
+    reachable: 'offline',
+    dwOffline: 'offline',
+    lowbat: 'battery',
+    battery: 'battery',
+    dwBattery: 'battery',
+    robot: 'error',
+};
+
+/** Whether a problem kind is reported with these settings. */
+export const kindEnabled = (settings: HealthSettings, kind: ProblemKind) => !settings.kinds || settings.kinds.includes(kind);
+
 const KIND_ORDER: Record<ProblemKind, number> = { adapter: 0, offline: 1, battery: 2, error: 3 };
 
 /** The current problems, from the sources' values. */
@@ -137,6 +153,7 @@ export function healthProblems(
     // adapters first: a stopped adapter is not also "not connected"
     const ordered = [...sources].sort((a, b) => Number(b.kind === 'alive') - Number(a.kind === 'alive'));
     for (const src of ordered) {
+        if (!kindEnabled(settings, SOURCE_PROBLEM[src.kind])) continue;
         const s = values[src.id];
         if (!s) continue;
         const v = s.val;

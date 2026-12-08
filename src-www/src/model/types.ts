@@ -534,6 +534,8 @@ export interface HealthSettings {
     battery?: number;
     /** Problem keys that are not reported. */
     ignore?: string[];
+    /** Kinds of problems that are reported (unset: all). */
+    kinds?: ('adapter' | 'offline' | 'battery' | 'error')[];
 }
 
 export interface ProjectStyle {

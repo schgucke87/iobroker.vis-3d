@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { setExtraSubscriptions, useConnection } from '../iobroker/connect';
 import type { DatapointInfo, InstanceInfo } from '../iobroker/backend';
-import { DEFAULT_BATTERY_LIMIT, healthProblems, healthSources, problemMatcher, PROBLEM_GROUPS, sinceText, type HealthSource, type Problem } from '../model/health';
+import { DEFAULT_BATTERY_LIMIT, kindEnabled, SOURCE_PROBLEM, healthProblems, healthSources, problemMatcher, PROBLEM_GROUPS, sinceText, type HealthSource, type Problem, type ProblemKind } from '../model/health';
 import { useEditor } from '../model/store';
 import { dreameDevice } from '../model/robot';
 import type { HealthSettings, Project } from '../model/types';
@@ -80,7 +80,8 @@ export function HealthMonitor() {
     const settingsKey = JSON.stringify(healthSettings(project));
 
     useEffect(() => {
-        setExtraSubscriptions(sources.map(s => s.id));
+        const settings0 = JSON.parse(settingsKey) as HealthSettings;
+        setExtraSubscriptions(sources.filter(s => kindEnabled(settings0, SOURCE_PROBLEM[s.kind])).map(s => s.id));
         const settings = JSON.parse(settingsKey) as HealthSettings;
         const withDevice = (datapoints ?? []).filter(d => d.deviceId);
         let last = '';
@@ -179,7 +180,17 @@ function HealthDialog() {
     );
 }
 
-/** The problems grouped by kind. */
+const FOLDED_KEY = 'vis3d.healthFolded';
+function loadFolded(): string[] {
+    try {
+        const v = JSON.parse(localStorage.getItem(FOLDED_KEY) ?? '[]');
+        return Array.isArray(v) ? v : [];
+    } catch {
+        return [];
+    }
+}
+
+/** The problems grouped by kind (groups fold away in the full list; remembered on this device). */
 export function HealthList({ limit }: { limit?: number }) {
     const problems = useHealth(s => s.problems);
     const sources = useHealth(s => s.sources);
@@ -188,6 +199,16 @@ export function HealthList({ limit }: { limit?: number }) {
         const t = setInterval(() => setNow(Date.now()), 30000);
         return () => clearInterval(t);
     }, []);
+    const [folded, setFolded] = useState<string[]>(loadFolded);
+    const toggle = (kind: string) => {
+        const next = folded.includes(kind) ? folded.filter(k => k !== kind) : [...folded, kind];
+        setFolded(next);
+        try {
+            localStorage.setItem(FOLDED_KEY, JSON.stringify(next));
+        } catch {
+            /* not stored: folded for this visit only */
+        }
+    };
     if (!problems.length)
         return (
             <div className="health-ok">
@@ -208,10 +229,12 @@ export function HealthList({ limit }: { limit?: number }) {
                     <section key={g.kind}>
                         {!limit && (
                             <h3>
-                                {g.icon} {g.label} ({problems.filter(p => p.kind === g.kind).length})
+                                <button className="health-group" onClick={() => toggle(g.kind)} aria-expanded={!folded.includes(g.kind)}>
+                                    <span className="chev">{folded.includes(g.kind) ? '▸' : '▾'}</span> {g.icon} {g.label} ({problems.filter(p => p.kind === g.kind).length})
+                                </button>
                             </h3>
                         )}
-                        {items.map(p => (
+                        {!(!limit && folded.includes(g.kind)) && items.map(p => (
                             <div key={p.key} className={`health-item ${p.kind}`}>
                                 {limit && <span className="health-icon">{g.icon}</span>}
                                 <span className="health-title">{p.title}</span>
@@ -254,7 +277,14 @@ export function HealthTile({ label, live, rows = 2 }: { label: string; live: boo
     );
 }
 
-/** Editor → Stil: switch, battery threshold, ignored problems. */
+const KIND_HINTS: Record<ProblemKind, string> = {
+    adapter: 'Adapter gestoppt / ohne Verbindung',
+    offline: 'Geräte nicht erreichbar',
+    battery: 'Batterie schwach',
+    error: 'Gerätefehler (Saugroboter)',
+};
+
+/** Editor → Stil: switch, kinds, battery threshold, ignored problems. */
 export function HealthSettingsPanel() {
     const project = useEditor(s => s.project);
     const settings = healthSettings(project);
@@ -270,6 +300,24 @@ export function HealthSettingsPanel() {
             <div className="hint-small">Erkennt gestoppte Adapter, nicht erreichbare Geräte, schwache Batterien und Gerätefehler (z. B. Saugroboter). Ist der Device-Watcher-Adapter installiert, werden seine Listen verwendet.</div>
             {settings.enabled !== false && (
                 <>
+                    <h4 className="sub-head">Melden</h4>
+                    {PROBLEM_GROUPS.map(g => (
+                        <label key={g.kind} className="field check">
+                            <input
+                                type="checkbox"
+                                checked={kindEnabled(settings, g.kind)}
+                                onChange={e => {
+                                    const cur = PROBLEM_GROUPS.map(x => x.kind).filter(k => kindEnabled(settings, k));
+                                    const next = e.target.checked ? [...cur, g.kind] : cur.filter(k => k !== g.kind);
+                                    update({ kinds: next.length === PROBLEM_GROUPS.length ? undefined : next });
+                                }}
+                            />
+                            <span>
+                                {g.icon} {KIND_HINTS[g.kind]}
+                            </span>
+                        </label>
+                    ))}
+                    {kindEnabled(settings, 'battery') && (
                     <label className="field">
                         <span>Batterie schwach unter</span>
                         <span className="input-unit">
@@ -283,6 +331,7 @@ export function HealthSettingsPanel() {
                             <em>%</em>
                         </span>
                     </label>
+                    )}
                     {problems.length > 0 && <h4 className="sub-head">Aktuelle Probleme</h4>}
                     {problems.length > 0 && <div className="hint-small">Haken entfernen, um ein Problem nicht mehr zu melden.</div>}
                     {problems.map(p => (

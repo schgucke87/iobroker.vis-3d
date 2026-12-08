@@ -1328,3 +1328,11 @@ body.robot-picking canvas { cursor: crosshair !important; }
 }
 .value-labels-3d .health-badge { transform: none; }
 .health-source { font-size: 10.5px; color: var(--muted); font-family: ui-monospace, monospace; overflow-wrap: anywhere; opacity: 0.8; }
+.health-list h3 .health-group {
+    all: unset; cursor: pointer; display: flex; align-items: center; gap: 4px; width: 100%;
+    font: inherit; text-transform: inherit; letter-spacing: inherit; color: inherit;
+}
+.health-list h3 .health-group:hover { color: var(--text); }
+.health-list h3 .health-group:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.health-group .chev { width: 10px; display: inline-block; }
+.health-settings .check input { flex: none; }

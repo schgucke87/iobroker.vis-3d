@@ -357,6 +357,8 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   (`offlineList`, `lowBatteryList`) verwendet. Ein Problem wird erst gemeldet, wenn es länger als 2 Minuten besteht.
   Anzeige: Chip oben rechts („✓ System ok“ / „⚠ 3 Probleme“) mit gruppierter Liste (Gerät, Raum, seit wann, auslösender Datenpunkt), ⚠ an
   betroffenen Objekten und Raum-Labels in 3D sowie das Menüelement **Systemstatus** für Favoriten und Menüs.
+  Welche Arten gemeldet werden (Adapter, Geräte offline, Batterie, Gerätefehler), ist einzeln wählbar – z. B. nur Batterien.
+  Die Gruppen im Fehlerfenster lassen sich einklappen (merkt sich das Gerät).
   Einzelne Meldungen lassen sich ausblenden, die ganze Funktion abschalten
 - Raumbeschriftungen, Fenster und Türen
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); in der Ansicht lassen sich **Tageszeit

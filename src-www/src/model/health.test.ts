@@ -85,6 +85,8 @@ describe('healthProblems', () => {
         const values = { 'zigbee.0.abc.available': fresh(false), 'zigbee.0.abc.battery': old(25), 'system.adapter.shelly.0.alive': old(true), 'shelly.0.info.connection': old(false) };
         expect(healthProblems(sources, values, {}, NOW).map(x => x.key)).toEqual(['connection:shelly.0']);
         expect(healthProblems(sources, values, { battery: 30, ignore: ['connection:shelly.0'] }, NOW).map(x => x.key)).toEqual(['battery:zigbee.0.abc']);
+        // only the chosen kinds
+        expect(healthProblems(sources, values, { battery: 30, kinds: ['battery'] }, NOW).map(x => x.key)).toEqual(['battery:zigbee.0.abc']);
         // the last change counts, not the last update
         const lc = { 'zigbee.0.abc.available': { val: false, ack: true, ts: NOW, lc: NOW - HEALTH_GRACE * 2 } };
         expect(healthProblems(sources, lc, {}, NOW).map(x => x.key)).toEqual(['offline:zigbee.0.abc']);
