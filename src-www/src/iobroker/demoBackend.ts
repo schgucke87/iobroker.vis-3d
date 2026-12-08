@@ -190,8 +190,17 @@ export class DemoBackend implements Backend {
 
     constructor() {
         const now = Date.now();
+        // problems in the demo started at a fixed moment (kept in the browser), so "since" stays the same after a reload
+        let start = now;
+        try {
+            start = Number(localStorage.getItem('vis3d.demoStart')) || now;
+            if (now - start > 12 * 3600000) start = now;
+            localStorage.setItem('vis3d.demoStart', String(start));
+        } catch {
+            /* not stored: starts now */
+        }
         for (const p of POINTS) {
-            const ts = now - (p.age ?? 0) * 60000;
+            const ts = p.age ? start - p.age * 60000 : now;
             this.states.set(p.id, { val: p.val, ack: true, ts, lc: ts });
         }
         this.meters();

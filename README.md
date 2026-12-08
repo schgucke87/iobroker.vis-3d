@@ -360,6 +360,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Welche Arten gemeldet werden (Adapter, Geräte offline, Batterie, Gerätefehler), ist einzeln wählbar – z. B. nur Batterien.
   Pro Art lässt sich einstellen, wie lange ein Problem bestehen muss, bevor es gemeldet wird (Standard 2 Minuten, 0 = sofort).
   Die Gruppen im Fehlerfenster lassen sich einklappen (merkt sich das Gerät).
+  Meldungen lassen sich im Fehlerfenster **quittieren** (einzeln oder „Alle quittieren“): sie bleiben ausgegraut in der Liste,
+  zählen aber nicht mehr für Chip, Kachel und ⚠ in 3D. Tritt der Fehler neu auf, ist er wieder offen. Die Quittierungen
+  liegen in der ioBroker-Dateiablage (`vis-3d.0/health-ack.json`) und gelten so für alle Bildschirme; ein Filter
+  zeigt alle, nur offene oder nur quittierte Meldungen.
   Einzelne Meldungen lassen sich ausblenden, die ganze Funktion abschalten
 - Raumbeschriftungen, Fenster und Türen
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); in der Ansicht lassen sich **Tageszeit

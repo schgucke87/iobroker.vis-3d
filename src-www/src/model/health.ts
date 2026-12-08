@@ -41,6 +41,41 @@ export interface Problem {
     deviceId?: string;
     /** The datapoint that reports it. */
     sourceId?: string;
+    /** Acknowledged: still listed, but no longer counted or marked in 3D. */
+    acked?: boolean;
+}
+
+/** Acknowledged problems: key → the occurrence (since) and when it was acknowledged. */
+export type HealthAcks = Record<string, { since: number; at: number; /** the reporting datapoint */ source?: string }>;
+
+/** Acknowledgements are forgotten after this time. */
+export const ACK_KEEP = 30 * 24 * 3600 * 1000;
+
+/**
+ * Marks acknowledged problems. An acknowledgement holds for the occurrence it was
+ * given for: when the problem goes away and comes back, it is open again.
+ */
+export function applyAcks(problems: Problem[], acks: HealthAcks): Problem[] {
+    return problems.map(p => {
+        const a = acks[p.key];
+        return a && (p.since ?? 0) <= a.since ? { ...p, acked: true } : p;
+    });
+}
+
+/**
+ * Acknowledgements whose problem is gone: the reporting datapoint's value is known and
+ * no longer a problem. They are taken back, so the problem counts again when it returns.
+ */
+export function solvedAcks(acks: HealthAcks, problems: Problem[], values: Record<string, unknown>): string[] {
+    const current = new Set(problems.map(p => p.key));
+    return Object.entries(acks)
+        .filter(([k, a]) => !current.has(k) && !!a.source && values[a.source] !== undefined)
+        .map(([k]) => k);
+}
+
+/** Acknowledgements without the old ones. */
+export function pruneAcks(acks: HealthAcks, now = Date.now()): HealthAcks {
+    return Object.fromEntries(Object.entries(acks).filter(([, a]) => a && typeof a.at === 'number' && now - a.at < ACK_KEEP));
 }
 
 /** A problem must last this long before it is reported. */

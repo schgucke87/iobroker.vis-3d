@@ -1,9 +1,18 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
-import { setExtraSubscriptions, useConnection } from '../iobroker/connect';
+import { getBackend, setExtraSubscriptions, useConnection } from '../iobroker/connect';
 import type { DatapointInfo, InstanceInfo } from '../iobroker/backend';
-import { DEFAULT_BATTERY_LIMIT, kindDelay, kindEnabled, MAX_DELAY_MIN, SOURCE_PROBLEM, healthProblems, healthSources, problemMatcher, PROBLEM_GROUPS, sinceText, type HealthSource, type Problem, type ProblemKind } from '../model/health';
+import {
+    applyAcks,
+    pruneAcks,
+    solvedAcks,
+    type HealthAcks,
+    DEFAULT_BATTERY_LIMIT, kindDelay, kindEnabled, MAX_DELAY_MIN, SOURCE_PROBLEM, healthProblems, healthSources, problemMatcher, PROBLEM_GROUPS, sinceText,
+    type HealthSource,
+    type Problem,
+    type ProblemKind,
+} from '../model/health';
 import { useEditor } from '../model/store';
 import { dreameDevice } from '../model/robot';
 import type { HealthSettings, Project } from '../model/types';
@@ -18,13 +27,94 @@ interface HealthState {
     datapoints: DatapointInfo[] | null;
     instances: InstanceInfo[];
     sources: HealthSource[];
+    /** Current problems, acknowledged ones marked (acked). */
     problems: Problem[];
-    /** Finds the problem a datapoint belongs to. */
+    /** Current problems before acknowledgements. */
+    raw: Problem[];
+    acks: HealthAcks;
+    /** Datapoints with their device (to find the problem of a datapoint). */
+    withDevice: { id: string; deviceId?: string }[];
+    /** Finds the open (not acknowledged) problem a datapoint belongs to. */
     match: (id: string | undefined) => Problem | undefined;
     open: boolean;
 }
 
-export const useHealth = create<HealthState>(() => ({ datapoints: null, instances: [], sources: [], problems: [], match: () => undefined, open: false }));
+export const useHealth = create<HealthState>(() => ({
+    datapoints: null,
+    instances: [],
+    sources: [],
+    problems: [],
+    raw: [],
+    acks: {},
+    withDevice: [],
+    match: () => undefined,
+    open: false,
+}));
+
+/** Puts the problems together with the acknowledgements into the store. */
+function publish(patch: Partial<Pick<HealthState, 'raw' | 'acks' | 'withDevice' | 'sources'>>) {
+    const st = { ...useHealth.getState(), ...patch };
+    const problems = applyAcks(st.raw, st.acks);
+    useHealth.setState({
+        ...patch,
+        problems,
+        match: problemMatcher(
+            problems.filter(p => !p.acked),
+            st.withDevice,
+        ),
+    });
+}
+
+export const openProblems = (ps: Problem[]) => ps.filter(p => !p.acked);
+
+// ---------- acknowledgements: in ioBroker's file storage (shared by all screens), else in the browser ----------
+
+const ACK_FILE = 'health-ack.json';
+const ACK_LOCAL = 'vis3d.healthAck';
+
+async function readAcks(): Promise<HealthAcks> {
+    const files = getBackend()?.files;
+    try {
+        const text = files ? await files.readText(ACK_FILE) : localStorage.getItem(ACK_LOCAL);
+        const v = text ? JSON.parse(text) : {};
+        return v && typeof v === 'object' && !Array.isArray(v) ? pruneAcks(v as HealthAcks) : {};
+    } catch {
+        return {};
+    }
+}
+
+async function writeAcks(acks: HealthAcks) {
+    const files = getBackend()?.files;
+    const text = JSON.stringify(acks);
+    try {
+        if (files) await files.writeText(ACK_FILE, text);
+        else localStorage.setItem(ACK_LOCAL, text);
+    } catch {
+        /* not stored: holds until the page is reloaded */
+    }
+}
+
+/** Acknowledges problems (or takes the acknowledgement back). Reads the stored list first, so other screens' changes stay. */
+export async function ackProblems(keys: string[], ack = true) {
+    const now = Date.now();
+    const local = { ...useHealth.getState().acks };
+    const problems = useHealth.getState().raw;
+    const change = (acks: HealthAcks) => {
+        for (const k of keys) {
+            if (!ack) delete acks[k];
+            else {
+                const p = problems.find(x => x.key === k);
+                acks[k] = { since: p?.since ?? 0, at: now, ...(p?.sourceId ? { source: p.sourceId } : {}) };
+            }
+        }
+        return acks;
+    };
+    // show it at once, then merge with what is stored
+    publish({ acks: change(local) });
+    const merged = change(await readAcks());
+    publish({ acks: merged });
+    await writeAcks(merged);
+}
 
 export const openHealth = (open = true) => useHealth.setState({ open });
 
@@ -72,6 +162,19 @@ export function HealthMonitor() {
         };
     }, [backend, enabled]);
 
+    // acknowledgements: at the start and now and then (another screen may have acknowledged something)
+    useEffect(() => {
+        if (!backend || !enabled) return;
+        let alive = true;
+        const load = () => void readAcks().then(acks => alive && JSON.stringify(acks) !== JSON.stringify(useHealth.getState().acks) && publish({ acks }));
+        load();
+        const t = setInterval(load, 60000);
+        return () => {
+            alive = false;
+            clearInterval(t);
+        };
+    }, [backend, enabled]);
+
     const optionsKey = JSON.stringify(projectOptions(project));
     const sources = useMemo(
         () => (enabled && datapoints ? healthSources(datapoints, instances, JSON.parse(optionsKey)) : []),
@@ -86,11 +189,14 @@ export function HealthMonitor() {
         const withDevice = (datapoints ?? []).filter(d => d.deviceId);
         let last = '';
         const compute = () => {
-            const problems = healthProblems(sources, useConnection.getState().values, settings);
-            const key = JSON.stringify(problems);
+            const raw = healthProblems(sources, useConnection.getState().values, settings);
+            const key = JSON.stringify(raw);
             if (key === last) return;
             last = key;
-            useHealth.setState({ sources, problems, match: problemMatcher(problems, withDevice) });
+            publish({ sources, raw, withDevice });
+            // fixed in the meantime: the acknowledgement is no longer needed
+            const solved = solvedAcks(useHealth.getState().acks, raw, useConnection.getState().values);
+            if (solved.length) void ackProblems(solved, false);
         };
         compute();
         // values change often: look again at most every 2 s, and regularly for the waiting time
@@ -109,7 +215,7 @@ export function HealthMonitor() {
             clearInterval(timer);
             clearTimeout(queued);
             setExtraSubscriptions([]);
-            useHealth.setState({ problems: [], match: () => undefined });
+            publish({ raw: [] });
         };
     }, [sources, settingsKey, datapoints]);
 
@@ -133,7 +239,7 @@ export function useRoomProblems(name: string | undefined, ids: (string | undefin
     return useMemo(() => {
         const n = name?.trim().toLowerCase();
         const out = new Set<Problem>();
-        for (const p of problems) if (p.kind !== 'adapter' && n && p.room?.trim().toLowerCase() === n) out.add(p);
+        for (const p of problems) if (!p.acked && p.kind !== 'adapter' && n && p.room?.trim().toLowerCase() === n) out.add(p);
         for (const id of ids) {
             const p = match(id);
             if (p) out.add(p);
@@ -149,15 +255,19 @@ export const problemTooltip = (ps: Problem[]) => ps.map(p => `${problemIcon(p)} 
 export function HealthChip() {
     const enabled = useEditor(s => healthEnabled(s.project));
     const loaded = useHealth(s => s.datapoints !== null);
-    const problems = useHealth(s => s.problems);
+    const all = useHealth(s => s.problems);
     if (!enabled || !loaded) return null;
+    const problems = openProblems(all);
     const n = problems.length;
+    const acked = all.length - n;
     return (
-        <>
-            <button className={`health-chip${n ? ' warn' : ''}`} onClick={() => openHealth()} title={n ? problemTooltip(problems) : 'Keine technischen Probleme erkannt'}>
-                {n ? `⚠ ${n} ${n === 1 ? 'Problem' : 'Probleme'}` : '✓ System ok'}
-            </button>
-        </>
+        <button
+            className={`health-chip${n ? ' warn' : ''}`}
+            onClick={() => openHealth()}
+            title={n ? problemTooltip(problems) : acked ? `${acked} quittierte Meldung${acked === 1 ? '' : 'en'}` : 'Keine technischen Probleme erkannt'}
+        >
+            {n ? `⚠ ${n} ${n === 1 ? 'Problem' : 'Probleme'}` : acked ? `✓ ${acked} quittiert` : '✓ System ok'}
+        </button>
     );
 }
 
@@ -169,6 +279,8 @@ function HealthDialog() {
             <div className="modal health-dialog" onClick={e => e.stopPropagation()}>
                 <header>
                     <h2>🩺 Systemstatus</h2>
+                    <span className="spacer" />
+                    <AckAllButton />
                     <button onClick={() => openHealth(false)} aria-label="Schließen">
                         ✕
                     </button>
@@ -178,6 +290,28 @@ function HealthDialog() {
         </div>,
         document.body,
     );
+}
+
+function AckAllButton() {
+    const open = useHealth(s => openProblems(s.problems).map(p => p.key).join('\n'));
+    if (!open) return null;
+    return (
+        <button className="health-ack-all" onClick={() => void ackProblems(open.split('\n'))} title="Alle offenen Meldungen quittieren">
+            ✓ Alle quittieren
+        </button>
+    );
+}
+
+type AckFilter = 'all' | 'open' | 'acked';
+const FILTERS: Record<AckFilter, string> = { all: 'Alle', open: 'Offen', acked: 'Quittiert' };
+const FILTER_KEY = 'vis3d.healthFilter';
+function loadFilter(): AckFilter {
+    try {
+        const v = localStorage.getItem(FILTER_KEY);
+        return v === 'open' || v === 'acked' ? v : 'all';
+    } catch {
+        return 'all';
+    }
 }
 
 const FOLDED_KEY = 'vis3d.healthFolded';
@@ -192,7 +326,19 @@ function loadFolded(): string[] {
 
 /** The problems grouped by kind (groups fold away in the full list; remembered on this device). */
 export function HealthList({ limit }: { limit?: number }) {
-    const problems = useHealth(s => s.problems);
+    const all = useHealth(s => s.problems);
+    // the tile shows only open problems; the full list puts the acknowledged ones last in each group
+    const [filter, setFilterState] = useState<AckFilter>(loadFilter);
+    const setFilter = (f: AckFilter) => {
+        setFilterState(f);
+        try {
+            localStorage.setItem(FILTER_KEY, f);
+        } catch {
+            /* not stored: for this visit only */
+        }
+    };
+    const sorted = [...openProblems(all), ...all.filter(p => p.acked)];
+    const problems = limit ? openProblems(all) : sorted.filter(p => filter === 'all' || (filter === 'acked') === !!p.acked);
     const sources = useHealth(s => s.sources);
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -209,6 +355,24 @@ export function HealthList({ limit }: { limit?: number }) {
             /* not stored: folded for this visit only */
         }
     };
+    if (!problems.length && limit && all.length)
+        return <div className="health-ok">✓ {all.length} quittiert</div>;
+    const filterBar = !limit && all.length > 0 && (
+        <div className="health-filter" role="group" aria-label="Filter">
+            {(Object.keys(FILTERS) as AckFilter[]).map(f => (
+                <button key={f} className={filter === f ? 'active' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                    {FILTERS[f]} ({f === 'all' ? all.length : all.filter(p => (f === 'acked') === !!p.acked).length})
+                </button>
+            ))}
+        </div>
+    );
+    if (!problems.length && filterBar)
+        return (
+            <div className="health-list">
+                {filterBar}
+                <div className="health-empty">{filter === 'open' ? 'Keine offenen Meldungen – alles quittiert.' : 'Keine quittierten Meldungen.'}</div>
+            </div>
+        );
     if (!problems.length)
         return (
             <div className="health-ok">
@@ -222,6 +386,7 @@ export function HealthList({ limit }: { limit?: number }) {
     const shown = limit ? problems.slice(0, limit) : problems;
     return (
         <div className="health-list">
+            {filterBar}
             {PROBLEM_GROUPS.map(g => {
                 const items = shown.filter(p => p.kind === g.kind);
                 if (!items.length) return null;
@@ -230,14 +395,23 @@ export function HealthList({ limit }: { limit?: number }) {
                         {!limit && (
                             <h3>
                                 <button className="health-group" onClick={() => toggle(g.kind)} aria-expanded={!folded.includes(g.kind)}>
-                                    <span className="chev">{folded.includes(g.kind) ? '▸' : '▾'}</span> {g.icon} {g.label} ({problems.filter(p => p.kind === g.kind).length})
+                                    <span className="chev">{folded.includes(g.kind) ? '▸' : '▾'}</span> {g.icon} {g.label} ({groupCount(problems.filter(p => p.kind === g.kind))})
                                 </button>
                             </h3>
                         )}
                         {!(!limit && folded.includes(g.kind)) && items.map(p => (
-                            <div key={p.key} className={`health-item ${p.kind}`}>
+                            <div key={p.key} className={`health-item ${p.kind}${p.acked ? ' acked' : ''}`}>
                                 {limit && <span className="health-icon">{g.icon}</span>}
                                 <span className="health-title">{p.title}</span>
+                                {!limit && (
+                                    <button
+                                        className="health-ack"
+                                        onClick={() => void ackProblems([p.key], !p.acked)}
+                                        title={p.acked ? 'Quittierung zurücknehmen' : 'Quittieren: nicht mehr zählen, bis der Fehler neu auftritt'}
+                                    >
+                                        {p.acked ? '↺ quittiert' : '✓ Quittieren'}
+                                    </button>
+                                )}
                                 <span className="health-detail">
                                     {p.detail}
                                     {p.room && ` · ${p.room}`}
@@ -254,11 +428,18 @@ export function HealthList({ limit }: { limit?: number }) {
     );
 }
 
+/** "2" or "1 offen · 1 quittiert". */
+function groupCount(ps: Problem[]): string {
+    const acked = ps.filter(p => p.acked).length;
+    if (!acked) return String(ps.length);
+    return ps.length === acked ? `${acked} quittiert` : `${ps.length - acked} offen · ${acked} quittiert`;
+}
+
 /** Favourites / menu tile: the summary and the first problems; a tap opens the list. */
 export function HealthTile({ label, live, rows = 2 }: { label: string; live: boolean; rows?: number }) {
     const enabled = useEditor(s => healthEnabled(s.project));
     const loaded = useHealth(s => s.datapoints !== null);
-    const n = useHealth(s => s.problems.length);
+    const n = useHealth(s => openProblems(s.problems).length);
     return (
         <div
             className={`menu-item mi-health${n && enabled ? ' warn' : ''}`}

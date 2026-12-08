@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DatapointInfo, StateInfo } from '../iobroker/backend';
-import { HEALTH_GRACE, healthProblems, healthSources, problemMatcher, robotError, sinceText, watcherList } from './health';
+import { applyAcks, HEALTH_GRACE, pruneAcks, solvedAcks, healthProblems, healthSources, problemMatcher, robotError, sinceText, watcherList } from './health';
 
 const dp = (id: string, role: string, extra: Partial<DatapointInfo> = {}): DatapointInfo => ({ id, name: id, role, rooms: [], functions: [], ...extra });
 const NOW = 10_000_000;
@@ -125,5 +125,17 @@ describe('helpers', () => {
         expect(sinceText(NOW - 5 * 60000, NOW)).toBe('seit 5 Min.');
         expect(sinceText(NOW - 3 * 3600000, NOW)).toBe('seit 3 Std.');
         expect(sinceText(NOW - 3 * 86400000, NOW)).toBe('seit 3 Tagen');
+    });
+
+    it('acknowledges one occurrence of a problem', () => {
+        const p = { key: 'offline:x', kind: 'offline' as const, title: 'x', detail: '', since: 1000 };
+        expect(applyAcks([p], { 'offline:x': { since: 1000, at: 5000 } })[0].acked).toBe(true);
+        // back again later: open again
+        expect(applyAcks([{ ...p, since: 9000 }], { 'offline:x': { since: 1000, at: 5000 } })[0].acked).toBeUndefined();
+        // solved (value known, problem gone): taken back; value not loaded yet: kept
+        const acks = { 'offline:x': { since: 1000, at: 5000, source: 'x.available' }, 'battery:y': { since: 0, at: 5000, source: 'y.bat' } };
+        expect(solvedAcks(acks, [], { 'x.available': { val: true } })).toEqual(['offline:x']);
+        expect(solvedAcks(acks, [p], { 'x.available': { val: false } })).toEqual([]);
+        expect(Object.keys(pruneAcks({ a: { since: 0, at: NOW - 1000 }, b: { since: 0, at: NOW - 40 * 86400000 } }, NOW))).toEqual(['a']);
     });
 });

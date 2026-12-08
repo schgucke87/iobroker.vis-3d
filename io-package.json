@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.50.3",
+    "version": "0.50.4",
     "news": {
+      "0.50.4": {
+        "en": "System status: acknowledge problems (shared by all screens), filter all/open/acknowledged",
+        "de": "Systemstatus: Meldungen quittieren (für alle Bildschirme), Filter Alle/Offen/Quittiert"
+      },
       "0.50.3": {
         "en": "System status: waiting time before reporting, per kind of problem",
         "de": "Systemstatus: Wartezeit bis zur Meldung pro Fehlerart einstellbar"
@@ -78,10 +82,6 @@
       "0.43.0": {
         "en": "Music tile: server favourites and library (artists, albums, playlists, search) to play or queue",
         "de": "Musik-Kachel: Server-Favoriten und Bibliothek (Interpreten, Alben, Playlists, Suche) zum Abspielen und Anhängen"
-      },
-      "0.42.0": {
-        "en": "Exploded view adjustable (tilt, spacing); new menu element Music for Squeezebox players (squeezeboxrpc)",
-        "de": "Explosionsdarstellung einstellbar (Neigung, Abstand); neues Menüelement Musik für Squeezebox-Player (squeezeboxrpc)"
       }
     },
     "titleLang": {
