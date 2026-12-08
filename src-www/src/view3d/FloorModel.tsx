@@ -1,3 +1,4 @@
+import { openHealth, problemTooltip, useRoomProblems } from '../ui/Health';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { LabelModeContext, OCCLUDER, OccludedHtml, type LabelMode } from './LabelOcclusion';
@@ -381,6 +382,7 @@ export function RoomLabel({ room, interactive }: { room: DetectedRoom; interacti
     const alarm = !!m.smokeId && sensorActive(smoke);
     const moving = !!m.motionId && sensorActive(motion);
     const menu = interactive && m.menu?.items.length ? m.menu : undefined;
+    const problems = useRoomProblems(m.name, [m.temperatureId, m.humidityId, m.motionId, m.smokeId, m.particlesId, m.co2Id]);
     const parts: ReactNode[] = [];
     const tRange = comfortTemp(m);
     const hRange = comfortHumidity(m);
@@ -431,6 +433,22 @@ export function RoomLabel({ room, interactive }: { room: DetectedRoom; interacti
                 {moving && (
                     <span className="room-motion" title="Bewegung erkannt">
                         🚶{' '}
+                    </span>
+                )}
+                {problems.length > 0 && (
+                    <span
+                        className="room-health"
+                        title={problemTooltip(problems)}
+                        onClick={
+                            interactive
+                                ? e => {
+                                      e.stopPropagation();
+                                      openHealth();
+                                  }
+                                : undefined
+                        }
+                    >
+                        ⚠{problems.length > 1 ? problems.length : ''}{' '}
                     </span>
                 )}
                 {m.name}

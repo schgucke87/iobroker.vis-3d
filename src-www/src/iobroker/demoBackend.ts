@@ -1,5 +1,5 @@
 import { DEMO_METERS, demoMeterHistory } from './demoMeters';
-import type { Backend, DatapointInfo, EnumInfo, StateInfo, StateValue } from './backend';
+import type { Backend, DatapointInfo, EnumInfo, InstanceInfo, StateInfo, StateValue } from './backend';
 import { DemoRobot, demoRobotStates } from './demoRobot';
 import { DemoPlayer, demoLmsQuery, demoPlayerStates } from './demoPlayer';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
@@ -25,6 +25,10 @@ interface DemoPoint {
     states?: Record<string, string>;
     /** Name of the channel the datapoint belongs to (its parent id); the channel is the room member then. */
     channel?: string;
+    /** Device the datapoint belongs to (for the system status). */
+    device?: { id: string; name: string };
+    /** Minutes since the value last changed (default: now). */
+    age?: number;
 }
 
 const P = (
@@ -38,6 +42,18 @@ const P = (
     extra: Partial<DemoPoint> = {},
 ): DemoPoint => ({ id: `demo.0.${id}`, name, role, type, val, room, fn, write: role.startsWith('switch') || role.startsWith('level'), ...extra });
 
+const STEHLAMPE = { id: 'demo.0.geraete.stehlampe', name: 'Stehlampe (Zwischenstecker)' };
+const RAUCH_SZ = { id: 'demo.0.geraete.rauchmelder_schlafzimmer', name: 'Rauchmelder Schlafzimmer' };
+
+/** Adapter instances of the demo; the shelly one has stopped (system status). */
+const INSTANCES = [
+    { id: 'hue.0', name: 'Philips Hue', alive: true, connected: true },
+    { id: 'dreame.0', name: 'Dreame', alive: true, connected: true },
+    { id: 'squeezeboxrpc.0', name: 'Logitech Media Server', alive: true, connected: true },
+    { id: 'daswetter.0', name: 'DasWetter.com', alive: true },
+    { id: 'shelly.0', name: 'Shelly', alive: false, connected: false },
+];
+
 const POINTS: DemoPoint[] = [
     // one dimmable light = one channel with an on/off and a level datapoint, like real devices
     P('licht.wohnzimmer.on', 'Wohnzimmer Deckenlicht an', 'switch.light', 'boolean', true, 'Wohnzimmer', 'Licht', { channel: 'Wohnzimmer Deckenlicht' }),
@@ -47,7 +63,9 @@ const POINTS: DemoPoint[] = [
         max: 100,
         channel: 'Wohnzimmer Deckenlicht',
     }),
-    P('licht.stehlampe', 'Stehlampe', 'switch.light', 'boolean', false, 'Wohnzimmer', 'Licht'),
+    P('licht.stehlampe', 'Stehlampe', 'switch.light', 'boolean', false, 'Wohnzimmer', 'Licht', { device: STEHLAMPE }),
+    // system status: the floor lamp's plug does not answer, a smoke detector's battery runs low
+    P('licht.stehlampe_erreichbar', 'Stehlampe erreichbar', 'indicator.reachable', 'boolean', false, 'Wohnzimmer', '', { write: false, device: STEHLAMPE, age: 95 }),
     P('licht.kueche', 'Küche Deckenlicht', 'switch.light', 'boolean', true, 'Küche', 'Licht'),
     P('licht.schlafzimmer', 'Schlafzimmer Deckenlicht', 'switch.light', 'boolean', false, 'Schlafzimmer', 'Licht'),
     P('tv.power', 'Fernseher', 'switch.power', 'boolean', false, 'Wohnzimmer', 'Multimedia'),
@@ -96,7 +114,9 @@ const POINTS: DemoPoint[] = [
     P('feinstaub.wohnzimmer', 'Feinstaub PM2.5 Wohnzimmer', 'value.pm25', 'number', 9, 'Wohnzimmer', 'Klima', { unit: 'µg/m³', write: false }),
     P('co2.schlafzimmer', 'CO₂ Schlafzimmer', 'value.co2', 'number', 1240, 'Schlafzimmer', 'Klima', { unit: 'ppm', write: false }),
     // not wired in the demo house yet: shows up as a suggestion
-    P('rauchmelder.schlafzimmer', 'Rauchmelder Schlafzimmer', 'sensor.alarm.fire', 'boolean', false, 'Schlafzimmer', 'Sicherheit', { write: true }),
+    P('rauchmelder.schlafzimmer', 'Rauchmelder Schlafzimmer', 'sensor.alarm.fire', 'boolean', false, 'Schlafzimmer', 'Sicherheit', { write: true, device: RAUCH_SZ }),
+    P('rauchmelder.schlafzimmer_batterie', 'Rauchmelder Schlafzimmer Batterie', 'value.battery', 'number', 8, 'Schlafzimmer', '', { unit: '%', write: false, device: RAUCH_SZ, age: 60 * 26 }),
+    P('rauchmelder.kueche_batterie', 'Rauchmelder Küche Batterie', 'value.battery', 'number', 71, 'Küche', '', { unit: '%', write: false, age: 60 * 30 }),
     P('tuer.haustuer_schloss', 'Haustür Schloss', 'switch.lock', 'boolean', false, 'Flur', 'Sicherheit'),
     P('tuer.haustuer_oeffner', 'Haustür Türöffner', 'button', 'boolean', false, 'Flur', 'Sicherheit', { write: true }),
     P('taster.klingel', 'Klingeltaster', 'button', 'boolean', false, 'Flur', 'Sicherheit', { write: true }),
@@ -120,6 +140,12 @@ const POINTS: DemoPoint[] = [
     // a robot vacuum shaped like the Dreame adapter's (see demoRobot)
     ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write, ...(r.states ? { states: r.states } : {}) })),
     ...demoPlayerStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write })),
+    ...INSTANCES.flatMap(i => [
+        P('', `${i.name} läuft`, 'indicator.state', 'boolean', i.alive, '', '', { id: `system.adapter.${i.id}.alive`, write: false, age: i.alive ? 60 * 48 : 40 }),
+        ...(i.connected === undefined
+            ? []
+            : [P('', `${i.name} verbunden`, 'indicator.connected', 'boolean', i.connected, '', '', { id: `${i.id}.info.connection`, write: false, age: i.connected ? 60 * 48 : 40 })]),
+    ]),
 ];
 
 function weatherHour(base: string): DemoPoint[] {
@@ -164,11 +190,21 @@ export class DemoBackend implements Backend {
 
     constructor() {
         const now = Date.now();
-        for (const p of POINTS) this.states.set(p.id, { val: p.val, ack: true, ts: now });
+        for (const p of POINTS) {
+            const ts = now - (p.age ?? 0) * 60000;
+            this.states.set(p.id, { val: p.val, ack: true, ts, lc: ts });
+        }
         this.meters();
         setInterval(() => this.drift(), 4000);
         this.robot = new DemoRobot(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
         this.player = new DemoPlayer(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
+    }
+
+    /** Stores a value; lc (last change) stays when the value is the same. */
+    private put(id: string, val: StateValue, ack: boolean) {
+        const old = this.states.get(id);
+        const ts = Date.now();
+        this.states.set(id, { val, ack, ts, lc: old && old.val === val ? (old.lc ?? old.ts) : ts });
     }
 
     private emit(id: string) {
@@ -177,7 +213,7 @@ export class DemoBackend implements Backend {
     }
 
     private set(id: string, val: StateValue) {
-        this.states.set(id, { val, ack: true, ts: Date.now() });
+        this.put(id, val, true);
         this.emit(id);
     }
 
@@ -216,7 +252,7 @@ export class DemoBackend implements Backend {
         if (Math.random() < 0.25) {
             const id = 'demo.0.bewegung.flur';
             const moving = !this.states.get(id)?.val;
-            this.states.set(id, { val: moving, ack: true, ts: Date.now() });
+            this.put(id, moving, true);
             this.emit(id);
         }
         for (const p of POINTS) {
@@ -225,7 +261,7 @@ export class DemoBackend implements Backend {
                 const span = p.role === 'value.co2' ? 25 : 1;
                 const next = Math.max(0, Math.round(cur + (Math.random() - 0.5) * span + ((p.val as number) - cur) * 0.05));
                 if (next !== cur) {
-                    this.states.set(p.id, { val: next, ack: true, ts: Date.now() });
+                    this.put(p.id, next, true);
                     this.emit(p.id);
                 }
                 continue;
@@ -234,7 +270,7 @@ export class DemoBackend implements Backend {
             const cur = this.states.get(p.id)!.val as number;
             const next = Math.round((cur + (Math.random() - 0.5) * 0.2 + ((p.val as number) - cur) * 0.05) * 10) / 10;
             if (next !== cur) {
-                this.states.set(p.id, { val: next, ack: true, ts: Date.now() });
+                this.put(p.id, next, true);
                 this.emit(p.id);
             }
         }
@@ -307,13 +343,13 @@ export class DemoBackend implements Backend {
     }
 
     async setState(id: string, val: StateValue) {
-        this.states.set(id, { val, ack: false, ts: Date.now() });
+        this.put(id, val, false);
         this.emit(id);
         this.robot.command(id, val);
         this.player.command(id, val);
         // the "device" confirms shortly after
         setTimeout(() => {
-            this.states.set(id, { val, ack: true, ts: Date.now() });
+            this.put(id, val, true);
             this.emit(id);
         }, 300);
     }
@@ -330,7 +366,12 @@ export class DemoBackend implements Backend {
             max: p.max,
             rooms: p.room ? [p.room] : [],
             functions: p.fn ? [p.fn] : [],
+            ...(p.device ? { deviceId: p.device.id, device: p.device.name } : {}),
         }));
+    }
+
+    async listInstances(): Promise<InstanceInfo[]> {
+        return INSTANCES.map(i => ({ id: i.id, name: i.name, enabled: true, mode: 'daemon' }));
     }
 
     async getLocation() {

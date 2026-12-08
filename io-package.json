@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.49.1",
+    "version": "0.50.0",
     "news": {
+      "0.50.0": {
+        "en": "System status: detects stopped adapters, offline devices, low batteries and device errors; chip, list, 3D badges and tile",
+        "de": "Systemstatus: erkennt gestoppte Adapter, offline Geräte, schwache Batterien und Gerätefehler; Chip, Liste, ⚠ in 3D und Kachel"
+      },
       "0.49.1": {
         "en": "AI generator: up to 4 photos/sketches at once",
         "de": "KI-Generator: bis zu 4 Fotos/Skizzen auf einmal"
@@ -78,10 +82,6 @@
       "0.40.3": {
         "en": "Robot calibration: pairs that do not fit the others are detected and left out; oversized robot rooms are flagged",
         "de": "Saugroboter-Kalibrierung: Punktpaare, die nicht zu den anderen passen, werden erkannt und ignoriert; zu große Roboter-Räume werden markiert"
-      },
-      "0.40.2": {
-        "en": "Fixed a crash when selecting a room without a name (comfort range)",
-        "de": "Absturz behoben beim Auswählen eines Raums ohne Namen (Wohlfühlbereich)"
       }
     },
     "titleLang": {

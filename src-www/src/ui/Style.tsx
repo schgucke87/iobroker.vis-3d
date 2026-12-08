@@ -10,6 +10,7 @@ import { useConnection } from '../iobroker/connect';
 import { useSnowCover } from '../view3d/useSnowCover';
 import { StateIdField } from './Datapoints';
 import { EnergySettings, MeterSettings } from './Energy';
+import { HealthSettingsPanel } from './Health';
 import { FavoritesSettings } from './Favorites';
 import { Section } from './Section';
 
@@ -111,6 +112,9 @@ export function StylePanel() {
             </Section>
             <Section id="style.energy" icon="⚡" title="Energiefluss" summary={powerPoints ? `${powerPoints} Datenpunkte` : 'nicht eingerichtet'}>
                 <EnergySettings />
+            </Section>
+            <Section id="style.health" icon="🩺" title="Systemstatus" summary={style.health?.enabled === false ? 'aus' : 'an'}>
+                <HealthSettingsPanel />
             </Section>
             <Section id="style.meters" icon="📈" title="Zählerstände" summary={meters ? `${meters} Zähler` : 'keine'}>
                 <MeterSettings />

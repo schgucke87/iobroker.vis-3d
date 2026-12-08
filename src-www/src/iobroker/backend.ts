@@ -12,6 +12,8 @@ export interface StateInfo {
     val: StateValue;
     ack: boolean;
     ts: number;
+    /** Last change of the value (ts is also renewed by updates with the same value). */
+    lc?: number;
 }
 
 /** A datapoint as listed in the datapoint browser. */
@@ -27,6 +29,20 @@ export interface DatapointInfo {
     /** Names of the rooms (enum.rooms) the datapoint or its parents belong to. */
     rooms: string[];
     functions: string[];
+    /** The device (else channel) the datapoint belongs to: its id and name. */
+    deviceId?: string;
+    device?: string;
+}
+
+/** An adapter instance (system.adapter.<name>.<n>). */
+export interface InstanceInfo {
+    /** e.g. "hue.0" */
+    id: string;
+    /** Title of the adapter. */
+    name: string;
+    enabled: boolean;
+    /** daemon instances run all the time; schedule / once ones are not expected to be alive. */
+    mode: string;
 }
 
 export interface EnumInfo {
@@ -64,6 +80,8 @@ export interface Backend {
     /** The value list of a datapoint (common.states: value → name), or null when it has none. */
     stateValues?(id: string): Promise<Record<string, string> | null>;
     listRooms(): Promise<EnumInfo[]>;
+    /** The adapter instances (for the system status). */
+    listInstances?(): Promise<InstanceInfo[]>;
     /** Location configured in ioBroker (system settings), for the sun position. */
     getLocation(): Promise<{ latitude: number; longitude: number } | null>;
     /** Devices per room, detected with ioBroker's type-detector. */

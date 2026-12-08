@@ -1,5 +1,5 @@
 import { Connection } from '@iobroker/socket-client';
-import type { Backend, DatapointInfo, EnumInfo, FileStore, StateInfo, StateValue } from './backend';
+import type { Backend, DatapointInfo, EnumInfo, FileStore, InstanceInfo, StateInfo, StateValue } from './backend';
 import { objectName } from './backend';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
@@ -56,7 +56,7 @@ export class SocketBackend implements Backend {
         const unique = [...new Set(ids.filter(Boolean))];
         if (!unique.length) return () => {};
         const handler = (id: string, state: ioBroker.State | null | undefined) =>
-            cb(id, state ? { val: state.val as StateValue, ack: state.ack, ts: state.ts } : null);
+            cb(id, state ? { val: state.val as StateValue, ack: state.ack, ts: state.ts, lc: state.lc } : null);
         const group = { ids: unique, handler };
         this.groups.add(group);
         // subscribeState delivers changes; the current values are read explicitly
@@ -151,6 +151,16 @@ export class SocketBackend implements Backend {
         return obj?.native ?? null;
     }
 
+    async listInstances(): Promise<InstanceInfo[]> {
+        const objs = (await this.conn.getObjectViewSystem('instance', 'system.adapter.', 'system.adapter.\u9999')) as Record<string, ioBroker.InstanceObject>;
+        return Object.values(objs).map(o => ({
+            id: o._id.replace(/^system\.adapter\./, ''),
+            name: objectName(o.common?.titleLang ?? o.common?.title ?? o.common?.name, o._id.replace(/^system\.adapter\./, '')),
+            enabled: !!o.common?.enabled,
+            mode: String(o.common?.mode ?? 'daemon'),
+        }));
+    }
+
     async listCameras(instance: string): Promise<string[]> {
         const obj = (await this.conn.getObject(`system.adapter.${instance}`).catch(() => null)) as { native?: { cameras?: { name?: string; enabled?: boolean }[] } } | null;
         return (obj?.native?.cameras ?? []).filter(c => c.name && c.enabled !== false).map(c => c.name!);
@@ -201,6 +211,17 @@ export class SocketBackend implements Backend {
                     }
                     return [];
                 };
+                /** The nearest device above the datapoint, else the nearest channel. */
+                const deviceOf = (id: string): { deviceId?: string; device?: string } => {
+                    const parts = id.split('.').slice(0, -1);
+                    let channel: string | undefined;
+                    for (let n = parts.length; n > 2; n--) {
+                        const pid = parts.slice(0, n).join('.');
+                        if (devices[pid]) return { deviceId: pid, device: objectName(devices[pid].common?.name, pid.split('.').pop()!) };
+                        if (!channel && channels[pid]) channel = pid;
+                    }
+                    return channel ? { deviceId: channel, device: objectName(channels[channel].common?.name, channel.split('.').pop()!) } : {};
+                };
                 return Object.values(states).map(o => {
                     const c = (o.common ?? {}) as ioBroker.StateCommon;
                     let name = objectName(c.name, '');
@@ -219,6 +240,7 @@ export class SocketBackend implements Backend {
                         max: c.max,
                         rooms: lookup(roomMap, o._id),
                         functions: lookup(fnMap, o._id),
+                        ...deviceOf(o._id),
                     };
                 });
             })().catch(err => {

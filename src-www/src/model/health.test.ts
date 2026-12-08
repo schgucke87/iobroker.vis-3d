@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import type { DatapointInfo, StateInfo } from '../iobroker/backend';
+import { HEALTH_GRACE, healthProblems, healthSources, problemMatcher, robotError, sinceText, watcherList } from './health';
+
+const dp = (id: string, role: string, extra: Partial<DatapointInfo> = {}): DatapointInfo => ({ id, name: id, role, rooms: [], functions: [], ...extra });
+const NOW = 10_000_000;
+const old = (val: StateInfo['val']): StateInfo => ({ val, ack: true, ts: NOW - HEALTH_GRACE - 1000 });
+const fresh = (val: StateInfo['val']): StateInfo => ({ val, ack: true, ts: NOW - 5000 });
+
+describe('healthSources', () => {
+    const points = [
+        dp('zigbee.0.abc.available', 'indicator.reachable', { deviceId: 'zigbee.0.abc', device: 'Sensor Bad', rooms: ['Bad'] }),
+        dp('hm-rpc.0.X1.0.UNREACH', 'indicator.maintenance.unreach', { deviceId: 'hm-rpc.0.X1', device: 'Thermostat' }),
+        dp('hm-rpc.0.X1.0.LOWBAT', 'indicator.maintenance.lowbat', { deviceId: 'hm-rpc.0.X1', device: 'Thermostat' }),
+        dp('zigbee.0.abc.battery', 'value.battery', { unit: '%', deviceId: 'zigbee.0.abc', device: 'Sensor Bad' }),
+        dp('modbus.0.soc', 'value.battery', { unit: '%' }),
+        dp('hue.0.info.connection', 'indicator.connected'),
+        dp('zigbee.0.info.connection', 'indicator.connected'),
+        dp('javascript.0.temp', 'value.temperature'),
+    ];
+    const instances = [
+        { id: 'hue.0', name: 'Hue', enabled: true, mode: 'daemon' },
+        { id: 'zigbee.0', name: 'Zigbee', enabled: false, mode: 'daemon' },
+        { id: 'daswetter.0', name: 'Wetter', enabled: true, mode: 'schedule' },
+    ];
+
+    it('finds adapters and device indicators, leaves out excluded batteries', () => {
+        const s = healthSources(points, instances, { exclude: ['modbus.0.soc'] });
+        const kinds = Object.fromEntries(s.map(x => [x.id, x.kind]));
+        expect(kinds).toEqual({
+            'system.adapter.hue.0.alive': 'alive',
+            'hue.0.info.connection': 'connection',
+            'zigbee.0.abc.available': 'reachable',
+            'hm-rpc.0.X1.0.UNREACH': 'unreach',
+            'hm-rpc.0.X1.0.LOWBAT': 'lowbat',
+            'zigbee.0.abc.battery': 'battery',
+        });
+        expect(s.find(x => x.id === 'zigbee.0.abc.available')).toMatchObject({ title: 'Sensor Bad', room: 'Bad', deviceId: 'zigbee.0.abc' });
+    });
+
+    it('takes the Device-Watcher lists instead of its own guesses', () => {
+        const s = healthSources([...points, dp('device-watcher.0.offlineList', 'json'), dp('device-watcher.0.lowBatteryList', 'json')], []);
+        expect(s.map(x => x.kind).sort()).toEqual(['dwBattery', 'dwOffline']);
+    });
+});
+
+describe('healthProblems', () => {
+    const sources = healthSources(
+        [
+            dp('zigbee.0.abc.available', 'indicator.reachable', { deviceId: 'zigbee.0.abc', device: 'Sensor Bad', rooms: ['Bad'] }),
+            dp('zigbee.0.abc.battery', 'value.battery', { unit: '%', deviceId: 'zigbee.0.abc', device: 'Sensor Bad' }),
+            dp('zigbee.0.abc.low', 'indicator.lowbat', { deviceId: 'zigbee.0.abc', device: 'Sensor Bad' }),
+            dp('shelly.0.info.connection', 'indicator.connected'),
+        ],
+        [{ id: 'shelly.0', name: 'Shelly', enabled: true, mode: 'daemon' }],
+        { robots: [{ statusId: 'dreame.0.x.state.status', title: 'Sauger', dreame: true }] },
+    );
+
+    it('reports lasting problems, sorted by kind, one per device and kind', () => {
+        const p = healthProblems(
+            sources,
+            {
+                'system.adapter.shelly.0.alive': old(false),
+                'shelly.0.info.connection': old(false),
+                'zigbee.0.abc.available': old(false),
+                'zigbee.0.abc.battery': old(12),
+                'zigbee.0.abc.low': old(true),
+                'dreame.0.x.state.status': old(12),
+            },
+            {},
+            NOW,
+        );
+        expect(p.map(x => [x.kind, x.key])).toEqual([
+            ['adapter', 'adapter:shelly.0'],
+            ['offline', 'offline:zigbee.0.abc'],
+            ['battery', 'battery:zigbee.0.abc'],
+            ['error', 'error:dreame.0.x.state.status'],
+        ]);
+        expect(p[1]).toMatchObject({ title: 'Sensor Bad', room: 'Bad', detail: 'Nicht erreichbar' });
+    });
+
+    it('waits out short drop-outs and honours threshold and ignore list', () => {
+        const values = { 'zigbee.0.abc.available': fresh(false), 'zigbee.0.abc.battery': old(25), 'system.adapter.shelly.0.alive': old(true), 'shelly.0.info.connection': old(false) };
+        expect(healthProblems(sources, values, {}, NOW).map(x => x.key)).toEqual(['connection:shelly.0']);
+        expect(healthProblems(sources, values, { battery: 30, ignore: ['connection:shelly.0'] }, NOW).map(x => x.key)).toEqual(['battery:zigbee.0.abc']);
+        // the last change counts, not the last update
+        const lc = { 'zigbee.0.abc.available': { val: false, ack: true, ts: NOW, lc: NOW - HEALTH_GRACE * 2 } };
+        expect(healthProblems(sources, lc, {}, NOW).map(x => x.key)).toEqual(['offline:zigbee.0.abc']);
+    });
+});
+
+describe('helpers', () => {
+    it('reads Device-Watcher lists', () => {
+        expect(watcherList(JSON.stringify([{ Device: 'Fenster Bad', Adapter: 'zigbee', Battery: '9%' }, { Device: '--none--' }]))).toEqual([
+            { name: 'Fenster Bad (zigbee)', detail: '9%' },
+        ]);
+        expect(watcherList('kaputt')).toEqual([]);
+    });
+
+    it('recognises robot errors', () => {
+        expect(robotError(12, true)).toBeTruthy();
+        expect(robotError(2, true)).toBeNull();
+        expect(robotError('Error: stuck')).toBeTruthy();
+    });
+
+    it('matches datapoints of the same device', () => {
+        const m = problemMatcher(
+            [{ key: 'offline:zigbee.0.abc', kind: 'offline', title: 'x', detail: '', deviceId: 'zigbee.0.abc', sourceId: 'zigbee.0.abc.available' }],
+            [{ id: 'other.0.alias', deviceId: 'zigbee.0.abc' }],
+        );
+        expect(m('zigbee.0.abc.temperature')?.key).toBe('offline:zigbee.0.abc');
+        expect(m('other.0.alias')?.key).toBe('offline:zigbee.0.abc');
+        expect(m('zigbee.0.abcd.x')).toBeUndefined();
+    });
+
+    it('says since when', () => {
+        expect(sinceText(NOW - 5 * 60000, NOW)).toBe('seit 5 Min.');
+        expect(sinceText(NOW - 3 * 3600000, NOW)).toBe('seit 3 Std.');
+        expect(sinceText(NOW - 3 * 86400000, NOW)).toBe('seit 3 Tagen');
+    });
+});

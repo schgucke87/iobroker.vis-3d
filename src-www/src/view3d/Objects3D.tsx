@@ -8,7 +8,8 @@ import type { AssetMeta, Behavior, SceneObject } from '../model/types';
 import { cloneInstance, loadAsset, onAssetsChanged } from '../assets/assetStore';
 import { setStateValue, useConnection } from '../iobroker/connect';
 import { isTruthy, normalizeValue, type StateValue } from '../iobroker/backend';
-import { actionValue, formatMeasurement, lightColor, lightLevel } from '../model/behaviors';
+import { actionValue, behaviorStateIds, formatMeasurement, lightColor, lightLevel } from '../model/behaviors';
+import { openHealth, problemTooltip, useProblemFor } from '../ui/Health';
 import { openObjectMenu, useObjectMenu } from '../ui/ObjectMenu';
 import { RobotPicker, robotHasMenu, useRobotStatus } from './RobotControl';
 import { INDOOR_DECAY, OUTDOOR_DECAY } from './LightCulling';
@@ -97,6 +98,23 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
 
     // ---------- behaviours ----------
     const behaviors = ghost ? [] : (obj.behaviors ?? []);
+    const problem = useProblemFor(behaviors.flatMap(b => (b.type === 'menu' ? [] : behaviorStateIds(b))));
+    const problemBadge = problem && (
+        <div
+            className="health-badge"
+            title={problemTooltip([problem])}
+            onClick={
+                interactive
+                    ? e => {
+                          e.stopPropagation();
+                          openHealth();
+                      }
+                    : undefined
+            }
+        >
+            ⚠
+        </div>
+    );
     const values = useConnection(useShallow(s => behaviors.map(b => (b.stateId ? s.values[b.stateId]?.val : undefined))));
     // extra datapoints of lights: on/off and colour
     const lightExtras = useConnection(
@@ -236,6 +254,11 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
             {lights.map((l, i) => (
                 <LampLight key={i} position={lightPos} color={l.color} intensity={l.intensity} range={l.range} decay={lightOutside ? OUTDOOR_DECAY : INDOOR_DECAY} />
             ))}
+            {problemBadge && labels.length === 0 && (
+                <OccludedHtml position={[0, h + 0.05, 0]} zIndexRange={[21, 0]}>
+                    {problemBadge}
+                </OccludedHtml>
+            )}
             {openMenu && labels.length === 0 && (
                 <OccludedHtml position={[0, h / 2, 0]} zIndexRange={[19, 0]}>
                     <div className="menu-badge" title={openMenu.title}>
@@ -250,6 +273,7 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
                         <OccludedHtml key={off} position={[0, h + off, 0]} zIndexRange={[20, 0]}>
                             <div className="value-labels-3d">
                                 {/* with labels, the menu hint goes into the first stack */}
+                                {problemBadge && gi === 0 && problemBadge}
                                 {openMenu && gi === 0 && <div className="value-label-3d menu-hint">{openMenu.icon || '☰'} {openMenu.title || 'Menü'}</div>}
                                 {labels
                                     .filter(l => l.offset === off)

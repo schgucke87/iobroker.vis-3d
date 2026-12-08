@@ -1,0 +1,246 @@
+import type { DatapointInfo, InstanceInfo, StateInfo, StateValue } from '../iobroker/backend';
+import { isTruthy } from '../iobroker/backend';
+import { robotStatusText } from './robot';
+import type { HealthSettings } from './types';
+
+/**
+ * System status: finds the datapoints that tell about problems in the smart
+ * home (adapters that stopped, devices that do not answer, low batteries,
+ * robots reporting an error) and turns their values into a problem list.
+ * A problem only counts once it has lasted a while (GRACE), so a device that
+ * drops out for a moment does not raise an alarm.
+ */
+
+export type HealthSourceKind = 'alive' | 'connection' | 'unreach' | 'reachable' | 'lowbat' | 'battery' | 'robot' | 'dwOffline' | 'dwBattery';
+
+export interface HealthSource {
+    /** Datapoint whose value tells about the problem. */
+    id: string;
+    kind: HealthSourceKind;
+    /** Adapter or device name. */
+    title: string;
+    room?: string;
+    deviceId?: string;
+    /** alive / connection: the adapter instance (e.g. "hue.0"). */
+    instance?: string;
+    /** robot: Dreame status numbers. */
+    dreame?: boolean;
+}
+
+export type ProblemKind = 'adapter' | 'offline' | 'battery' | 'error';
+
+export interface Problem {
+    /** Stable key (for the ignore list). */
+    key: string;
+    kind: ProblemKind;
+    title: string;
+    detail: string;
+    room?: string;
+    /** Since when (ms), if known. */
+    since?: number;
+    deviceId?: string;
+    /** The datapoint that reports it. */
+    sourceId?: string;
+}
+
+/** A problem must last this long before it is reported. */
+export const HEALTH_GRACE = 2 * 60 * 1000;
+export const DEFAULT_BATTERY_LIMIT = 20;
+
+export const PROBLEM_GROUPS: { kind: ProblemKind; label: string; icon: string }[] = [
+    { kind: 'adapter', label: 'Adapter', icon: '🧩' },
+    { kind: 'offline', label: 'Geräte offline', icon: '📡' },
+    { kind: 'battery', label: 'Batterie schwach', icon: '🪫' },
+    { kind: 'error', label: 'Gerätefehler', icon: '⚠' },
+];
+
+const DW = /^device-watcher\.\d+\./;
+const INSTANCE_CONNECTION = /^([^.]+\.\d+)\.info\.connection$/;
+
+const lastPart = (id: string) => id.split('.').pop() ?? id;
+
+/** The device name without the datapoint's own words ("Stehlampe erreichbar" → device name when known). */
+function titleOf(dp: DatapointInfo): string {
+    return dp.device || dp.name || lastPart(dp.id);
+}
+
+/** Classifies a datapoint as a problem source (null when it tells nothing about problems). */
+export function sourceKind(dp: DatapointInfo): HealthSourceKind | null {
+    const role = (dp.role ?? '').toLowerCase();
+    const last = lastPart(dp.id).toUpperCase();
+    if (dp.id.startsWith('system.')) return null;
+    if (role === 'indicator.unreach' || role === 'indicator.maintenance.unreach' || last === 'UNREACH') return 'unreach';
+    if (role === 'indicator.lowbat' || role === 'indicator.maintenance.lowbat' || last === 'LOWBAT' || last === 'LOW_BAT') return 'lowbat';
+    if ((role === 'indicator.reachable' || role === 'indicator.connected') && !INSTANCE_CONNECTION.test(dp.id)) return 'reachable';
+    if (role === 'value.battery' && (!dp.unit || dp.unit === '%') && dp.type !== 'boolean') return 'battery';
+    return null;
+}
+
+export interface SourceOptions {
+    /** Battery datapoints that are no device batteries (house battery, the robot's own display). */
+    exclude?: Iterable<string>;
+    /** Robots of the project: status datapoint, name, Dreame numbering. */
+    robots?: { statusId: string; title: string; room?: string; dreame?: boolean }[];
+}
+
+/** All problem sources among the datapoints and adapter instances. */
+export function healthSources(datapoints: DatapointInfo[], instances: InstanceInfo[], opts: SourceOptions = {}): HealthSource[] {
+    const exclude = new Set(opts.exclude ?? []);
+    const ids = new Set(datapoints.map(d => d.id));
+    const out: HealthSource[] = [];
+    for (const i of instances) {
+        if (!i.enabled || i.mode !== 'daemon') continue;
+        out.push({ id: `system.adapter.${i.id}.alive`, kind: 'alive', title: i.name || i.id, instance: i.id });
+        const conn = `${i.id}.info.connection`;
+        if (ids.has(conn)) out.push({ id: conn, kind: 'connection', title: i.name || i.id, instance: i.id });
+    }
+    // the Device-Watcher adapter already watches devices: take its lists instead of guessing
+    const watcher = datapoints.filter(d => DW.test(d.id));
+    const dwOffline = watcher.find(d => lastPart(d.id) === 'offlineList');
+    const dwBattery = watcher.find(d => lastPart(d.id) === 'lowBatteryList');
+    if (dwOffline) out.push({ id: dwOffline.id, kind: 'dwOffline', title: 'Device-Watcher' });
+    if (dwBattery) out.push({ id: dwBattery.id, kind: 'dwBattery', title: 'Device-Watcher' });
+    for (const dp of datapoints) {
+        if (exclude.has(dp.id) || DW.test(dp.id)) continue;
+        const kind = sourceKind(dp);
+        if (!kind) continue;
+        if (dwOffline && (kind === 'unreach' || kind === 'reachable')) continue;
+        if (dwBattery && (kind === 'lowbat' || kind === 'battery')) continue;
+        out.push({ id: dp.id, kind, title: titleOf(dp), room: dp.rooms[0], deviceId: dp.deviceId });
+    }
+    for (const r of opts.robots ?? []) out.push({ id: r.statusId, kind: 'robot', title: r.title, room: r.room, dreame: r.dreame });
+    return out;
+}
+
+const KIND_ORDER: Record<ProblemKind, number> = { adapter: 0, offline: 1, battery: 2, error: 3 };
+
+/** The current problems, from the sources' values. */
+export function healthProblems(
+    sources: HealthSource[],
+    values: Record<string, StateInfo | null | undefined>,
+    settings: HealthSettings = {},
+    now = Date.now(),
+): Problem[] {
+    const limit = settings.battery ?? DEFAULT_BATTERY_LIMIT;
+    const ignore = new Set(settings.ignore ?? []);
+    const found = new Map<string, Problem>();
+    const add = (p: Problem, s: StateInfo) => {
+        const since = p.since ?? s.lc ?? s.ts;
+        if (since && now - since < HEALTH_GRACE) return;
+        if (ignore.has(p.key) || found.has(p.key)) return;
+        found.set(p.key, { ...p, since });
+    };
+    const stopped = new Set<string>();
+    // adapters first: a stopped adapter is not also "not connected"
+    const ordered = [...sources].sort((a, b) => Number(b.kind === 'alive') - Number(a.kind === 'alive'));
+    for (const src of ordered) {
+        const s = values[src.id];
+        if (!s) continue;
+        const v = s.val;
+        const device = src.deviceId ?? src.id;
+        const base = { title: src.title, room: src.room, deviceId: src.deviceId, sourceId: src.id };
+        switch (src.kind) {
+            case 'alive':
+                if (v === null || isTruthy(v)) break;
+                stopped.add(src.instance!);
+                add({ ...base, key: `adapter:${src.instance}`, kind: 'adapter', title: `${src.title} (${src.instance})`, detail: 'Adapter läuft nicht' }, s);
+                break;
+            case 'connection':
+                if (v === null || isTruthy(v) || stopped.has(src.instance!)) break;
+                add({ ...base, key: `connection:${src.instance}`, kind: 'adapter', title: `${src.title} (${src.instance})`, detail: 'Keine Verbindung zum Gerät/Dienst' }, s);
+                break;
+            case 'unreach':
+                if (isTruthy(v)) add({ ...base, key: `offline:${device}`, kind: 'offline', detail: 'Nicht erreichbar' }, s);
+                break;
+            case 'reachable':
+                if (v !== null && !isTruthy(v)) add({ ...base, key: `offline:${device}`, kind: 'offline', detail: 'Nicht erreichbar' }, s);
+                break;
+            case 'lowbat':
+                if (isTruthy(v)) add({ ...base, key: `battery:${device}`, kind: 'battery', detail: 'Batterie schwach' }, s);
+                break;
+            case 'battery': {
+                const n = typeof v === 'number' ? v : typeof v === 'string' ? parseFloat(v) : NaN;
+                if (Number.isFinite(n) && n < limit) add({ ...base, key: `battery:${device}`, kind: 'battery', detail: `Batterie ${Math.round(n)} %` }, s);
+                break;
+            }
+            case 'robot': {
+                const text = robotError(v, src.dreame);
+                if (text) add({ ...base, key: `error:${src.id}`, kind: 'error', detail: text }, s);
+                break;
+            }
+            case 'dwOffline':
+                for (const e of watcherList(v)) add({ key: `offline:dw:${e.name}`, kind: 'offline', title: e.name, detail: e.detail || 'Nicht erreichbar', room: e.room, sourceId: src.id }, { ...s, ts: 0, lc: 0 });
+                break;
+            case 'dwBattery':
+                for (const e of watcherList(v)) add({ key: `battery:dw:${e.name}`, kind: 'battery', title: e.name, detail: e.detail ? `Batterie ${e.detail}` : 'Batterie schwach', room: e.room, sourceId: src.id }, { ...s, ts: 0, lc: 0 });
+                break;
+        }
+    }
+    return [...found.values()].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.title.localeCompare(b.title, 'de'));
+}
+
+/** The robot's status as an error text, or null when it is fine. */
+export function robotError(v: StateValue | undefined, dreame?: boolean): string | null {
+    if (v === undefined || v === null || v === '') return null;
+    if (dreame && Number(v) === 12) return 'Meldet einen Fehler';
+    const text = robotStatusText(v, null, dreame) ?? '';
+    return /fehler|error|stuck|festgefahren/i.test(text) ? text : null;
+}
+
+/** Entries of a Device-Watcher list (JSON array of objects). */
+export function watcherList(v: StateValue | undefined): { name: string; detail?: string; room?: string }[] {
+    if (typeof v !== 'string' || !v.trim()) return [];
+    let arr: unknown;
+    try {
+        arr = JSON.parse(v);
+    } catch {
+        return [];
+    }
+    if (!Array.isArray(arr)) return [];
+    const out: { name: string; detail?: string; room?: string }[] = [];
+    for (const e of arr) {
+        if (!e || typeof e !== 'object') continue;
+        const o = e as Record<string, unknown>;
+        const name = String(o.Device ?? o.device ?? o.Name ?? o.name ?? '').trim();
+        if (!name || name === '--none--') continue;
+        const detail = o.Battery ?? o.battery ?? o['Last contact'] ?? o.lastContact;
+        const adapter = o.Adapter ?? o.adapter;
+        out.push({
+            name: adapter ? `${name} (${adapter})` : name,
+            ...(detail !== undefined && detail !== '' ? { detail: String(detail) } : {}),
+            ...(typeof o.Room === 'string' && o.Room ? { room: o.Room } : {}),
+        });
+    }
+    return out;
+}
+
+/** "seit 5 Min." / "seit 3 Std." / "seit 2 Tagen" */
+export function sinceText(since: number | undefined, now = Date.now()): string {
+    if (!since) return '';
+    const min = Math.max(0, Math.round((now - since) / 60000));
+    if (min < 60) return `seit ${Math.max(1, min)} Min.`;
+    const h = Math.round(min / 60);
+    if (h < 48) return `seit ${h} Std.`;
+    return `seit ${Math.round(h / 24)} Tagen`;
+}
+
+/** Whether a datapoint belongs to a problem: the reporting datapoint itself or a datapoint of the same device. */
+export function problemMatcher(problems: Problem[], datapoints: { id: string; deviceId?: string }[]) {
+    const byState = new Map<string, Problem>();
+    const byDevice = new Map<string, Problem>();
+    for (const p of problems) {
+        if (p.sourceId && p.kind !== 'adapter' && !p.key.includes(':dw:')) byState.set(p.sourceId, p);
+        if (p.deviceId) byDevice.set(p.deviceId, p);
+    }
+    for (const d of datapoints) {
+        const p = d.deviceId ? byDevice.get(d.deviceId) : undefined;
+        if (p && !byState.has(d.id)) byState.set(d.id, p);
+    }
+    return (id: string | undefined): Problem | undefined => {
+        if (!id) return undefined;
+        const hit = byState.get(id);
+        if (hit) return hit;
+        for (const [dev, p] of byDevice) if (id.startsWith(`${dev}.`)) return p;
+        return undefined;
+    };
+}

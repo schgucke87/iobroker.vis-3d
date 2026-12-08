@@ -171,10 +171,20 @@ if (typeof window !== 'undefined') {
     window.addEventListener('focus', refresh);
 }
 
+/** Datapoints watched besides the project's (system status); kept whatever set syncSubscriptions gets. */
+let extra = new Set<string>();
+let lastWanted: string[] = [];
+
+export function setExtraSubscriptions(ids: Iterable<string>) {
+    extra = new Set(ids);
+    syncSubscriptions(lastWanted);
+}
+
 export function syncSubscriptions(ids: Iterable<string>) {
     const b = getBackend();
     if (!b) return;
-    const wanted = new Set([...ids].filter(Boolean));
+    lastWanted = [...ids];
+    const wanted = new Set([...lastWanted, ...extra].filter(Boolean));
     for (const [id, unsub] of active) {
         if (!wanted.has(id)) {
             unsub();

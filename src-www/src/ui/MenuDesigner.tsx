@@ -23,6 +23,7 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     thermostat: { label: 'Thermostat', icon: '🌡', w: 2, h: 2 },
     robot: { label: 'Saugroboter', icon: '🤖', w: 3, h: 2 },
     player: { label: 'Musik', icon: '🎵', w: 3, h: 2 },
+    health: { label: 'Systemstatus', icon: '🩺', w: 3, h: 2 },
 };
 
 type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
@@ -344,7 +345,13 @@ function ItemProps({
             )}
             {i.kind === 'robot' && <RobotItemProps item={i} onChange={onChange} />}
             {i.kind === 'player' && <PlayerItemProps item={i} onChange={onChange} />}
-            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && (
+            {i.kind === 'health' && (
+                <div className="hint-small">
+                    Zeigt, ob es technische Probleme gibt (Adapter gestoppt, Geräte offline, Batterien schwach, Gerätefehler). Tippen öffnet die
+                    Liste. Einstellungen unter Stil → Systemstatus.
+                </div>
+            )}
+            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}

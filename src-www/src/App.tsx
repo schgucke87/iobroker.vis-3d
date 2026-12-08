@@ -23,6 +23,7 @@ import { RobotPickBar } from './view3d/RobotControl';
 import { FavoritesPanel, LabelFilterButton } from './ui/Favorites';
 import { weatherSummary } from './model/weather';
 import { WalkHud } from './ui/WalkHud';
+import { HealthChip, HealthMonitor } from './ui/Health';
 
 const TOOLS: { id: Tool; label: string; key: string; icon: string }[] = [
     { id: 'select', label: 'Auswählen', key: 'V', icon: '↖' },
@@ -41,7 +42,12 @@ const VIEWS: { id: ViewMode; label: string }[] = [
 ];
 
 export function App({ edit }: { edit: boolean }) {
-    return edit ? <EditorApp /> : <ViewerApp />;
+    return (
+        <>
+            {edit ? <EditorApp /> : <ViewerApp />}
+            <HealthMonitor />
+        </>
+    );
 }
 
 function EditorApp() {
@@ -336,6 +342,7 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
                         ✕ Rundgang beenden
                     </button>
                     <LabelFilterButton />
+                    <HealthChip />
                     <WeatherChip />
                     <EnergyCard />
                 </nav>
@@ -388,6 +395,7 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
             <LabelFilterButton />
             </>
             )}
+            <HealthChip />
             <WeatherChip />
             <EnergyCard />
         </nav>

@@ -267,7 +267,7 @@ export interface MenuDef {
     items: MenuItem[];
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -527,6 +527,15 @@ export interface ViewSettings {
     startCamera?: { position: [number, number, number]; target: [number, number, number] };
 }
 
+export interface HealthSettings {
+    /** Off: no status chip, no badges (the tile still says it is off). */
+    enabled?: boolean;
+    /** Battery percentage below which a battery counts as low (default 20). */
+    battery?: number;
+    /** Problem keys that are not reported. */
+    ignore?: string[];
+}
+
 export interface ProjectStyle {
     /** Camera of the view; not merged from defaults. */
     view?: ViewSettings;
@@ -534,6 +543,8 @@ export interface ProjectStyle {
     energy?: EnergyConfig;
     /** Favourites menu, always shown (collapsible) in the 3D view. */
     favorites?: MenuDef & { hidden?: boolean };
+    /** System status: problems in the smart home (adapters, devices offline, low batteries); not merged from defaults. */
+    health?: HealthSettings;
     wallInterior: string;
     wallExterior: string;
     floorColor: string;
