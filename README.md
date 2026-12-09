@@ -371,8 +371,11 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     `zigbee.0`: „42 Geräte · 2 offline“), jedes normale **Widget** aus dem Menü-Designer und **Beschriftungen**.
     Verbindungslinien zeigen die Abhängigkeit (Pfeil vom Gateway zum Gerät): normal grau, rot gestrichelt zu einem
     gestörten Knoten; fällt ein Knoten aus, wird alles dahinter grau dargestellt („über CCU“), damit die Ursache auffällt.
-    Ein Tipp auf einen Knoten zeigt seine Meldungen zum Quittieren. **✨ Vorschlag** baut eine Seite aus ioBroker, allen
-    Adaptern und je Adapter mit Geräten Instanz und Gerätegruppe. Bearbeitet wird **direkt in der Ansicht** (✎ Bearbeiten:
+    Ein Tipp auf einen Knoten zeigt seine Meldungen zum Quittieren. **✨ Vorschlag** baut eine Seite aus ioBroker, „Alle
+    Adapter“ und darunter je Adapter-Art (Smarthome & Funk, Licht, Klima & Wetter, Energie, Multimedia, Haushalt & Garten,
+    Netzwerk & Dienste, Sicherheit; höchstens 6 Spalten, lange Spalten werden geteilt) die Adapter mit Geräten samt
+    Gerätegruppe. Linien laufen rechtwinklig (Verteiler unter ioBroker, Strang links an jeder Spalte), damit keine eine
+    Kachel kreuzt. Bearbeitet wird **direkt in der Ansicht** (✎ Bearbeiten:
     ziehen, Größe an der Ecke, Verbindung über den Punkt rechts ziehen, Seiten anlegen/umbenennen/löschen). Der Plan liegt
     in der ioBroker-Dateiablage (`vis-3d.0/system-plan.json`), unabhängig vom Projekt, und gilt für alle Bildschirme
   Einzelne Meldungen lassen sich ausblenden, die ganze Funktion abschalten

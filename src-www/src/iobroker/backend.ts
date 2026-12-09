@@ -43,6 +43,8 @@ export interface InstanceInfo {
     enabled: boolean;
     /** daemon instances run all the time; schedule / once ones are not expected to be alive. */
     mode: string;
+    /** Adapter category of ioBroker (common.type: lighting, multimedia, energy …). */
+    type?: string;
 }
 
 export interface EnumInfo {

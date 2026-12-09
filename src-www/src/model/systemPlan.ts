@@ -230,7 +230,48 @@ export function freeSpot(page: PlanPage): { x: number; y: number } {
 let counter = 0;
 const newId = (p: string) => `${p}${Date.now().toString(36)}${(counter++).toString(36)}`;
 
-/** A first plan from what is known: ioBroker, all adapters, and per adapter with devices its instance and device group. */
+/** Columns of the suggestion: ioBroker's adapter categories (common.type), put together. */
+const CATEGORY_OF: Record<string, string> = {
+    'iot-systems': 'smarthome',
+    hardware: 'smarthome',
+    protocols: 'smarthome',
+    lighting: 'light',
+    'climate-control': 'climate',
+    weather: 'climate',
+    energy: 'energy',
+    metering: 'energy',
+    multimedia: 'media',
+    household: 'home',
+    garden: 'home',
+    vehicle: 'home',
+    health: 'home',
+    network: 'network',
+    infrastructure: 'network',
+    communication: 'network',
+    messaging: 'network',
+    alarm: 'security',
+};
+
+export const CATEGORIES: Record<string, { label: string; icon: string }> = {
+    smarthome: { label: 'Smarthome & Funk', icon: '📡' },
+    light: { label: 'Licht', icon: '💡' },
+    climate: { label: 'Klima & Wetter', icon: '🌡' },
+    energy: { label: 'Energie', icon: '⚡' },
+    media: { label: 'Multimedia', icon: '🎵' },
+    home: { label: 'Haushalt & Garten', icon: '🏡' },
+    network: { label: 'Netzwerk & Dienste', icon: '🌐' },
+    security: { label: 'Sicherheit', icon: '🚨' },
+    other: { label: 'Sonstige', icon: '🧩' },
+};
+
+/** At most this many columns; the smallest categories go into "Sonstige". */
+const MAX_COLUMNS = 6;
+
+/**
+ * A first plan from what is known: ioBroker with "all adapters" next to it, below it one column per
+ * adapter category, and in each column the adapters that have devices, each with its device group below.
+ * The lines run at right angles (see linkPath), so none crosses a node.
+ */
 export function suggestPage(ctx: Pick<PlanContext, 'sources' | 'instances'>, title = 'System'): PlanPage {
     const nodes: PlanNode[] = [];
     const links: PlanLink[] = [];
@@ -242,24 +283,98 @@ export function suggestPage(ctx: Pick<PlanContext, 'sources' | 'instances'>, tit
     const link = (from: PlanNode, to: PlanNode) => links.push({ id: newId('l'), from: from.id, to: to.id });
     const withDevices = runningExpected(ctx.instances)
         .filter(i => devicesUnder(ctx.sources, i.id).size > 0)
-        .sort((a, b) => a.id.localeCompare(b.id));
-    const perRow = 6;
-    const colW = 10;
-    const cols = Math.max(2, Math.min(perRow, withDevices.length));
-    const width = cols * colW;
-    const host = node({ kind: 'host', label: 'ioBroker', icon: '🖥', x: Math.round(width / 2 - colW + 1), y: 1, w: 8, h: 3 });
-    const all = node({ kind: 'adapter', instance: ALL_ADAPTERS, label: 'Alle Adapter', icon: '🧩', x: Math.round(width / 2 + 1), y: 1, w: 8, h: 3 });
+        .sort((a, b) => (a.name || a.id).localeCompare(b.name || b.id, 'de'));
+    // adapters per category; beyond MAX_COLUMNS the smallest ones are put together
+    const byCat = new Map<string, InstanceInfo[]>();
+    for (const i of withDevices) {
+        const c = CATEGORY_OF[i.type ?? ''] ?? 'other';
+        byCat.set(c, [...(byCat.get(c) ?? []), i]);
+    }
+    // most devices first; beyond MAX_COLUMNS the smallest categories go into "Sonstige"
+    const count = (list: InstanceInfo[]) => list.reduce((n, i) => n + devicesUnder(ctx.sources, i.id).size, 0);
+    let cats = [...byCat.entries()].sort((a, b) => count(b[1]) - count(a[1]) || a[0].localeCompare(b[0]));
+    if (cats.length > MAX_COLUMNS) {
+        const keep = cats.filter(([c]) => c !== 'other').slice(0, MAX_COLUMNS - 1);
+        const rest = cats.filter(c => !keep.includes(c)).flatMap(([, list]) => list);
+        cats = [...keep, ['other', rest]];
+    }
+    // room left: long columns are split, so the plan is not one long column
+    const columns: { cat: string; list: InstanceInfo[]; part: number }[] = cats.map(([cat, list]) => ({ cat, list, part: 0 }));
+    for (;;) {
+        if (columns.length >= MAX_COLUMNS) break;
+        const longest = columns.reduce((a, b) => (b.list.length > a.list.length ? b : a));
+        if (longest.list.length <= 3) break;
+        const half = Math.ceil(longest.list.length / 2);
+        const at = columns.indexOf(longest);
+        columns.splice(at, 1, { ...longest, list: longest.list.slice(0, half) }, { cat: longest.cat, list: longest.list.slice(half), part: longest.part + 1 });
+    }
+    const colW = 12;
+    // number the parts of a split category in order
+    const seen = new Map<string, number>();
+    for (const c of columns) {
+        c.part = seen.get(c.cat) ?? 0;
+        seen.set(c.cat, c.part + 1);
+    }
+    const width = Math.max(2, columns.length) * colW;
+    const hostX = Math.max(1, Math.round(width / 2 - 9));
+    const host = node({ kind: 'host', label: 'ioBroker', icon: '🖥', x: hostX, y: 1, w: 8, h: 3 });
+    const all = node({ kind: 'adapter', instance: ALL_ADAPTERS, label: 'Alle Adapter', icon: '🧩', x: hostX + 10, y: 1, w: 8, h: 3 });
     link(host, all);
-    withDevices.forEach((inst, i) => {
-        const row = Math.floor(i / perRow);
-        const x = 1 + (i % perRow) * colW;
-        const y = 7 + row * 11;
-        const a = node({ kind: 'adapter', instance: inst.id, label: inst.name || inst.id, icon: '🧩', x, y, w: 8, h: 3 });
-        const g = node({ kind: 'group', prefix: inst.id, label: `Geräte ${inst.name || inst.id}`, icon: '🗂', x, y: y + 5, w: 8, h: 3 });
-        link(host, a);
-        link(a, g);
+    columns.forEach(({ cat, list, part }, ci) => {
+        const x = 1 + ci * colW;
+        const head = node({ kind: 'label', label: part ? `${CATEGORIES[cat].label} (${part + 1})` : CATEGORIES[cat].label, icon: CATEGORIES[cat].icon, x, y: 6, w: 10, h: 2 });
+        link(host, head);
+        list.forEach((inst, j) => {
+            const y = 9 + j * 8;
+            const a = node({ kind: 'adapter', instance: inst.id, label: inst.name || inst.id, icon: '🧩', x: x + 2, y, w: 8, h: 3 });
+            const g = node({ kind: 'group', prefix: inst.id, label: `Geräte ${inst.name || inst.id}`, icon: '🗂', x: x + 2, y: y + 4, w: 8, h: 3 });
+            link(head, a);
+            link(a, g);
+        });
     });
     return { id: newId('p'), title, nodes, links };
+}
+
+type Box = { x: number; y: number; w: number; h: number };
+
+/**
+ * The course of a line between two nodes (in the same units as the boxes):
+ * - target below and slightly indented (a column under its heading): down a "spine" left of the
+ *   target, then into its side – the lines of a column share the spine and pass no node;
+ * - target below otherwise: down, across halfway between the two, down into the target (a bus,
+ *   shared by all targets of the row);
+ * - side by side: a straight line between the borders.
+ */
+export function linkPath(a: Box, b: Box, cell = 1): { x: number; y: number }[] {
+    const aBottom = a.y + a.h;
+    const bBottom = b.y + b.h;
+    const below = b.y >= aBottom;
+    const above = bBottom <= a.y;
+    if (below || above) {
+        const indent = b.x - a.x;
+        if (below && indent > 0 && indent <= 3 * cell && b.x - cell >= a.x) {
+            const sx = b.x - cell;
+            const cy = b.y + b.h / 2;
+            return [
+                { x: sx, y: aBottom },
+                { x: sx, y: cy },
+                { x: b.x, y: cy },
+            ];
+        }
+        const ax = a.x + a.w / 2;
+        const bx = b.x + b.w / 2;
+        const y1 = below ? aBottom : a.y;
+        const y2 = below ? b.y : bBottom;
+        if (Math.abs(ax - bx) < 0.5 * cell) return [{ x: bx, y: y1 }, { x: bx, y: y2 }];
+        const mid = (y1 + y2) / 2;
+        return [
+            { x: ax, y: y1 },
+            { x: ax, y: mid },
+            { x: bx, y: mid },
+            { x: bx, y: y2 },
+        ];
+    }
+    return [edgePoint(a, { x: b.x + b.w / 2, y: b.y + b.h / 2 }), edgePoint(b, { x: a.x + a.w / 2, y: a.y + a.h / 2 })];
 }
 
 export const emptyPage = (title: string): PlanPage => ({ id: newId('p'), title, nodes: [], links: [] });

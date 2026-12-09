@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthSource, Problem } from './health';
-import { ALL_ADAPTERS, edgePoint, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
+import { ALL_ADAPTERS, edgePoint, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
 
 const sources: HealthSource[] = [
     { id: 'zigbee.0.a.available', kind: 'reachable', title: 'A', deviceId: 'zigbee.0.a' },
@@ -73,10 +73,45 @@ describe('pageStates', () => {
 });
 
 describe('helpers', () => {
-    it('suggests ioBroker, all adapters and the adapters with devices', () => {
-        const p = suggestPage({ sources, instances });
-        expect(p.nodes.map(n => `${n.kind}:${n.instance ?? n.prefix ?? n.label}`)).toEqual(['host:ioBroker', 'adapter:*', 'adapter:zigbee.0', 'group:zigbee.0']);
-        expect(p.links).toHaveLength(3);
+    it('suggests ioBroker, all adapters, a column per category and the adapters with devices', () => {
+        const typed = instances.map(i => ({ ...i, type: i.id === 'zigbee.0' ? 'hardware' : 'lighting' }));
+        const p = suggestPage({ sources, instances: typed });
+        expect(p.nodes.map(n => `${n.kind}:${n.instance ?? n.prefix ?? n.label}`)).toEqual([
+            'host:ioBroker',
+            'adapter:*',
+            'label:Smarthome & Funk',
+            'adapter:zigbee.0',
+            'group:zigbee.0',
+        ]);
+        expect(p.links).toHaveLength(4);
+    });
+
+    it('splits a long column while there is room, and keeps big categories apart', () => {
+        const many = Array.from({ length: 8 }, (_, k) => ({ id: `a${k}.0`, name: `A${k}`, enabled: true, mode: 'daemon', type: 'hardware' }));
+        const src = many.map(i => ({ id: `${i.id}.d.available`, kind: 'reachable' as const, title: 'x', deviceId: `${i.id}.d` }));
+        const heads = suggestPage({ sources: src, instances: many }).nodes.filter(n => n.kind === 'label').map(n => n.label);
+        expect(heads).toEqual(['Smarthome & Funk', 'Smarthome & Funk (2)', 'Smarthome & Funk (3)', 'Smarthome & Funk (4)']);
+    });
+
+    it('routes lines at right angles', () => {
+        // a column: down the spine left of the indented node, then into its side
+        expect(linkPath({ x: 0, y: 0, w: 10, h: 2 }, { x: 2, y: 4, w: 8, h: 2 })).toEqual([
+            { x: 1, y: 2 },
+            { x: 1, y: 5 },
+            { x: 2, y: 5 },
+        ]);
+        // a row below: the bus halfway between
+        expect(linkPath({ x: 10, y: 0, w: 8, h: 2 }, { x: 0, y: 6, w: 10, h: 2 })).toEqual([
+            { x: 14, y: 2 },
+            { x: 14, y: 4 },
+            { x: 5, y: 4 },
+            { x: 5, y: 6 },
+        ]);
+        // side by side: straight
+        expect(linkPath({ x: 0, y: 0, w: 4, h: 2 }, { x: 6, y: 0, w: 4, h: 2 })).toEqual([
+            { x: 4, y: 1 },
+            { x: 6, y: 1 },
+        ]);
     });
 
     it('clips lines at the box border', () => {

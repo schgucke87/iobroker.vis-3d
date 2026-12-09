@@ -158,6 +158,7 @@ export class SocketBackend implements Backend {
             name: objectName(o.common?.titleLang ?? o.common?.title ?? o.common?.name, o._id.replace(/^system\.adapter\./, '')),
             enabled: !!o.common?.enabled,
             mode: String(o.common?.mode ?? 'daemon'),
+            ...(typeof (o.common as { type?: unknown })?.type === 'string' ? { type: (o.common as { type: string }).type } : {}),
         }));
     }
 

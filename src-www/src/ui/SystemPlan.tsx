@@ -5,7 +5,7 @@ import { PROBLEM_GROUPS } from '../model/health';
 import {
     ALL_ADAPTERS,
     devicesUnder,
-    edgePoint,
+    linkPath,
     emptyPage,
     freeSpot,
     linkStatus,
@@ -364,20 +364,18 @@ function PlanCanvas({ page, states, editing, selected }: { page: PlanPage; state
                             const a = byId.get(l.from);
                             const b = byId.get(l.to);
                             if (!a || !b) return null;
-                            const p1 = edgePoint(box(a), center(b));
-                            const p2 = edgePoint(box(b), center(a));
+                            const points = linkPath(box(a), box(b), PLAN_CELL)
+                                .map(p => `${p.x},${p.y}`)
+                                .join(' ');
                             const st = linkStatus(l, states);
                             const sel = selected?.type === 'link' && selected.id === l.id;
                             return (
                                 <g key={l.id} className={`plan-link ${st}${sel ? ' selected' : ''}`}>
-                                    <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} markerEnd={`url(#plan-arrow-${st})`} />
+                                    <polyline points={points} markerEnd={`url(#plan-arrow-${st})`} />
                                     {editing && (
-                                        <line
+                                        <polyline
                                             className="plan-link-hit"
-                                            x1={p1.x}
-                                            y1={p1.y}
-                                            x2={p2.x}
-                                            y2={p2.y}
+                                            points={points}
                                             onPointerDown={e => {
                                                 e.stopPropagation();
                                                 usePlan.setState({ selected: { type: 'link', id: l.id } });

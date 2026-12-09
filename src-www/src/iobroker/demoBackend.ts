@@ -47,12 +47,12 @@ const RAUCH_SZ = { id: 'demo.0.geraete.rauchmelder_schlafzimmer', name: 'Rauchme
 
 /** Adapter instances of the demo; the shelly one has stopped (system status). */
 const INSTANCES = [
-    { id: 'hue.0', name: 'Philips Hue', alive: true, connected: true },
-    { id: 'dreame.0', name: 'Dreame', alive: true, connected: true },
-    { id: 'squeezeboxrpc.0', name: 'Logitech Media Server', alive: true, connected: true },
-    { id: 'daswetter.0', name: 'DasWetter.com', alive: true },
-    { id: 'shelly.0', name: 'Shelly', alive: false, connected: false },
-    { id: 'demo.0', name: 'Demo-Geräte', alive: true },
+    { id: 'hue.0', name: 'Philips Hue', type: 'lighting', alive: true, connected: true },
+    { id: 'dreame.0', name: 'Dreame', type: 'household', alive: true, connected: true },
+    { id: 'squeezeboxrpc.0', name: 'Logitech Media Server', type: 'multimedia', alive: true, connected: true },
+    { id: 'daswetter.0', name: 'DasWetter.com', type: 'weather', alive: true },
+    { id: 'shelly.0', name: 'Shelly', type: 'hardware', alive: false, connected: false },
+    { id: 'demo.0', name: 'Demo-Geräte', type: 'iot-systems', alive: true },
 ];
 
 const POINTS: DemoPoint[] = [
@@ -381,7 +381,7 @@ export class DemoBackend implements Backend {
     }
 
     async listInstances(): Promise<InstanceInfo[]> {
-        return INSTANCES.map(i => ({ id: i.id, name: i.name, enabled: true, mode: 'daemon' }));
+        return INSTANCES.map(i => ({ id: i.id, name: i.name, enabled: true, mode: 'daemon', type: i.type }));
     }
 
     async getLocation() {

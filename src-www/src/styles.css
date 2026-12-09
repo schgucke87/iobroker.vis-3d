@@ -1375,12 +1375,12 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .plan-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .plan-view.editing .plan-canvas { background-image: radial-gradient(circle, var(--border) 1px, transparent 1.2px); }
 .plan-links { position: absolute; left: 0; top: 0; overflow: visible; }
-.plan-link line { stroke: #8a94a6; stroke-width: 2; }
-.plan-link.warn line { stroke: #b8860b; }
-.plan-link.broken line { stroke: var(--danger, #c43d3d); stroke-dasharray: 6 4; stroke-width: 2.5; }
-.plan-link.blocked line { stroke: #a3a9b3; stroke-dasharray: 3 5; }
-.plan-link.selected line { stroke: var(--accent); stroke-width: 3; }
-.plan-link .plan-link-hit { stroke: transparent; stroke-width: 14; stroke-dasharray: none; cursor: pointer; pointer-events: stroke; }
+.plan-link polyline { fill: none; stroke: #8a94a6; stroke-width: 2; stroke-linejoin: round; }
+.plan-link.warn polyline { stroke: #b8860b; }
+.plan-link.broken polyline { stroke: var(--danger, #c43d3d); stroke-dasharray: 6 4; stroke-width: 2.5; }
+.plan-link.blocked polyline { stroke: #a3a9b3; stroke-dasharray: 3 5; }
+.plan-link.selected polyline { stroke: var(--accent); stroke-width: 3; }
+.plan-link polyline.plan-link-hit { stroke: transparent; stroke-width: 14; stroke-dasharray: none; cursor: pointer; pointer-events: stroke; }
 .plan-link-draft { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
 .plan-arrow { fill: #8a94a6; }
 .plan-arrow.warn { fill: #b8860b; }
