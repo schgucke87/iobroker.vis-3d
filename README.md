@@ -416,6 +416,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
 - **Komprimierte Modelle**: importierte 3D-Modelle werden gzip-komprimiert gespeichert (etwa ein Fünftel der Größe,
   schnelleres Laden über die ioBroker-Verbindung); ältere werden beim ersten Laden im Editor umgestellt. Der Export
   ist ebenfalls komprimiert (`.vis3d.json.gz`), „Öffnen“ liest beide Formate
+- **Modelle offline im Gerät**: importierte 3D-Modelle werden nach dem ersten Laden im Browser gespeichert
+  (IndexedDB). Beim Start fragt die App ioBroker nur nach der Liste der Modelldateien (Änderungszeit und Größe) und
+  lädt nur neue oder geänderte Modelle herunter; gelöschte werden auch lokal entfernt. Die App selbst liegt per
+  Service Worker im Gerät und wird nur bei einer neuen Version neu geladen
 - **Grafikqualität** pro Gerät (Bearbeiten → Stockwerke → Bedienung): Automatisch wählt auf Touch-Geräten „Sparsam“
   (Auflösung bis 1,5×, kleinere Schattenkarte, 6 statt 12 Lampenlichter, weniger Regen/Schnee)
 

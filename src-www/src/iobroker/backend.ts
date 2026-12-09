@@ -60,6 +60,15 @@ export interface FileStore {
     readBinary(path: string): Promise<ArrayBuffer | null>;
     writeBinary(path: string, data: ArrayBuffer): Promise<void>;
     delete(path: string): Promise<void>;
+    /** Files in a folder with size and last change (to tell whether a cached copy is still current). */
+    list?(dir: string): Promise<FileEntry[] | null>;
+}
+
+export interface FileEntry {
+    name: string;
+    size?: number;
+    /** Last change (ms). */
+    modified?: number;
 }
 
 export interface Backend {

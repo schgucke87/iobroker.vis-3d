@@ -15,11 +15,13 @@ import { canCompress, gunzip, gzip, isGzip } from './gzip';
 import type { FileStore } from '../iobroker/backend';
 import type { MaterialTexture, ProjectTexture } from '../model/types';
 import { applyTexture, boxProjected, isDefaultTexture } from './materialTextures';
+import { idbCache, pruneCache, readCached, stampsOf } from './assetCache';
 
 let remote: FileStore | null = null;
 /** Store models in ioBroker's file storage instead of the browser's IndexedDB. */
 export function setAssetFiles(f: FileStore | null) {
     remote = f;
+    stampsPromise = null;
 }
 const assetPath = (id: string) => `main/assets/${id}.glb`;
 
@@ -50,10 +52,40 @@ function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T
     );
 }
 
-const writeRaw = (id: string, data: ArrayBuffer): Promise<unknown> =>
-    remote ? remote.writeBinary(assetPath(id), data) : tx('readwrite', s => s.put(data, id));
-const readRaw = async (id: string): Promise<ArrayBuffer | undefined> =>
-    remote ? ((await remote.readBinary(assetPath(id))) ?? undefined) : tx<ArrayBuffer | undefined>('readonly', s => s.get(id));
+// ---------- local copies of the models in ioBroker (see assetCache.ts) ----------
+
+/** Stamps of the model files in ioBroker, read once (again after a model was written or deleted). */
+let stampsPromise: Promise<Map<string, string>> | null = null;
+function assetStamps(): Promise<Map<string, string>> {
+    if (!remote?.list) return Promise.resolve(new Map());
+    if (!stampsPromise) {
+        const files = remote;
+        stampsPromise = (async () => {
+            const entries = await files.list!('main/assets');
+            if (!entries) return new Map<string, string>();
+            const stamps = stampsOf(entries);
+            // copies of models that are gone: free the space (only with a complete listing)
+            if (entries.length) void pruneCache(stamps, idbCache);
+            return stamps;
+        })().catch(() => new Map<string, string>());
+    }
+    return stampsPromise;
+}
+
+const writeRaw = async (id: string, data: ArrayBuffer): Promise<unknown> => {
+    if (!remote) return tx('readwrite', s => s.put(data, id));
+    await remote.writeBinary(assetPath(id), data);
+    stampsPromise = null;
+    await idbCache.delete(id).catch(() => undefined);
+    return undefined;
+};
+const readRaw = async (id: string): Promise<ArrayBuffer | undefined> => {
+    if (!remote) return tx<ArrayBuffer | undefined>('readonly', s => s.get(id));
+    const files = remote;
+    const stamp = (await assetStamps()).get(id) ?? null;
+    const r = await readCached(id, stamp, () => files.readBinary(assetPath(id)), idbCache);
+    return r.data;
+};
 
 /** Stores a model, gzip-compressed (about a fifth of the size) where the browser can. */
 export const putAssetData = async (id: string, data: ArrayBuffer): Promise<unknown> => writeRaw(id, canCompress() && !isGzip(data) ? await gzip(data) : data);
@@ -80,8 +112,13 @@ let allowRecompress = false;
 export function setRecompressAssets(on: boolean) {
     allowRecompress = on;
 }
-export const deleteAssetData = (id: string): Promise<unknown> =>
-    remote ? remote.delete(assetPath(id)) : tx('readwrite', s => s.delete(id));
+export const deleteAssetData = async (id: string): Promise<unknown> => {
+    if (!remote) return tx('readwrite', s => s.delete(id));
+    await remote.delete(assetPath(id));
+    stampsPromise = null;
+    await idbCache.delete(id).catch(() => undefined);
+    return undefined;
+};
 
 // ---------- loading ----------
 

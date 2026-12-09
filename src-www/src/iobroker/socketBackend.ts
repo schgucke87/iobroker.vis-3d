@@ -336,6 +336,21 @@ class IoBrokerFiles implements FileStore {
         return this.conn.writeFile64(FILE_NAMESPACE, path, data);
     }
 
+    async list(dir: string) {
+        try {
+            const entries = await this.conn.readDir(FILE_NAMESPACE, dir);
+            return entries
+                .filter(e => !e.isDir)
+                .map(e => {
+                    const st = e.stats ?? {};
+                    const modified = e.modifiedAt ?? (typeof st.mtimeMs === 'number' ? st.mtimeMs : st.mtime ? new Date(st.mtime as unknown as string).getTime() : undefined);
+                    return { name: e.file, size: typeof st.size === 'number' ? st.size : undefined, modified: Number.isFinite(modified) ? modified : undefined };
+                });
+        } catch {
+            return null;
+        }
+    }
+
     async delete(path: string) {
         try {
             await this.conn.deleteFile(FILE_NAMESPACE, path);

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.55.0",
+    "version": "0.56.0",
     "news": {
+      "0.56.0": {
+        "en": "3D models are stored on the device and only downloaded again from ioBroker when they changed (faster start)",
+        "de": "3D-Modelle werden im Gerät gespeichert und nur bei Änderung neu aus ioBroker geladen (schnellerer Start)"
+      },
       "0.55.0": {
         "en": "Menus (objects, rooms, doors) and favourites can be edited right in the view (pencil, can be turned off)",
         "de": "Menüs (Objekte, Räume, Türen) und Favoriten lassen sich direkt in der Ansicht bearbeiten (✎, abschaltbar)"
@@ -78,10 +82,6 @@
       "0.48.2": {
         "en": "Robot vacuum: started zones stay visible until the robot is done",
         "de": "Saugroboter: gestartete Zonen bleiben sichtbar, bis der Roboter fertig ist"
-      },
-      "0.48.1": {
-        "en": "Walk: room labels of the current storey shown, the current room at the top opens its menu",
-        "de": "Rundgang: Raum-Labels des aktuellen Stockwerks sichtbar, der aktuelle Raum oben antippbar (öffnet sein Menü)"
       }
     },
     "titleLang": {
