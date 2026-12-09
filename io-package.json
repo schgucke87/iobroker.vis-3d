@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.50.4",
+    "version": "0.51.0",
     "news": {
+      "0.51.0": {
+        "en": "System plan: schematic of the system with pages, nodes (host, adapter/all adapters, device, device group, widget) and links, editable right in the view",
+        "de": "Systemplan: schematische Darstellung des Systems mit Seiten, Knoten (Host, Adapter/alle Adapter, Gerät, Gerätegruppe, Widget) und Verbindungen, direkt in der Ansicht bearbeitbar"
+      },
       "0.50.4": {
         "en": "System status: acknowledge problems (shared by all screens), filter all/open/acknowledged",
         "de": "Systemstatus: Meldungen quittieren (für alle Bildschirme), Filter Alle/Offen/Quittiert"
@@ -78,10 +82,6 @@
       "0.44.0": {
         "en": "Own symbol for menus (room, object, door); own elements in the door menu, the lock badge opens the menu",
         "de": "Eigenes Symbol für Menüs (Raum, Objekt, Tür); eigene Elemente im Tür-Menü, Schloss-Symbol öffnet das Menü"
-      },
-      "0.43.0": {
-        "en": "Music tile: server favourites and library (artists, albums, playlists, search) to play or queue",
-        "de": "Musik-Kachel: Server-Favoriten und Bibliothek (Interpreten, Alben, Playlists, Suche) zum Abspielen und Anhängen"
       }
     },
     "titleLang": {

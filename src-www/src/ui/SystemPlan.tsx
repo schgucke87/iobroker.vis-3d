@@ -1,0 +1,733 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { create } from 'zustand';
+import { getBackend, useConnection } from '../iobroker/connect';
+import { PROBLEM_GROUPS } from '../model/health';
+import {
+    ALL_ADAPTERS,
+    devicesUnder,
+    edgePoint,
+    emptyPage,
+    freeSpot,
+    linkStatus,
+    newLinkId,
+    newNode,
+    NODE_KINDS,
+    pageBounds,
+    pageStates,
+    parsePlan,
+    PLAN_CELL,
+    suggestPage,
+    type NodeState,
+    type PlanContext,
+    type PlanNode,
+    type PlanNodeKind,
+    type PlanPage,
+    type SystemPlan,
+} from '../model/systemPlan';
+import type { MenuItem } from '../model/types';
+import { StateIdField } from './Datapoints';
+import { ackProblems, openProblems, useHealth } from './Health';
+import { ItemProps } from './MenuDesigner';
+import { MenuItemView } from './ObjectMenu';
+
+/**
+ * The system plan in the system status window: pages with hosts, adapters,
+ * devices, device groups and widgets, connected by lines. It can be edited
+ * right in the view; it is stored as its own file in ioBroker's file storage
+ * (else in the browser), so all screens show the same plan without touching
+ * the project.
+ */
+
+const PLAN_FILE = 'system-plan.json';
+const PLAN_LOCAL = 'vis3d.systemPlan';
+
+type Selection = { type: 'node' | 'link'; id: string } | null;
+
+interface PlanState {
+    plan: SystemPlan | null;
+    loaded: boolean;
+    pageId: string | null;
+    editing: boolean;
+    selected: Selection;
+    /** Changes not yet written. */
+    dirty: boolean;
+}
+
+export const usePlan = create<PlanState>(() => ({ plan: null, loaded: false, pageId: null, editing: false, selected: null, dirty: false }));
+
+async function readPlan(): Promise<SystemPlan | null> {
+    const files = getBackend()?.files;
+    try {
+        return parsePlan(files ? await files.readText(PLAN_FILE) : localStorage.getItem(PLAN_LOCAL));
+    } catch {
+        return null;
+    }
+}
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(async () => {
+        const plan = usePlan.getState().plan;
+        if (!plan) return;
+        const text = JSON.stringify(plan);
+        const files = getBackend()?.files;
+        try {
+            if (files) await files.writeText(PLAN_FILE, text);
+            else localStorage.setItem(PLAN_LOCAL, text);
+            usePlan.setState({ dirty: false });
+        } catch {
+            /* stays dirty: written with the next change */
+        }
+    }, 800);
+}
+
+/** Changes the plan and stores it. */
+function setPlan(fn: (p: SystemPlan) => SystemPlan) {
+    const cur = usePlan.getState().plan ?? { version: 1 as const, pages: [] };
+    usePlan.setState({ plan: fn(cur), dirty: true });
+    scheduleSave();
+}
+
+function updatePage(pageId: string, fn: (p: PlanPage) => PlanPage) {
+    setPlan(plan => ({ ...plan, pages: plan.pages.map(p => (p.id === pageId ? fn(p) : p)) }));
+}
+
+const updateNode = (pageId: string, id: string, patch: Partial<PlanNode>) =>
+    updatePage(pageId, p => ({ ...p, nodes: p.nodes.map(n => (n.id === id ? { ...n, ...patch } : n)) }));
+
+function deleteNode(pageId: string, id: string) {
+    updatePage(pageId, p => ({ ...p, nodes: p.nodes.filter(n => n.id !== id), links: p.links.filter(l => l.from !== id && l.to !== id) }));
+    usePlan.setState({ selected: null });
+}
+
+/** Loads the plan when the plan is shown, and again now and then (another screen may have changed it). */
+function usePlanLoader() {
+    const backend = useConnection(s => s.backend);
+    useEffect(() => {
+        if (!backend) return;
+        let alive = true;
+        const load = async () => {
+            const st = usePlan.getState();
+            if (st.dirty || (st.editing && st.loaded)) return;
+            const plan = await readPlan();
+            if (!alive) return;
+            const cur = usePlan.getState();
+            if (cur.dirty || (cur.editing && cur.loaded)) return;
+            const pageId = plan?.pages.some(p => p.id === cur.pageId) ? cur.pageId : (plan?.pages[0]?.id ?? null);
+            if (JSON.stringify(plan) !== JSON.stringify(cur.plan) || !cur.loaded) usePlan.setState({ plan, loaded: true, pageId });
+        };
+        void load();
+        const t = setInterval(load, 60000);
+        return () => {
+            alive = false;
+            clearInterval(t);
+        };
+    }, [backend]);
+}
+
+function usePlanContext(): PlanContext {
+    const all = useHealth(s => s.problems);
+    const sources = useHealth(s => s.sources);
+    const instances = useHealth(s => s.instances);
+    const values = useConnection(s => s.values);
+    const connected = useConnection(s => s.connected);
+    const problems = useMemo(() => openProblems(all), [all]);
+    return { problems, sources, instances, values, connected };
+}
+
+const STATUS_TEXT: Record<string, string> = { ok: 'ok', warn: 'Warnung', error: 'Störung', unknown: 'unbekannt', blocked: 'abhängig', none: '' };
+
+export function SystemPlanView() {
+    usePlanLoader();
+    const plan = usePlan(s => s.plan);
+    const loaded = usePlan(s => s.loaded);
+    const pageId = usePlan(s => s.pageId);
+    const editing = usePlan(s => s.editing);
+    const selected = usePlan(s => s.selected);
+    const ctx = usePlanContext();
+    const page = plan?.pages.find(p => p.id === pageId) ?? plan?.pages[0] ?? null;
+    const states = useMemo(() => (page ? pageStates(page, ctx) : {}), [page, ctx.problems, ctx.sources, ctx.instances, ctx.values, ctx.connected]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    if (!loaded) return <div className="plan-empty">Lade Systemplan …</div>;
+
+    const addPage = (suggest: boolean) => {
+        const n = (plan?.pages.length ?? 0) + 1;
+        const p = suggest ? suggestPage(ctx, n === 1 ? 'System' : `Seite ${n}`) : emptyPage(n === 1 ? 'System' : `Seite ${n}`);
+        setPlan(pl => ({ ...pl, pages: [...pl.pages, p] }));
+        usePlan.setState({ pageId: p.id, selected: null, editing: !suggest || usePlan.getState().editing });
+    };
+
+    if (!plan?.pages.length)
+        return (
+            <div className="plan-empty">
+                <div className="plan-empty-mark">🗺</div>
+                <p>Noch kein Systemplan angelegt.</p>
+                <p className="muted">Der Vorschlag setzt ioBroker, alle Adapter und je Adapter mit Geräten die Instanz und ihre Gerätegruppe ein – danach lässt sich alles verschieben, verbinden und ergänzen.</p>
+                <div className="row">
+                    <button className="primary" onClick={() => addPage(true)}>
+                        ✨ Vorschlag erzeugen
+                    </button>
+                    <button onClick={() => addPage(false)}>Leere Seite</button>
+                </div>
+            </div>
+        );
+
+    return (
+        <div className={`plan-view${editing ? ' editing' : ''}`}>
+            <div className="plan-toolbar">
+                <div className="plan-tabs" role="tablist">
+                    {plan.pages.map(p => (
+                        <button
+                            key={p.id}
+                            role="tab"
+                            aria-selected={p.id === page?.id}
+                            className={p.id === page?.id ? 'active' : ''}
+                            onClick={() => usePlan.setState({ pageId: p.id, selected: null })}
+                        >
+                            {p.title}
+                        </button>
+                    ))}
+                    {editing && (
+                        <button onClick={() => addPage(false)} title="Neue Seite">
+                            ＋ Seite
+                        </button>
+                    )}
+                </div>
+                <span className="spacer" />
+                {editing && page && <EditTools page={page} ctx={ctx} />}
+                <button className={editing ? 'primary' : ''} onClick={() => usePlan.setState({ editing: !editing, selected: null })}>
+                    {editing ? '✓ Fertig' : '✎ Bearbeiten'}
+                </button>
+            </div>
+            <div className="plan-body">
+                {page && <PlanCanvas page={page} states={states} editing={editing} selected={selected} />}
+                {editing && page && selected && <PlanProps page={page} selected={selected} ctx={ctx} />}
+                {!editing && page && selected?.type === 'node' && <NodeDetails node={page.nodes.find(n => n.id === selected.id)} state={states[selected.id]} />}
+            </div>
+        </div>
+    );
+}
+
+function EditTools({ page, ctx }: { page: PlanPage; ctx: PlanContext }) {
+    const add = (kind: PlanNodeKind) => {
+        const extra: Partial<PlanNode> =
+            kind === 'widget'
+                ? { item: { id: newLinkId(), kind: 'value', label: 'Wert', x: 0, y: 0, w: 1, h: 1 } }
+                : kind === 'adapter'
+                  ? { instance: ALL_ADAPTERS, label: 'Alle Adapter' }
+                  : kind === 'label'
+                    ? { label: 'Beschriftung' }
+                    : { label: NODE_KINDS[kind].label };
+        const n = newNode(kind, freeSpot(page), extra);
+        updatePage(page.id, p => ({ ...p, nodes: [...p.nodes, n] }));
+        usePlan.setState({ selected: { type: 'node', id: n.id } });
+    };
+    return (
+        <div className="plan-tools">
+            <input
+                className="plan-title"
+                value={page.title}
+                aria-label="Seitenname"
+                onChange={e => updatePage(page.id, p => ({ ...p, title: e.target.value }))}
+            />
+            <select value="" onChange={e => e.target.value && add(e.target.value as PlanNodeKind)} aria-label="Knoten hinzufügen">
+                <option value="">＋ Hinzufügen …</option>
+                {(Object.keys(NODE_KINDS) as PlanNodeKind[]).map(k => (
+                    <option key={k} value={k}>
+                        {NODE_KINDS[k].icon} {NODE_KINDS[k].label}
+                    </option>
+                ))}
+            </select>
+            <button
+                onClick={() => {
+                    if (page.nodes.length && !confirm(`Die Seite „${page.title}“ durch den Vorschlag ersetzen?`)) return;
+                    const s = suggestPage(ctx, page.title);
+                    updatePage(page.id, p => ({ ...p, nodes: s.nodes, links: s.links }));
+                }}
+                title="Seite neu aus den erkannten Adaptern und Geräten füllen"
+            >
+                ✨ Vorschlag
+            </button>
+            <button
+                className="danger"
+                onClick={() => {
+                    if (!confirm(`Seite „${page.title}“ löschen?`)) return;
+                    setPlan(pl => ({ ...pl, pages: pl.pages.filter(p => p.id !== page.id) }));
+                    usePlan.setState({ pageId: null, selected: null });
+                }}
+                title="Diese Seite löschen"
+            >
+                🗑
+            </button>
+        </div>
+    );
+}
+
+type Drag =
+    | { mode: 'move' | 'size'; id: string; px: number; py: number; start: PlanNode; moved: boolean }
+    | { mode: 'link'; from: string; x: number; y: number };
+
+function PlanCanvas({ page, states, editing, selected }: { page: PlanPage; states: Record<string, NodeState>; editing: boolean; selected: Selection }) {
+    const wrap = useRef<HTMLDivElement>(null);
+    const [avail, setAvail] = useState(800);
+    const [drag, setDrag] = useState<Drag | null>(null);
+    useEffect(() => {
+        const el = wrap.current;
+        if (!el) return;
+        const ro = new ResizeObserver(() => setAvail(el.clientWidth));
+        ro.observe(el);
+        setAvail(el.clientWidth);
+        return () => ro.disconnect();
+    }, []);
+    const bounds = pageBounds(page);
+    const contentW = (bounds.w + 1) * PLAN_CELL;
+    // the view fits the page into the window; editing works at full size
+    const scale = editing ? 1 : Math.min(1, Math.max(0.4, (avail - 16) / Math.max(contentW, 1)));
+    const width = Math.max(contentW + (editing ? 12 * PLAN_CELL : 0), editing ? avail : 0);
+    const height = (bounds.h + (editing ? 8 : 1)) * PLAN_CELL;
+    const byId = new Map(page.nodes.map(n => [n.id, n]));
+    const box = (n: PlanNode) => ({ x: n.x * PLAN_CELL, y: n.y * PLAN_CELL, w: n.w * PLAN_CELL, h: n.h * PLAN_CELL });
+    const center = (n: PlanNode) => ({ x: (n.x + n.w / 2) * PLAN_CELL, y: (n.y + n.h / 2) * PLAN_CELL });
+
+    const toCanvas = (e: { clientX: number; clientY: number }) => {
+        const r = wrap.current!.querySelector('.plan-canvas')!.getBoundingClientRect();
+        return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
+    };
+
+    const startNode = (e: ReactPointerEvent, n: PlanNode, mode: 'move' | 'size') => {
+        if (!editing) return;
+        e.stopPropagation();
+        e.preventDefault();
+        (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        usePlan.setState({ selected: { type: 'node', id: n.id } });
+        setDrag({ mode, id: n.id, px: e.clientX, py: e.clientY, start: n, moved: false });
+    };
+    const startLink = (e: ReactPointerEvent, n: PlanNode) => {
+        e.stopPropagation();
+        e.preventDefault();
+        (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        const p = toCanvas(e);
+        setDrag({ mode: 'link', from: n.id, x: p.x, y: p.y });
+    };
+    const onMove = (e: ReactPointerEvent) => {
+        if (!drag) return;
+        if (drag.mode === 'link') {
+            const p = toCanvas(e);
+            setDrag({ ...drag, x: p.x, y: p.y });
+            return;
+        }
+        const dx = Math.round((e.clientX - drag.px) / scale / PLAN_CELL);
+        const dy = Math.round((e.clientY - drag.py) / scale / PLAN_CELL);
+        if (!dx && !dy && !drag.moved) return;
+        const s = drag.start;
+        if (drag.mode === 'move') updateNode(page.id, s.id, { x: Math.max(0, s.x + dx), y: Math.max(0, s.y + dy) });
+        else updateNode(page.id, s.id, { w: Math.max(3, s.w + dx), h: Math.max(2, s.h + dy) });
+        if (!drag.moved) setDrag({ ...drag, moved: true });
+    };
+    const onUp = (e: ReactPointerEvent) => {
+        if (drag?.mode === 'link') {
+            const target = (document.elementsFromPoint(e.clientX, e.clientY) as HTMLElement[]).map(el => el.closest?.('[data-node-id]')).find(Boolean) as HTMLElement | undefined;
+            const to = target?.dataset.nodeId;
+            if (to && to !== drag.from && !page.links.some(l => l.from === drag.from && l.to === to)) {
+                const link = { id: newLinkId(), from: drag.from, to };
+                updatePage(page.id, p => ({ ...p, links: [...p.links, link] }));
+                usePlan.setState({ selected: { type: 'link', id: link.id } });
+            }
+        }
+        setDrag(null);
+    };
+
+    const fromNode = drag?.mode === 'link' ? byId.get(drag.from) : undefined;
+
+    return (
+        <div className="plan-scroll" ref={wrap} onPointerDown={() => usePlan.setState({ selected: null })}>
+            <div className="plan-sizer" style={{ width: width * scale, height: height * scale }}>
+                <div
+                    className="plan-canvas"
+                    style={{ width, height, transform: `scale(${scale})`, backgroundSize: editing ? `${PLAN_CELL}px ${PLAN_CELL}px` : undefined }}
+                    onPointerMove={onMove}
+                    onPointerUp={onUp}
+                    onPointerCancel={() => setDrag(null)}
+                >
+                    <svg className="plan-links" width={width} height={height}>
+                        <defs>
+                            {['ok', 'warn', 'broken', 'blocked'].map(s => (
+                                <marker key={s} id={`plan-arrow-${s}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                                    <path d="M0,0 L10,5 L0,10 z" className={`plan-arrow ${s}`} />
+                                </marker>
+                            ))}
+                        </defs>
+                        {page.links.map(l => {
+                            const a = byId.get(l.from);
+                            const b = byId.get(l.to);
+                            if (!a || !b) return null;
+                            const p1 = edgePoint(box(a), center(b));
+                            const p2 = edgePoint(box(b), center(a));
+                            const st = linkStatus(l, states);
+                            const sel = selected?.type === 'link' && selected.id === l.id;
+                            return (
+                                <g key={l.id} className={`plan-link ${st}${sel ? ' selected' : ''}`}>
+                                    <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} markerEnd={`url(#plan-arrow-${st})`} />
+                                    {editing && (
+                                        <line
+                                            className="plan-link-hit"
+                                            x1={p1.x}
+                                            y1={p1.y}
+                                            x2={p2.x}
+                                            y2={p2.y}
+                                            onPointerDown={e => {
+                                                e.stopPropagation();
+                                                usePlan.setState({ selected: { type: 'link', id: l.id } });
+                                            }}
+                                        />
+                                    )}
+                                </g>
+                            );
+                        })}
+                        {fromNode && drag?.mode === 'link' && (
+                            <line className="plan-link-draft" x1={center(fromNode).x} y1={center(fromNode).y} x2={drag.x} y2={drag.y} />
+                        )}
+                    </svg>
+                    {page.nodes.map(n => (
+                        <PlanNodeView
+                            key={n.id}
+                            node={n}
+                            state={states[n.id]}
+                            editing={editing}
+                            selected={selected?.type === 'node' && selected.id === n.id}
+                            onMoveStart={e => startNode(e, n, 'move')}
+                            onSizeStart={e => startNode(e, n, 'size')}
+                            onLinkStart={e => startLink(e, n)}
+                        />
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function PlanNodeView({
+    node: n,
+    state,
+    editing,
+    selected,
+    onMoveStart,
+    onSizeStart,
+    onLinkStart,
+}: {
+    node: PlanNode;
+    state: NodeState | undefined;
+    editing: boolean;
+    selected: boolean;
+    onMoveStart: (e: ReactPointerEvent) => void;
+    onSizeStart: (e: ReactPointerEvent) => void;
+    onLinkStart: (e: ReactPointerEvent) => void;
+}) {
+    const st = state?.status ?? 'none';
+    const style = { left: n.x * PLAN_CELL, top: n.y * PLAN_CELL, width: n.w * PLAN_CELL, height: n.h * PLAN_CELL };
+    const cls = `plan-node kind-${n.kind} st-${st}${selected ? ' selected' : ''}`;
+    const select = (e: ReactPointerEvent) => {
+        e.stopPropagation();
+        if (editing) onMoveStart(e);
+        else if (n.kind !== 'widget' && n.kind !== 'label') usePlan.setState({ selected: { type: 'node', id: n.id } });
+    };
+    const handles = editing && (
+        <>
+            <span className="plan-handle size" onPointerDown={onSizeStart} title="Größe ändern" />
+            <span className="plan-handle link" onPointerDown={onLinkStart} title="Zu einem anderen Knoten ziehen, um zu verbinden" />
+        </>
+    );
+    if (n.kind === 'widget')
+        return (
+            <div className={cls} style={style} data-node-id={n.id} onPointerDown={editing ? select : e => e.stopPropagation()}>
+                {n.item ? <MenuItemView item={n.item} live={!editing} /> : null}
+                {editing && <div className="plan-node-cover" />}
+                {handles}
+            </div>
+        );
+    if (n.kind === 'label')
+        return (
+            <div className={cls} style={style} data-node-id={n.id} onPointerDown={select}>
+                <span className="plan-label-text">
+                    {n.icon && `${n.icon} `}
+                    {n.label}
+                </span>
+                {handles}
+            </div>
+        );
+    return (
+        <div
+            className={cls}
+            style={style}
+            data-node-id={n.id}
+            onPointerDown={select}
+            title={state?.cause ? `Hängt an „${state.cause}“, das gestört ist` : STATUS_TEXT[st]}
+        >
+            <span className="plan-node-head">
+                <span className="plan-dot" aria-label={STATUS_TEXT[st]} />
+                {n.icon && <span className="plan-node-icon">{n.icon}</span>}
+                <span className="plan-node-label">{n.label || NODE_KINDS[n.kind].label}</span>
+                {state && state.problems.length > 0 && <span className="plan-node-count">⚠ {state.problems.length}</span>}
+            </span>
+            <span className="plan-node-text">{st === 'blocked' ? `über ${state!.cause} · ${state!.text}` : state?.text}</span>
+            {handles}
+        </div>
+    );
+}
+
+/** View mode: what a tapped node reports. */
+function NodeDetails({ node, state }: { node: PlanNode | undefined; state: NodeState | undefined }) {
+    if (!node || !state) return null;
+    return (
+        <aside className="plan-side" onPointerDown={e => e.stopPropagation()}>
+            <header>
+                <b>
+                    {node.icon} {node.label || NODE_KINDS[node.kind].label}
+                </b>
+                <button onClick={() => usePlan.setState({ selected: null })} aria-label="Schließen">
+                    ✕
+                </button>
+            </header>
+            <div className={`plan-side-status st-${state.status}`}>
+                <span className="plan-dot" /> {STATUS_TEXT[state.status]} · {state.text}
+            </div>
+            {state.cause && <div className="hint-small">Hängt an „{state.cause}“, das gestört ist – vermutlich liegt die Ursache dort.</div>}
+            {state.problems.length > 0 && (
+                <>
+                    {state.problems.length > 1 && (
+                        <button onClick={() => void ackProblems(state.problems.map(p => p.key))}>✓ Alle {state.problems.length} quittieren</button>
+                    )}
+                    <div className="plan-side-list">
+                        {state.problems.map(p => (
+                            <div key={p.key} className={`health-item ${p.kind}`}>
+                                <span className="health-title">
+                                    {PROBLEM_GROUPS.find(g => g.kind === p.kind)?.icon} {p.title}
+                                </span>
+                                <button className="health-ack" onClick={() => void ackProblems([p.key])}>
+                                    ✓ Quittieren
+                                </button>
+                                <span className="health-detail">
+                                    {p.detail}
+                                    {p.room && ` · ${p.room}`}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
+        </aside>
+    );
+}
+
+/** Edit mode: properties of the selected node or line. */
+function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNullable<Selection>; ctx: PlanContext }) {
+    const datapoints = useHealth(s => s.datapoints);
+    if (selected.type === 'link') {
+        const l = page.links.find(x => x.id === selected.id);
+        if (!l) return null;
+        const name = (id: string) => {
+            const n = page.nodes.find(x => x.id === id);
+            return n ? n.label || NODE_KINDS[n.kind].label : '?';
+        };
+        return (
+            <aside className="plan-side" onPointerDown={e => e.stopPropagation()}>
+                <header>
+                    <b>Verbindung</b>
+                </header>
+                <div className="hint-small">
+                    „{name(l.from)}“ → „{name(l.to)}“. Fällt der erste aus, wird der zweite grau dargestellt (die Ursache liegt dann beim ersten).
+                </div>
+                <div className="row">
+                    <button onClick={() => updatePage(page.id, p => ({ ...p, links: p.links.map(x => (x.id === l.id ? { ...x, from: x.to, to: x.from } : x)) }))}>
+                        ⇄ Richtung umkehren
+                    </button>
+                    <button
+                        className="danger"
+                        onClick={() => {
+                            updatePage(page.id, p => ({ ...p, links: p.links.filter(x => x.id !== l.id) }));
+                            usePlan.setState({ selected: null });
+                        }}
+                    >
+                        Löschen
+                    </button>
+                </div>
+            </aside>
+        );
+    }
+    const n = page.nodes.find(x => x.id === selected.id);
+    if (!n) return null;
+    const set = (patch: Partial<PlanNode>) => updateNode(page.id, n.id, patch);
+    const duplicate = () => {
+        const copy = { ...structuredClone(n), id: newNode(n.kind, { x: 0, y: 0 }).id, x: n.x + 1, y: n.y + n.h + 1 };
+        updatePage(page.id, p => ({ ...p, nodes: [...p.nodes, copy] }));
+        usePlan.setState({ selected: { type: 'node', id: copy.id } });
+    };
+    if (n.kind === 'widget' && n.item) {
+        return (
+            <aside className="plan-side" onPointerDown={e => e.stopPropagation()}>
+                <header>
+                    <b>Widget</b>
+                </header>
+                <ItemProps
+                    item={n.item}
+                    onChange={(patch: Partial<MenuItem>) => set({ item: { ...n.item!, ...patch } })}
+                    onDelete={() => deleteNode(page.id, n.id)}
+                    onDuplicate={duplicate}
+                />
+            </aside>
+        );
+    }
+    return (
+        <aside className="plan-side" onPointerDown={e => e.stopPropagation()}>
+            <header>
+                <b>
+                    {NODE_KINDS[n.kind].icon} {NODE_KINDS[n.kind].label}
+                </b>
+            </header>
+            <label className="field compact">
+                <span>Beschriftung</span>
+                <input value={n.label ?? ''} onChange={e => set({ label: e.target.value })} />
+            </label>
+            <label className="field compact">
+                <span>Symbol</span>
+                <input value={n.icon ?? ''} placeholder="z. B. 🖥 📡 🔌" onChange={e => set({ icon: e.target.value || undefined })} />
+            </label>
+            {n.kind === 'host' && (
+                <>
+                    <StateIdField label="Erreichbar (leer = Verbindung zu ioBroker)" value={n.stateId} roleHint="indicator.reachable" onChange={stateId => set({ stateId: stateId || undefined })} />
+                    <label className="field check">
+                        <input type="checkbox" checked={!!n.invert} onChange={e => set({ invert: e.target.checked || undefined })} />
+                        <span>Wert „wahr“ bedeutet Störung</span>
+                    </label>
+                    <div className="hint-small">Z. B. ping-Adapter (`ping.0.…`), die Verbindung eines Gateways oder `system.host.….alive`.</div>
+                </>
+            )}
+            {n.kind === 'adapter' && <AdapterField node={n} ctx={ctx} onChange={set} />}
+            {n.kind === 'group' && <GroupField node={n} ctx={ctx} onChange={set} />}
+            {n.kind === 'device' && <DeviceField node={n} ctx={ctx} datapoints={datapoints} onChange={set} />}
+            <div className="row">
+                <button onClick={duplicate}>Duplizieren</button>
+                <button className="danger" onClick={() => deleteNode(page.id, n.id)}>
+                    Löschen
+                </button>
+            </div>
+            <div className="hint-small">Ziehen verschiebt, die Ecke unten rechts ändert die Größe, der Punkt rechts zieht eine Verbindung zu einem anderen Knoten.</div>
+        </aside>
+    );
+}
+
+function AdapterField({ node: n, ctx, onChange }: { node: PlanNode; ctx: PlanContext; onChange: (p: Partial<PlanNode>) => void }) {
+    const list = [...ctx.instances].sort((a, b) => a.id.localeCompare(b.id));
+    return (
+        <label className="field compact">
+            <span>Instanz</span>
+            <select
+                value={n.instance ?? ALL_ADAPTERS}
+                onChange={e => {
+                    const v = e.target.value;
+                    const inst = list.find(i => i.id === v);
+                    onChange({ instance: v, label: v === ALL_ADAPTERS ? 'Alle Adapter' : inst?.name || v });
+                }}
+            >
+                <option value={ALL_ADAPTERS}>Alle Adapter (Gesamtstatus)</option>
+                {list.map(i => (
+                    <option key={i.id} value={i.id}>
+                        {i.id} – {i.name}
+                        {!i.enabled ? ' (aus)' : i.mode !== 'daemon' ? ` (${i.mode})` : ''}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+}
+
+function GroupField({ node: n, ctx, onChange }: { node: PlanNode; ctx: PlanContext; onChange: (p: Partial<PlanNode>) => void }) {
+    const options = ctx.instances
+        .map(i => ({ id: i.id, name: i.name, count: devicesUnder(ctx.sources, i.id).size }))
+        .filter(o => o.count > 0)
+        .sort((a, b) => a.id.localeCompare(b.id));
+    return (
+        <>
+            <label className="field compact">
+                <span>Geräte von</span>
+                <select
+                    value={options.some(o => o.id === n.prefix) ? n.prefix : ''}
+                    onChange={e => {
+                        const o = options.find(x => x.id === e.target.value);
+                        if (o) onChange({ prefix: o.id, label: `Geräte ${o.name || o.id}` });
+                    }}
+                >
+                    <option value="">eigener Bereich …</option>
+                    {options.map(o => (
+                        <option key={o.id} value={o.id}>
+                            {o.id} – {o.name} ({o.count} Geräte)
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label className="field compact">
+                <span>ID-Bereich</span>
+                <input value={n.prefix ?? ''} placeholder="z. B. hm-rpc.1 oder zigbee.0" onChange={e => onChange({ prefix: e.target.value.trim() || undefined })} />
+            </label>
+            <div className="hint-small">Alle Geräte, deren Datenpunkte mit diesem Bereich beginnen (mit Erreichbarkeits- oder Batterie-Datenpunkt).</div>
+        </>
+    );
+}
+
+function DeviceField({
+    node: n,
+    ctx,
+    datapoints,
+    onChange,
+}: {
+    node: PlanNode;
+    ctx: PlanContext;
+    datapoints: { id: string; deviceId?: string; device?: string; rooms: string[] }[] | null;
+    onChange: (p: Partial<PlanNode>) => void;
+}) {
+    const [q, setQ] = useState('');
+    // the devices the system status watches (they have a reachability or battery datapoint)
+    const devices = useMemo(() => {
+        const names = new Map<string, { name: string; room?: string }>();
+        for (const d of datapoints ?? []) if (d.deviceId && !names.has(d.deviceId)) names.set(d.deviceId, { name: d.device || d.deviceId, room: d.rooms[0] });
+        const out = new Map<string, { id: string; name: string; room?: string }>();
+        for (const s of ctx.sources) {
+            if (!s.deviceId || out.has(s.deviceId)) continue;
+            const info = names.get(s.deviceId);
+            out.set(s.deviceId, { id: s.deviceId, name: info?.name ?? s.title, room: info?.room ?? s.room });
+        }
+        return [...out.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+    }, [datapoints, ctx.sources]);
+    const needle = q.trim().toLowerCase();
+    const shown = (needle ? devices.filter(d => `${d.name} ${d.id} ${d.room ?? ''}`.toLowerCase().includes(needle)) : devices).slice(0, 200);
+    return (
+        <>
+            <label className="field compact">
+                <span>Suchen</span>
+                <input value={q} placeholder="Name, Raum oder ID" onChange={e => setQ(e.target.value)} />
+            </label>
+            <select
+                className="plan-device-list"
+                size={Math.min(8, Math.max(3, shown.length))}
+                value={n.deviceId ?? ''}
+                onChange={e => {
+                    const d = devices.find(x => x.id === e.target.value);
+                    if (d) onChange({ deviceId: d.id, label: d.name });
+                }}
+            >
+                {shown.map(d => (
+                    <option key={d.id} value={d.id}>
+                        {d.name}
+                        {d.room ? ` · ${d.room}` : ''}
+                    </option>
+                ))}
+            </select>
+            {!devices.length && <div className="hint-small">Keine Geräte mit Erreichbarkeits- oder Batterie-Datenpunkt gefunden.</div>}
+            <label className="field compact">
+                <span>Geräte-ID</span>
+                <input value={n.deviceId ?? ''} placeholder="z. B. zigbee.0.00158d0001a2b3c4" onChange={e => onChange({ deviceId: e.target.value.trim() || undefined })} />
+            </label>
+        </>
+    );
+}

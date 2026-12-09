@@ -52,6 +52,7 @@ const INSTANCES = [
     { id: 'squeezeboxrpc.0', name: 'Logitech Media Server', alive: true, connected: true },
     { id: 'daswetter.0', name: 'DasWetter.com', alive: true },
     { id: 'shelly.0', name: 'Shelly', alive: false, connected: false },
+    { id: 'demo.0', name: 'Demo-Geräte', alive: true },
 ];
 
 const POINTS: DemoPoint[] = [

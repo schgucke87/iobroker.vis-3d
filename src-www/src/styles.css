@@ -1351,3 +1351,80 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .health-filter button { font-size: 12px; padding: 3px 10px; border-radius: 999px; }
 .health-filter button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .health-empty { padding: 18px 4px; text-align: center; color: var(--muted); font-size: 13px; }
+
+/* ---------- system plan ---------- */
+.health-tabs { display: flex; gap: 2px; margin-left: 12px; }
+.health-tabs button { font-size: 12px; padding: 3px 10px; }
+.health-tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.health-dialog.plan-mode { width: min(1400px, calc(100vw - 24px)); height: calc(100vh - 24px); max-height: none; display: flex; flex-direction: column; overflow: hidden; }
+.health-dialog.plan-mode > header { flex: none; }
+.plan-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.plan-toolbar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.plan-toolbar .spacer { flex: 1; }
+.plan-tabs { display: flex; gap: 2px; flex-wrap: wrap; }
+.plan-tabs button { font-size: 12px; border-radius: 6px 6px 0 0; }
+.plan-tabs button.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.plan-tools { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.plan-tools .plan-title { width: 140px; }
+.plan-body { flex: 1; min-height: 0; display: flex; position: relative; }
+.plan-scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px; background: var(--surface-2); }
+.plan-sizer { position: relative; }
+.plan-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.plan-view.editing .plan-canvas { background-image: radial-gradient(circle, var(--border) 1px, transparent 1.2px); }
+.plan-links { position: absolute; left: 0; top: 0; overflow: visible; }
+.plan-link line { stroke: #8a94a6; stroke-width: 2; }
+.plan-link.warn line { stroke: #b8860b; }
+.plan-link.broken line { stroke: var(--danger, #c43d3d); stroke-dasharray: 6 4; stroke-width: 2.5; }
+.plan-link.blocked line { stroke: #a3a9b3; stroke-dasharray: 3 5; }
+.plan-link.selected line { stroke: var(--accent); stroke-width: 3; }
+.plan-link .plan-link-hit { stroke: transparent; stroke-width: 14; stroke-dasharray: none; cursor: pointer; pointer-events: stroke; }
+.plan-link-draft { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 3; }
+.plan-arrow { fill: #8a94a6; }
+.plan-arrow.warn { fill: #b8860b; }
+.plan-arrow.broken { fill: var(--danger, #c43d3d); }
+.plan-arrow.blocked { fill: #a3a9b3; }
+.plan-node {
+    position: absolute; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    padding: 4px 8px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border);
+    border-left: 4px solid var(--border); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08); overflow: hidden; user-select: none; -webkit-user-select: none;
+    cursor: pointer;
+}
+.plan-view.editing .plan-node { cursor: move; touch-action: none; }
+.plan-node.st-ok { border-left-color: #2f9e5b; }
+.plan-node.st-warn { border-left-color: #b8860b; background: color-mix(in srgb, #b8860b 8%, var(--surface)); }
+.plan-node.st-error { border-left-color: var(--danger, #c43d3d); background: color-mix(in srgb, var(--danger, #c43d3d) 10%, var(--surface)); }
+.plan-node.st-blocked { opacity: 0.55; border-left-color: #a3a9b3; filter: grayscale(0.7); }
+.plan-node.st-unknown { border-left-style: dashed; }
+.plan-node.selected { outline: 2px solid var(--accent); outline-offset: 2px; }
+.plan-node-head { display: flex; align-items: center; gap: 5px; min-width: 0; font-weight: 600; font-size: 13px; }
+.plan-node-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.plan-node-count { font-size: 11px; color: var(--danger, #c43d3d); white-space: nowrap; }
+.plan-node.st-warn .plan-node-count { color: #b8860b; }
+.plan-node-text { font-size: 11.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: #a3a9b3; display: inline-block; }
+.st-ok .plan-dot { background: #2f9e5b; }
+.st-warn .plan-dot { background: #b8860b; }
+.st-error .plan-dot { background: var(--danger, #c43d3d); }
+.plan-node.kind-label { background: none; border: 1px dashed transparent; box-shadow: none; justify-content: center; font-weight: 700; font-size: 14px; color: var(--text); cursor: default; }
+.plan-view.editing .plan-node.kind-label { border-color: var(--border); }
+.plan-label-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-node.kind-widget { padding: 0; border-left-width: 1px; cursor: default; background: none; box-shadow: none; border: none; }
+.plan-node.kind-widget .menu-item { width: 100%; height: 100%; box-sizing: border-box; }
+.plan-node-cover { position: absolute; inset: 0; }
+.plan-handle { position: absolute; display: none; z-index: 2; }
+.plan-view.editing .plan-handle { display: block; }
+.plan-handle.size { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; background: linear-gradient(135deg, transparent 50%, var(--accent) 50%); border-radius: 0 0 8px 0; }
+.plan-handle.link { right: -1px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); cursor: crosshair; touch-action: none; }
+.plan-side { flex: none; width: 290px; max-width: 45%; border-left: 1px solid var(--border); background: var(--surface); padding: 10px 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.plan-side header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.plan-side .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.plan-side-status { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.plan-side-list { display: flex; flex-direction: column; gap: 4px; }
+.plan-device-list { width: 100%; }
+.plan-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 30px; text-align: center; max-width: 520px; margin: 0 auto; }
+.plan-empty-mark { font-size: 40px; }
+.plan-empty .row { display: flex; gap: 8px; }
+@media (max-width: 760px) {
+    .plan-side { position: absolute; right: 0; top: 0; bottom: 0; max-width: 85%; box-shadow: -4px 0 16px rgba(0, 0, 0, 0.15); z-index: 3; }
+    .health-tabs { margin-left: 4px; }
+}

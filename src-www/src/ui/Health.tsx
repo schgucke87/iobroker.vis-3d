@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { getBackend, setExtraSubscriptions, useConnection } from '../iobroker/connect';
@@ -135,6 +135,9 @@ function projectOptions(p: Project) {
             }
     return { robots, exclude };
 }
+
+// loaded on demand: the plan brings the menu designer's property fields with it
+const SystemPlanView = lazy(() => import('./SystemPlan').then(m => ({ default: m.SystemPlanView })));
 
 /** Watches the problem datapoints; mounted once by the app. */
 export function HealthMonitor() {
@@ -273,19 +276,50 @@ export function HealthChip() {
 
 function HealthDialog() {
     const open = useHealth(s => s.open);
+    const [tab, setTab] = useState<'list' | 'plan'>(() => {
+        try {
+            return localStorage.getItem('vis3d.healthTab') === 'plan' ? 'plan' : 'list';
+        } catch {
+            return 'list';
+        }
+    });
     if (!open) return null;
+    const choose = (t: 'list' | 'plan') => {
+        setTab(t);
+        try {
+            localStorage.setItem('vis3d.healthTab', t);
+        } catch {
+            /* for this visit only */
+        }
+    };
+    const plan = tab === 'plan';
     return createPortal(
-        <div className="modal-backdrop" onClick={() => openHealth(false)}>
-            <div className="modal health-dialog" onClick={e => e.stopPropagation()}>
+        // the plan is edited by dragging: a drag that ends outside must not close the window
+        <div className="modal-backdrop" onClick={plan ? undefined : () => openHealth(false)}>
+            <div className={`modal health-dialog${plan ? ' plan-mode' : ''}`} onClick={e => e.stopPropagation()}>
                 <header>
                     <h2>🩺 Systemstatus</h2>
+                    <div className="health-tabs" role="tablist">
+                        <button role="tab" aria-selected={!plan} className={!plan ? 'active' : ''} onClick={() => choose('list')}>
+                            Liste
+                        </button>
+                        <button role="tab" aria-selected={plan} className={plan ? 'active' : ''} onClick={() => choose('plan')} title="Schematische Darstellung des Systems">
+                            🗺 Systemplan
+                        </button>
+                    </div>
                     <span className="spacer" />
-                    <AckAllButton />
+                    {!plan && <AckAllButton />}
                     <button onClick={() => openHealth(false)} aria-label="Schließen">
                         ✕
                     </button>
                 </header>
-                <HealthList />
+                {plan ? (
+                    <Suspense fallback={<div className="plan-empty">Lade …</div>}>
+                        <SystemPlanView />
+                    </Suspense>
+                ) : (
+                    <HealthList />
+                )}
             </div>
         </div>,
         document.body,

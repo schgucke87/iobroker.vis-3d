@@ -364,6 +364,17 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   zählen aber nicht mehr für Chip, Kachel und ⚠ in 3D. Tritt der Fehler neu auf, ist er wieder offen. Die Quittierungen
   liegen in der ioBroker-Dateiablage (`vis-3d.0/health-ack.json`) und gelten so für alle Bildschirme; ein Filter
   zeigt alle, nur offene oder nur quittierte Meldungen.
+  - **🗺 Systemplan** (Reiter im Fehlerfenster, das dann auf volle Größe geht): eine selbst gestaltete, schematische
+    Darstellung des Systems auf **mehreren Seiten**. Knoten: **Host / Gateway** (Status aus einem Datenpunkt, z. B.
+    ping-Adapter, oder die Verbindung zu ioBroker), **Adapter-Instanz** (eine Instanz oder „Alle Adapter“ als
+    Gesamtstatus, z. B. „12/13 laufen“), einzelnes **Gerät**, **Gerätegruppe** (alle Geräte eines ID-Bereichs, z. B.
+    `zigbee.0`: „42 Geräte · 2 offline“), jedes normale **Widget** aus dem Menü-Designer und **Beschriftungen**.
+    Verbindungslinien zeigen die Abhängigkeit (Pfeil vom Gateway zum Gerät): normal grau, rot gestrichelt zu einem
+    gestörten Knoten; fällt ein Knoten aus, wird alles dahinter grau dargestellt („über CCU“), damit die Ursache auffällt.
+    Ein Tipp auf einen Knoten zeigt seine Meldungen zum Quittieren. **✨ Vorschlag** baut eine Seite aus ioBroker, allen
+    Adaptern und je Adapter mit Geräten Instanz und Gerätegruppe. Bearbeitet wird **direkt in der Ansicht** (✎ Bearbeiten:
+    ziehen, Größe an der Ecke, Verbindung über den Punkt rechts ziehen, Seiten anlegen/umbenennen/löschen). Der Plan liegt
+    in der ioBroker-Dateiablage (`vis-3d.0/system-plan.json`), unabhängig vom Projekt, und gilt für alle Bildschirme
   Einzelne Meldungen lassen sich ausblenden, die ganze Funktion abschalten
 - Raumbeschriftungen, Fenster und Türen
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); in der Ansicht lassen sich **Tageszeit

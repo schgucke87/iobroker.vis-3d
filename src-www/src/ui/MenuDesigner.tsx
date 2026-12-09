@@ -287,7 +287,7 @@ function Num(props: { label: string; value: number | undefined; fallback: number
     );
 }
 
-function ItemProps({
+export function ItemProps({
     item: i,
     onChange,
     onDelete,
