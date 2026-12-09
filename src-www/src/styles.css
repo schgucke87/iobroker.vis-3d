@@ -1367,7 +1367,10 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .plan-tools { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 .plan-tools .plan-title { width: 140px; }
 .plan-body { flex: 1; min-height: 0; display: flex; position: relative; }
-.plan-scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px; background: var(--surface-2); }
+.plan-scroll { flex: 1; min-width: 0; overflow: auto; padding: 8px; background: var(--surface-2); scrollbar-gutter: stable; }
+/* the view fits the plan to the width: no sideways scrolling, and the room for the scroll bar stays reserved
+   (otherwise the bar appearing makes the plan smaller, which makes the bar disappear again … = flicker) */
+.plan-view:not(.editing) .plan-scroll { overflow-x: hidden; }
 .plan-sizer { position: relative; }
 .plan-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .plan-view.editing .plan-canvas { background-image: radial-gradient(circle, var(--border) 1px, transparent 1.2px); }

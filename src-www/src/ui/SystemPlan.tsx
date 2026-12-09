@@ -275,9 +275,11 @@ function PlanCanvas({ page, states, editing, selected }: { page: PlanPage; state
     useEffect(() => {
         const el = wrap.current;
         if (!el) return;
-        const ro = new ResizeObserver(() => setAvail(el.clientWidth));
+        // the width without the scroll bar's room (reserved with scrollbar-gutter, so it does not change when the bar comes and goes)
+        const measure = () => setAvail(w => (Math.abs(w - el.clientWidth) > 1 ? el.clientWidth : w));
+        const ro = new ResizeObserver(measure);
         ro.observe(el);
-        setAvail(el.clientWidth);
+        measure();
         return () => ro.disconnect();
     }, []);
     const bounds = pageBounds(page);
