@@ -130,6 +130,11 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Taster (Wert beim Drücken/Loslassen), Regler, Messwerte und Texte frei auf einem Raster platziert
     (ziehen, Größe an der Ecke), mit Symbol und Farbe; „Ausprobieren“ bedient es schon im Editor;
     „⭐ Zu Favoriten“ übernimmt ein Element ins Favoriten-Menü
+  - *Haushaltsgerät* (Waschmaschine, Trockner, Spülmaschine) im Menü und in den Favoriten: Status, **Restlaufzeit**,
+    Endzeit („fertig 15:16“), Fortschrittsring und Programm. Status als Text (Home Connect, Miele, LG: Run, Finished,
+    Pause, Hauptwäsche, Fertig …), als An/Aus oder als Leistung einer Mess-Steckdose (über Schwellwert = läuft).
+    Restlaufzeit in Sekunden, Minuten, Stunden, „1:25“, [h, m], ISO-Dauer oder als Endzeitpunkt; der Designer zeigt,
+    was erkannt wird. 1×1 nur Symbol + Restzeit, ab 2 Spalten mit Endzeit und Programm, ab 2 Zeilen mit Ring.
   - *Sichtbarkeit per Datenpunkt* (jedes Widget in Menüs, Favoriten und im Systemplan): „Sichtbar abhängig von“ +
     Bedingung (an/wahr, aus/falsch, gleich bzw. ungleich einem Wert). Ausgeblendete Elemente lassen ihren Platz frei;
     im Editor bleiben sie halbtransparent mit 🚫 sichtbar. Solange der Datenpunkt keinen Wert hat, wird angezeigt.

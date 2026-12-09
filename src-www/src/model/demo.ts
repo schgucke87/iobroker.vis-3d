@@ -1,4 +1,4 @@
-import type { Behavior, Floor, Opening, Project, RoomMeta, Vec2 } from './types';
+import type { Behavior, Floor, MenuItem, Opening, Project, RoomMeta, Vec2 } from './types';
 import { DEFAULT_ROOF } from '../geometry/roof';
 import { newBehavior } from './behaviors';
 import { DEMO_DOCK, DEMO_ROBOT, DEMO_ROBOT_IDS as RI, DEMO_ROBOT_POSITION, demoRobotMap } from '../iobroker/demoRobot';
@@ -53,6 +53,42 @@ function lamp(state: string, extra: Partial<Extract<Behavior, { type: 'light' }>
     const id = dp(state);
     if (!id) return [];
     return [{ ...(newBehavior('light', id) as Extract<Behavior, { type: 'light' }>), ...extra }, newBehavior('action', id)];
+}
+
+/** Washing machine and dryer tiles (Hauswirtschaft). */
+const WASHER_TILE: MenuItem = {
+    id: 'hw1',
+    kind: 'appliance',
+    appliance: 'washer',
+    label: 'Waschmaschine',
+    stateId: 'demo.0.waschmaschine.status',
+    remainingId: 'demo.0.waschmaschine.restzeit',
+    remainingUnit: 's',
+    progressId: 'demo.0.waschmaschine.fortschritt',
+    programId: 'demo.0.waschmaschine.programm',
+    x: 0,
+    y: 0,
+    w: 3,
+    h: 2,
+};
+const DRYER_TILE: MenuItem = {
+    id: 'hw2',
+    kind: 'appliance',
+    appliance: 'dryer',
+    label: 'Trockner',
+    stateId: 'demo.0.trockner.leistung',
+    remainingId: 'demo.0.trockner.restzeit',
+    remainingUnit: 'min',
+    x: 0,
+    y: 2,
+    w: 3,
+    h: 1,
+};
+
+/** An appliance that opens a menu with its tile. */
+function applianceMenu(title: string, tile: MenuItem): Behavior[] {
+    if (!bind) return [];
+    return [{ id: ops.uid('b'), type: 'menu', stateId: '', title, cols: 3, items: [{ ...tile, x: 0, y: 0, h: 2 }] } as Behavior];
 }
 
 const N = Math.PI; // facing north (-y)
@@ -142,7 +178,11 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     room(eg, 'Flur', [3, 7], 'enum.rooms.corridor', 'temperatur.flur', { motionId: 'demo.0.bewegung.flur' });
     room(eg, 'Küche', [8.5, 2], 'enum.rooms.kitchen', 'temperatur.kueche', { smokeId: 'demo.0.rauchmelder.kueche' });
     room(eg, 'Gäste-WC', [7.2, 6.5], 'enum.rooms.wc', 'temperatur.gaeste_wc');
-    room(eg, 'Hauswirtschaft', [9.7, 6.5], undefined, 'temperatur.hauswirtschaft');
+    room(eg, 'Hauswirtschaft', [9.7, 6.5], undefined, 'temperatur.hauswirtschaft', {
+        menu: { title: 'Hauswirtschaft', cols: 3, items: [WASHER_TILE, DRYER_TILE] },
+    });
+    put(eg, 'washingMachine', 9.25, 8.62, N, undefined, applianceMenu('Waschmaschine', WASHER_TILE));
+    put(eg, 'washingMachine', 9.95, 8.62, N, undefined, applianceMenu('Trockner', DRYER_TILE));
     put(eg, 'sofa', 2.1, 3.7, E);
     put(eg, 'coffeeTable', 3.4, 3.7, E);
     put(eg, 'armchair', 3.4, 2.2, S);

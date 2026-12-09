@@ -291,7 +291,7 @@ export function itemVisible(i: Pick<MenuItem, 'visibleId' | 'visibleWhen' | 'vis
 
 /** All datapoint ids a menu element reads. */
 export function menuItemIds(i: MenuItem): string[] {
-    return [i.stateId, i.visibleId, i.actualId, i.heatingId, i.modeId, ...(i.kind === 'player' ? playerReadIds(i.playerId) : [])].filter((id): id is string => !!id);
+    return [i.stateId, i.visibleId, i.actualId, i.heatingId, i.modeId, i.remainingId, i.progressId, i.programId, ...(i.kind === 'player' ? playerReadIds(i.playerId) : [])].filter((id): id is string => !!id);
 }
 
 /**

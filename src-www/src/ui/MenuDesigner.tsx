@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { MenuDef, MenuItem, MenuItemKind, VisibleWhen } from '../model/types';
 import { useEditor } from '../model/store';
 import { freeMenuCell, itemVisible } from '../model/behaviors';
+import { APPLIANCE_TYPES, applianceView, formatEnd, formatRemaining, PHASE_TEXT, type ApplianceType, type RemainingUnit } from '../model/appliance';
 import { uid } from '../model/ops';
 import { StateIdField } from './Datapoints';
 import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
@@ -24,6 +25,7 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     robot: { label: 'Saugroboter', icon: '🤖', w: 3, h: 2 },
     player: { label: 'Musik', icon: '🎵', w: 3, h: 2 },
     health: { label: 'Systemstatus', icon: '🩺', w: 3, h: 2 },
+    appliance: { label: 'Haushaltsgerät', icon: '🫧', w: 2, h: 1 },
 };
 
 type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
@@ -111,6 +113,7 @@ export function MenuDesigner({
             ...(kind === 'slider' ? { min: 0, max: 100, step: 1, unit: '%', decimals: 0 } : {}),
             ...(kind === 'thermostat' ? { label: 'Heizung', min: 5, max: 30, step: 0.5, unit: '°C', decimals: 1 } : {}),
             ...(kind === 'player' ? { label: 'Musik', icon: '🎵', presets: 0 } : {}),
+            ...(kind === 'appliance' ? { label: 'Waschmaschine', appliance: 'washer' as const } : {}),
             ...(kind === 'robot' ? { robotId: robotObjects(useEditor.getState().project)[0]?.id } : {}),
             ...(kind === 'camera' ? { camSource: 'cameras' as const, camInstance: DEFAULT_CAMERA_INSTANCE, camInterval: 2 } : {}),
         };
@@ -262,6 +265,74 @@ export function MenuDesigner({
     );
 }
 
+/** Washing machine / dryer / dishwasher: kind, status, remaining time, progress, program. */
+function ApplianceItemProps({ item: i, onChange }: { item: MenuItem; onChange: (p: Partial<MenuItem>) => void }) {
+    const type = i.appliance ?? 'washer';
+    return (
+        <>
+            <label className="field compact">
+                <span>Gerät</span>
+                <select
+                    value={type}
+                    onChange={e => {
+                        const appliance = e.target.value as ApplianceType;
+                        // follow the type with the default label as long as it was not renamed
+                        const renamed = i.label && !Object.values(APPLIANCE_TYPES).some(t => t.label === i.label);
+                        onChange({ appliance, ...(renamed ? {} : { label: APPLIANCE_TYPES[appliance].label }) });
+                    }}
+                >
+                    {(Object.keys(APPLIANCE_TYPES) as ApplianceType[]).map(k => (
+                        <option key={k} value={k}>
+                            {APPLIANCE_TYPES[k].icon} {APPLIANCE_TYPES[k].label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <StateIdField label="Status / Betrieb" value={i.stateId} onChange={stateId => onChange({ stateId: stateId || undefined })} />
+            <Num label="Läuft ab (W / Zahl)" value={i.runThreshold} fallback={5} step={1} onChange={runThreshold => onChange({ runThreshold: runThreshold === 5 ? undefined : runThreshold })} />
+            <StateIdField label="Restlaufzeit" value={i.remainingId} onChange={remainingId => onChange({ remainingId: remainingId || undefined })} />
+            {i.remainingId && (
+                <label className="field compact">
+                    <span>Restlaufzeit in</span>
+                    <select value={i.remainingUnit ?? 'auto'} onChange={e => onChange({ remainingUnit: e.target.value === 'auto' ? undefined : (e.target.value as RemainingUnit) })}>
+                        <option value="auto">automatisch</option>
+                        <option value="min">Minuten</option>
+                        <option value="s">Sekunden</option>
+                        <option value="h">Stunden</option>
+                        <option value="end">Endzeitpunkt (Zeitstempel)</option>
+                    </select>
+                </label>
+            )}
+            <StateIdField label="Fortschritt % (optional)" value={i.progressId} onChange={progressId => onChange({ progressId: progressId || undefined })} />
+            <StateIdField label="Programm / Phase (optional)" value={i.programId} onChange={programId => onChange({ programId: programId || undefined })} />
+            <AppliancePreview item={i} />
+            <div className="hint-small">
+                Status: ein Text wie bei Home Connect, Miele oder LG (Run, Finished, Pause, Hauptwäsche, Fertig …), ein An/Aus-Datenpunkt oder die
+                Leistung einer Mess-Steckdose – Zahlen über dem Schwellwert gelten als „läuft“. Ohne Status entscheidet die Restlaufzeit. Die
+                Restlaufzeit darf eine Zahl (Einheit wählen; „automatisch“ = Minuten, bei Home Connect Sekunden), „1:25“, [1, 25] oder ein
+                Endzeitpunkt sein. Ab 2 Spalten Breite mit Endzeit und Programm, ab 2 Zeilen Höhe mit Fortschrittsring.
+            </div>
+        </>
+    );
+}
+
+function AppliancePreview({ item: i }: { item: MenuItem }) {
+    const status = useStateValue(i.stateId || undefined);
+    const remaining = useStateValue(i.remainingId || undefined);
+    const progress = useStateValue(i.progressId || undefined);
+    const program = useStateValue(i.programId || undefined);
+    if (!i.stateId && !i.remainingId) return null;
+    const v = applianceView(i, { status, remaining, progress, program });
+    const parts = [
+        PHASE_TEXT[v.phase],
+        v.remaining !== null ? `noch ${formatRemaining(v.remaining)}` : '',
+        v.endsAt ? `fertig ${formatEnd(v.endsAt)}` : '',
+        v.progress !== null ? `${Math.round(v.progress * 100)} %` : '',
+        v.program,
+    ].filter(Boolean);
+    return <div className="hint-small">Erkannt: {parts.join(' · ')}</div>;
+}
+
 /** Designer canvas: an eye on elements with a visibility datapoint, crossed out and dimmed while hidden. */
 function VisibilityMark({ item: i }: { item: MenuItem }) {
     const v = useStateValue(i.visibleId);
@@ -400,13 +471,14 @@ export function ItemProps({
             )}
             {i.kind === 'robot' && <RobotItemProps item={i} onChange={onChange} />}
             {i.kind === 'player' && <PlayerItemProps item={i} onChange={onChange} />}
+            {i.kind === 'appliance' && <ApplianceItemProps item={i} onChange={onChange} />}
             {i.kind === 'health' && (
                 <div className="hint-small">
                     Zeigt, ob es technische Probleme gibt (Adapter gestoppt, Geräte offline, Batterien schwach, Gerätefehler). Tippen öffnet die
                     Liste. Einstellungen unter Stil → Systemstatus.
                 </div>
             )}
-            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && (
+            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && i.kind !== 'appliance' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}

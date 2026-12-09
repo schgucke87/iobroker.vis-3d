@@ -1,4 +1,5 @@
 import { HealthTile } from './Health';
+import { ApplianceTile } from './ApplianceTile';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CameraTile } from './CameraView';
 import { create } from 'zustand';
@@ -247,6 +248,8 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
             return <RobotTile item={i} live={live} />;
         case 'player':
             return <PlayerTile item={i} live={live} />;
+        case 'appliance':
+            return <ApplianceTile item={i} />;
         case 'health':
             return <HealthTile label={i.label} live={live} rows={i.h} />;
         case 'text':

@@ -267,7 +267,7 @@ export interface MenuDef {
     items: MenuItem[];
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -317,6 +317,14 @@ export interface MenuItem {
     modeCool?: string;
     modeAuto?: string;
     modeOff?: string;
+    /** appliance: kind of device; `stateId` is its status (text, on/off or power), plus remaining time, progress and program. */
+    appliance?: 'washer' | 'dryer' | 'dishwasher' | 'other';
+    remainingId?: string;
+    remainingUnit?: 'auto' | 's' | 'min' | 'h' | 'end';
+    progressId?: string;
+    programId?: string;
+    /** appliance: a numeric status (power in W) above this counts as running (default 5). */
+    runThreshold?: number;
     /** robot: the object with the robot vacuum behaviour it controls. */
     robotId?: string;
     /** player: the squeezeboxrpc player (squeezeboxrpc.0.Players.<Name>) and how many preset buttons it shows. */

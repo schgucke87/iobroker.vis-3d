@@ -74,6 +74,12 @@ const POINTS: DemoPoint[] = [
     P('temperatur.kueche', 'Temperatur Küche', 'value.temperature', 'number', 22.6, 'Küche', 'Heizung', { unit: '°C', write: false }),
     P('temperatur.flur', 'Temperatur Flur', 'value.temperature', 'number', 19.2, 'Flur', 'Heizung', { unit: '°C', write: false }),
     P('temperatur.gaeste_wc', 'Temperatur Gäste-WC', 'value.temperature', 'number', 20.1, 'Gäste-WC', 'Heizung', { unit: '°C', write: false }),
+    P('waschmaschine.status', 'Waschmaschine Betriebszustand', 'text', 'string', 'BSH.Common.EnumType.OperationState.Run', 'Hauswirtschaft', '', { write: false }),
+    P('waschmaschine.restzeit', 'Waschmaschine Restlaufzeit', 'value.interval', 'number', 5100, 'Hauswirtschaft', '', { unit: 's', write: false }),
+    P('waschmaschine.fortschritt', 'Waschmaschine Programmfortschritt', 'value', 'number', 29, 'Hauswirtschaft', '', { unit: '%', write: false }),
+    P('waschmaschine.programm', 'Waschmaschine Programm', 'text', 'string', 'Baumwolle 40°', 'Hauswirtschaft', '', { write: false }),
+    P('trockner.leistung', 'Trockner Leistung', 'value.power', 'number', 780, 'Hauswirtschaft', 'Energie', { unit: 'W', write: false }),
+    P('trockner.restzeit', 'Trockner Restlaufzeit', 'value', 'number', 52, 'Hauswirtschaft', '', { unit: 'min', write: false }),
     P('temperatur.hauswirtschaft', 'Temperatur Hauswirtschaft', 'value.temperature', 'number', 17.8, 'Hauswirtschaft', 'Heizung', { unit: '°C', write: false }),
     P('temperatur.schlafzimmer', 'Temperatur Schlafzimmer', 'value.temperature', 'number', 18.3, 'Schlafzimmer', 'Heizung', { unit: '°C', write: false }),
     P('temperatur.kinderzimmer', 'Temperatur Kinderzimmer', 'value.temperature', 'number', 21.0, 'Kinderzimmer', 'Heizung', { unit: '°C', write: false }),
@@ -256,8 +262,23 @@ export class DemoBackend implements Backend {
         return demoMeterHistory(id, opts.start, opts.end, opts.step);
     }
 
+    private readonly born = Date.now();
+
+    /** The washing machine (Home Connect style) and the dryer (measuring plug) run down in real time. */
+    private appliances() {
+        const sec = (Date.now() - this.born) / 1000;
+        const wash = Math.max(0, Math.round(5100 - sec));
+        this.set('demo.0.waschmaschine.restzeit', wash);
+        this.set('demo.0.waschmaschine.fortschritt', Math.round((1 - wash / 7200) * 100));
+        this.set('demo.0.waschmaschine.status', `BSH.Common.EnumType.OperationState.${wash > 0 ? 'Run' : 'Finished'}`);
+        const dry = Math.max(0, Math.ceil(52 - sec / 60));
+        this.set('demo.0.trockner.restzeit', dry);
+        this.set('demo.0.trockner.leistung', dry > 0 ? Math.round(720 + Math.random() * 140) : 0.4);
+    }
+
     private drift() {
         this.energy();
+        this.appliances();
         // someone walks through the hall now and then
         if (Math.random() < 0.25) {
             const id = 'demo.0.bewegung.flur';
