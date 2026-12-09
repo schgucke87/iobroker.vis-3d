@@ -289,7 +289,7 @@ export function HealthChip() {
             onClick={() => openHealth()}
             title={n ? problemTooltip(problems) : acked ? `${acked} quittierte Meldung${acked === 1 ? '' : 'en'}` : 'Keine technischen Probleme erkannt'}
         >
-            {n ? `⚠ ${n} ${n === 1 ? 'Problem' : 'Probleme'}` : acked ? `✓ ${acked} quittiert` : '✓ System ok'}
+            {n ? `⚠ ${n} ${n === 1 ? 'Problem' : 'Probleme'}` : '✓ System ok'}
         </button>
     );
 }
