@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DatapointInfo, StateInfo } from '../iobroker/backend';
-import { applyAcks, HEALTH_GRACE, pruneAcks, solvedAcks, healthProblems, healthSources, problemMatcher, robotError, sinceText, watcherList } from './health';
+import { applyAcks, connectionOk, HEALTH_GRACE, pruneAcks, solvedAcks, healthProblems, healthSources, problemMatcher, robotError, sinceText, watcherList } from './health';
 
 const dp = (id: string, role: string, extra: Partial<DatapointInfo> = {}): DatapointInfo => ({ id, name: id, role, rooms: [], functions: [], ...extra });
 const NOW = 10_000_000;
@@ -137,5 +137,19 @@ describe('helpers', () => {
         expect(solvedAcks(acks, [], { 'x.available': { val: true } })).toEqual(['offline:x']);
         expect(solvedAcks(acks, [p], { 'x.available': { val: false } })).toEqual([]);
         expect(Object.keys(pruneAcks({ a: { since: 0, at: NOW - 1000 }, b: { since: 0, at: NOW - 40 * 86400000 } }, NOW))).toEqual(['a']);
+    });
+});
+
+describe('connectionOk', () => {
+    it('booleans, numbers and the MQTT broker client list', () => {
+        expect(connectionOk(true)).toBe(true);
+        expect(connectionOk(false)).toBe(false);
+        expect(connectionOk(1)).toBe(true);
+        expect(connectionOk(0)).toBe(false);
+        expect(connectionOk('true')).toBe(true);
+        expect(connectionOk('false')).toBe(false);
+        expect(connectionOk('shelly1,tasmota-kueche')).toBe(true);
+        expect(connectionOk('mqtt-client')).toBe(true);
+        expect(connectionOk('')).toBe(false);
     });
 });

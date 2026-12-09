@@ -129,6 +129,18 @@ export interface SourceOptions {
     robots?: { statusId: string; title: string; room?: string; dreame?: boolean }[];
 }
 
+/**
+ * Whether an instance's info.connection says "connected". Usually true/false;
+ * the MQTT broker (and a few others) write the list of connected clients as
+ * text instead – any such text means connected.
+ */
+export function connectionOk(v: unknown): boolean {
+    if (typeof v !== 'string') return isTruthy(v as never);
+    const s = v.trim().toLowerCase();
+    if (['', 'false', '0', 'off', 'aus', 'no', 'none', 'disconnected', 'not connected'].includes(s)) return false;
+    return true;
+}
+
 /** All problem sources among the datapoints and adapter instances. */
 export function healthSources(datapoints: DatapointInfo[], instances: InstanceInfo[], opts: SourceOptions = {}): HealthSource[] {
     const exclude = new Set(opts.exclude ?? []);
@@ -209,7 +221,7 @@ export function healthProblems(
                 add({ ...base, key: `adapter:${src.instance}`, kind: 'adapter', title: `${src.title} (${src.instance})`, detail: 'Adapter läuft nicht' }, s);
                 break;
             case 'connection':
-                if (v === null || isTruthy(v) || stopped.has(src.instance!)) break;
+                if (v === null || connectionOk(v) || stopped.has(src.instance!)) break;
                 add({ ...base, key: `connection:${src.instance}`, kind: 'adapter', title: `${src.title} (${src.instance})`, detail: 'Keine Verbindung zum Gerät/Dienst' }, s);
                 break;
             case 'unreach':
