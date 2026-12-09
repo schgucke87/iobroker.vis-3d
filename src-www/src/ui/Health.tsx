@@ -394,13 +394,6 @@ export function HealthList({ limit }: { limit?: number }) {
     const sorted = [...openProblems(all), ...all.filter(p => p.acked)];
     const problems = limit ? openProblems(all) : sorted.filter(p => filter === 'all' || (filter === 'acked') === !!p.acked);
     const sources = useHealth(s => s.sources);
-    // "only what the plan covers": how many problems the filter leaves out
-    const outside = useHealth(s => s.all.length - s.problems.length);
-    const outsideNote = !limit && outside > 0 && (
-        <div className="health-note plan-outside">
-            🗺 {outside} weitere{outside === 1 ? 's' : ''} Problem{outside === 1 ? '' : 'e'} außerhalb des Systemplans nicht gemeldet
-        </div>
-    );
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const t = setInterval(() => setNow(Date.now()), 30000);
@@ -416,8 +409,14 @@ export function HealthList({ limit }: { limit?: number }) {
             /* not stored: folded for this visit only */
         }
     };
-    if (!problems.length && limit && all.length)
-        return <div className="health-ok">✓ {all.length} quittiert</div>;
+    // the tile: only acknowledged ones or none at all – simply "ok"
+    if (!problems.length && limit)
+        return (
+            <div className="health-ok compact">
+                <div className="health-ok-mark">✓</div>
+                System ok
+            </div>
+        );
     const filterBar = !limit && all.length > 0 && (
         <div className="health-filter" role="group" aria-label="Filter">
             {(Object.keys(FILTERS) as AckFilter[]).map(f => (
@@ -432,7 +431,6 @@ export function HealthList({ limit }: { limit?: number }) {
             <div className="health-list">
                 {filterBar}
                 <div className="health-empty">{filter === 'open' ? 'Keine offenen Meldungen – alles quittiert.' : 'Keine quittierten Meldungen.'}</div>
-                {outsideNote}
             </div>
         );
     if (!problems.length)
@@ -443,7 +441,6 @@ export function HealthList({ limit }: { limit?: number }) {
                 <div className="health-note">
                     Überwacht: {sources.filter(s => s.kind === 'alive').length} Adapter, {new Set(sources.filter(s => s.kind !== 'alive' && s.kind !== 'connection').map(s => s.deviceId ?? s.id)).size} Gerätewerte
                 </div>
-                {outsideNote}
             </div>
         );
     const shown = limit ? problems.slice(0, limit) : problems;
@@ -487,7 +484,6 @@ export function HealthList({ limit }: { limit?: number }) {
                 );
             })}
             {limit && problems.length > limit && <div className="health-more">+ {problems.length - limit} weitere</div>}
-            {outsideNote}
         </div>
     );
 }

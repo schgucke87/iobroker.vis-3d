@@ -64,6 +64,8 @@ export function SystemPlanView() {
     const editing = usePlan(s => s.editing);
     const selected = usePlan(s => s.selected);
     const ctx = usePlanContext();
+    // with "only what the plan covers" the problems outside the plan are left out on purpose: no notice
+    const planOnly = useEditor(s => !!s.project.style?.health?.planOnly);
     const page = plan?.pages.find(p => p.id === pageId) ?? plan?.pages[0] ?? null;
     const states = useMemo(() => (page ? pageStates(page, ctx) : {}), [page, ctx.problems, ctx.sources, ctx.instances, ctx.values, ctx.connected]); // eslint-disable-line react-hooks/exhaustive-deps
     // the plan's own datapoints (widgets, reachability) are watched while it is open
@@ -127,7 +129,7 @@ export function SystemPlanView() {
                     {editing ? '✓ Fertig' : '✎ Bearbeiten'}
                 </button>
             </div>
-            {page && <UncoveredBar plan={plan} page={page} problems={ctx.problems} />}
+            {page && !planOnly && <UncoveredBar plan={plan} page={page} problems={ctx.problems} />}
             <div className="plan-body">
                 {page && <PlanCanvas page={page} states={states} editing={editing} selected={selected} />}
                 {editing && page && selected && <PlanProps page={page} selected={selected} ctx={ctx} />}

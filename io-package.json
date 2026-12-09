@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.54.2",
+    "version": "0.54.3",
     "news": {
+      "0.54.3": {
+        "en": "System status: no notice about problems outside the system plan (with plan-only reporting); the tile just shows 'System ok'",
+        "de": "Systemstatus: kein Hinweis mehr auf Probleme außerhalb des Systemplans (bei „Nur melden, was im Plan ist“); die Kachel zeigt nur noch „System ok“"
+      },
       "0.54.2": {
         "en": "System status: MQTT broker (list of connected clients in info.connection) was wrongly reported as not connected",
         "de": "Systemstatus: MQTT-Broker (Liste verbundener Clients in info.connection) wurde fälschlich als „Keine Verbindung“ gemeldet"
@@ -78,10 +82,6 @@
       "0.47.1": {
         "en": "Runs again on older tablets with Safari 15 (e.g. iPad Air 2)",
         "de": "Läuft wieder auf älteren Tablets mit Safari 15 (z. B. iPad Air 2)"
-      },
-      "0.47.0": {
-        "en": "Storey bar top right can be folded; inside a chosen storey, clicks into the 3D model no longer switch storeys",
-        "de": "Stockwerk-Leiste oben rechts einklappbar; im gewählten Stockwerk wechseln Klicks ins 3D-Modell das Stockwerk nicht mehr"
       }
     },
     "titleLang": {
