@@ -16,6 +16,8 @@ import {
     pageBounds,
     pageStates,
     PLAN_CELL,
+    problemDeviceId,
+    uncoveredProblems,
     REPORTING_KINDS,
     suggestPage,
     type NodeState,
@@ -23,6 +25,7 @@ import {
     type PlanNode,
     type PlanNodeKind,
     type PlanPage,
+    type SystemPlan,
 } from '../model/systemPlan';
 import type { MenuItem } from '../model/types';
 import { StateIdField } from './Datapoints';
@@ -124,11 +127,59 @@ export function SystemPlanView() {
                     {editing ? '✓ Fertig' : '✎ Bearbeiten'}
                 </button>
             </div>
+            {page && <UncoveredBar plan={plan} page={page} problems={ctx.problems} />}
             <div className="plan-body">
                 {page && <PlanCanvas page={page} states={states} editing={editing} selected={selected} />}
                 {editing && page && selected && <PlanProps page={page} selected={selected} ctx={ctx} />}
                 {!editing && page && selected?.type === 'node' && <NodeDetails node={page.nodes.find(n => n.id === selected.id)} state={states[selected.id]} />}
             </div>
+        </div>
+    );
+}
+
+/**
+ * Problems no node of the plan shows: named above the plan, with a button
+ * that adds a device node for each (on the shown page).
+ */
+function UncoveredBar({ plan, page, problems }: { plan: SystemPlan; page: PlanPage; problems: PlanContext['problems'] }) {
+    const list = uncoveredProblems(plan, problems);
+    if (!list.length) return null;
+    const add = () => {
+        const seen = new Set<string>();
+        const start = freeSpot(page);
+        const w = NODE_KINDS.device.w;
+        const nodes: PlanNode[] = [];
+        for (const p of list) {
+            const deviceId = p.kind === 'adapter' ? undefined : problemDeviceId(p);
+            const at = { x: 1 + (nodes.length % 5) * (w + 2), y: start.y + Math.floor(nodes.length / 5) * (NODE_KINDS.device.h + 2) };
+            if (p.kind === 'adapter') {
+                const instance = p.key.split(':')[1];
+                if (seen.has(instance)) continue;
+                seen.add(instance);
+                nodes.push(newNode('adapter', at, { instance, label: p.title }));
+            } else if (deviceId && !seen.has(deviceId)) {
+                seen.add(deviceId);
+                nodes.push(newNode('device', at, { deviceId, label: p.title }));
+            }
+        }
+        if (!nodes.length) return;
+        updatePage(page.id, pg => ({ ...pg, nodes: [...pg.nodes, ...nodes] }));
+    };
+    // Device-Watcher entries name a device but no datapoint: they cannot become a node
+    const addable = list.some(p => p.kind === 'adapter' || problemDeviceId(p));
+    const names = list.map(p => p.title);
+    return (
+        <div className="plan-uncovered">
+            <span>
+                ⚠ {list.length} {list.length === 1 ? 'Problem gehört' : 'Probleme gehören'} zu keinem Knoten im Plan:{' '}
+                <b>{names.slice(0, 4).join(', ')}</b>
+                {names.length > 4 ? ` und ${names.length - 4} weitere` : ''}
+            </span>
+            {addable && (
+                <button onClick={add} title="Für jedes einen Geräte- bzw. Adapter-Knoten unten auf dieser Seite anlegen">
+                    ＋ Als Knoten hinzufügen
+                </button>
+            )}
         </div>
     );
 }

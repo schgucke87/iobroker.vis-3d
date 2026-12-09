@@ -1469,3 +1469,6 @@ body.robot-picking canvas { cursor: crosshair !important; }
 @media (prefers-reduced-motion: reduce) { .mi-app-ring.spin svg, .mi-app-icon.running { animation: none; } }
 .plan-node-mute { font-size: 11px; opacity: .8; margin-left: 2px; }
 .health-note.plan-outside { margin-top: 10px; text-align: center; }
+.plan-uncovered { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 12px; font-size: 13px; background: color-mix(in srgb, #d08a1c 14%, var(--panel, var(--bg))); border-bottom: 1px solid color-mix(in srgb, #d08a1c 40%, transparent); }
+.plan-uncovered span { flex: 1; min-width: 200px; }
+.plan-uncovered button { flex: none; }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthSource, Problem } from './health';
-import { ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
+import { ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
 
 const sources: HealthSource[] = [
     { id: 'zigbee.0.a.available', kind: 'reachable', title: 'A', deviceId: 'zigbee.0.a' },
@@ -32,8 +32,28 @@ describe('nodeState', () => {
     it('adapters: one instance and all of them', () => {
         expect(nodeState(node('a', { kind: 'adapter', instance: 'zigbee.0' }), ctx([]))).toMatchObject({ status: 'ok', text: 'läuft' });
         expect(nodeState(node('a', { kind: 'adapter', instance: 'hue.0' }), ctx([hueDown]))).toMatchObject({ status: 'error' });
-        expect(nodeState(node('a', { kind: 'adapter', instance: ALL_ADAPTERS }), ctx([hueDown]))).toMatchObject({ status: 'error', text: '2/3 laufen' });
+        expect(nodeState(node('a', { kind: 'adapter', instance: ALL_ADAPTERS }), ctx([hueDown]))).toMatchObject({ status: 'error', text: '2/3 laufen · aus: hue.0' });
         expect(nodeState(node('a', { kind: 'adapter', instance: ALL_ADAPTERS }), ctx([]))).toMatchObject({ status: 'ok', text: '3/3 laufen' });
+    });
+
+    it('all adapters: not green while one is down or has no value', () => {
+        // alive false, but not reported (waiting time, ignored)
+        const quiet = ctx([]);
+        quiet.values['system.adapter.hue.0.alive'] = alive(false);
+        expect(nodeState(node('a', { kind: 'adapter', instance: ALL_ADAPTERS }), quiet)).toMatchObject({ status: 'warn', text: '2/3 laufen · aus: hue.0' });
+        // no alive value: counted apart, still ok
+        const none = ctx([]);
+        delete none.values['system.adapter.web.0.alive'];
+        expect(nodeState(node('a', { kind: 'adapter', instance: ALL_ADAPTERS }), none)).toMatchObject({ status: 'ok', text: '2/3 laufen · ohne Status: web.0' });
+    });
+
+    it('problems no node shows', () => {
+        const stray: Problem = { key: 'offline:alias.0.nas', kind: 'offline', title: 'Speicher', detail: 'Nicht erreichbar', sourceId: 'alias.0.netz.nas.reachable' };
+        const plan = { version: 1 as const, pages: [{ id: 'p', title: 'P', links: [], nodes: [node('g', { kind: 'group', prefix: 'zigbee.0' }), node('a', { kind: 'adapter', instance: ALL_ADAPTERS })] }] };
+        expect(uncoveredProblems(plan, [offline, hueDown, stray])).toEqual([stray]);
+        expect(problemDeviceId(stray)).toBe('alias.0.netz.nas');
+        expect(problemDeviceId(offline)).toBe('zigbee.0.b');
+        expect(nodeCovers(node('d', { kind: 'device', deviceId: problemDeviceId(stray) }), stray)).toBe(true);
     });
 
     it('devices and groups', () => {

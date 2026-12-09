@@ -149,13 +149,19 @@ export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
             if (!n.instance || n.instance === ALL_ADAPTERS) {
                 const expected = runningExpected(ctx.instances);
                 const problems = ctx.problems.filter(p => nodeCovers(n, p));
-                const down = new Set(problems.map(p => p.key.split(':')[1]));
+                const reported = new Set(problems.map(p => p.key.split(':')[1]));
                 if (!expected.length) return { status: 'unknown', text: 'keine Adapter', problems };
-                const known = expected.filter(i => ctx.values[`system.adapter.${i.id}.alive`]);
-                const running = known.filter(i => isTruthy(ctx.values[`system.adapter.${i.id}.alive`]!.val) && !down.has(i.id)).length;
+                // not running: reported, or alive false (still waiting, ignored or not reported) – and those without a value
+                const down = expected.filter(i => reported.has(i.id) || (ctx.values[`system.adapter.${i.id}.alive`] && !isTruthy(ctx.values[`system.adapter.${i.id}.alive`]!.val)));
+                const unknown = expected.filter(i => !down.includes(i) && !ctx.values[`system.adapter.${i.id}.alive`]);
+                const running = expected.length - down.length - unknown.length;
+                const names = (list: InstanceInfo[]) => (list.length <= 2 ? list.map(i => i.id).join(', ') : `${list.length}`);
+                const parts = [`${running}/${expected.length} laufen`];
+                if (down.length) parts.push(`aus: ${names(down)}`);
+                if (unknown.length) parts.push(`ohne Status: ${names(unknown)}`);
                 return {
-                    status: problems.length ? 'error' : known.length ? 'ok' : 'unknown',
-                    text: `${running}/${expected.length} laufen`,
+                    status: problems.length ? 'error' : down.length ? 'warn' : unknown.length === expected.length ? 'unknown' : 'ok',
+                    text: parts.join(' · '),
                     problems,
                 };
             }
@@ -189,6 +195,21 @@ export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
         default:
             return { status: 'none', text: '', problems: [] };
     }
+}
+
+/** Open problems no node of the plan shows (they would go unnoticed in the plan). */
+export function uncoveredProblems(plan: SystemPlan | null, problems: Problem[]): Problem[] {
+    const nodes = (plan?.pages ?? []).flatMap(pg => pg.nodes).filter(n => REPORTING_KINDS.has(n.kind));
+    return problems.filter(p => !nodes.some(n => nodeCovers(n, p)));
+}
+
+/** The device id a device node for a problem watches (its device, else the datapoint's parent). */
+export function problemDeviceId(p: Problem): string | undefined {
+    if (p.deviceId) return p.deviceId;
+    // Device-Watcher entries only name the device; their datapoint is the watcher's list
+    if (!p.sourceId || p.key.includes(':dw:')) return undefined;
+    const parts = p.sourceId.split('.');
+    return parts.length > 3 ? parts.slice(0, -1).join('.') : p.sourceId;
 }
 
 /** States of all nodes of a page; nodes behind a failed node are "blocked". */

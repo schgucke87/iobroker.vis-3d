@@ -386,6 +386,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Kachel kreuzt. Bearbeitet wird **direkt in der Ansicht** (✎ Bearbeiten:
     ziehen, Größe an der Ecke, Verbindung über den Punkt rechts ziehen, Seiten anlegen/umbenennen/löschen). Der Plan liegt
     in der ioBroker-Dateiablage (`vis-3d.0/system-plan.json`), unabhängig vom Projekt, und gilt für alle Bildschirme
+  - Probleme, die **zu keinem Knoten** des Plans gehören, nennt ein Hinweis über dem Plan; „＋ Als Knoten hinzufügen“
+    legt für jedes einen Geräte- bzw. Adapter-Knoten an. „Alle Adapter“ nennt Instanzen, die nicht laufen („aus: …“,
+    gelb, solange noch nicht gemeldet) oder keinen Status liefern („ohne Status: …“).
   - **Nur melden, was im Systemplan eingerichtet ist** (Stil → Systemstatus): Liste, Statusknopf, Kachel und ⚠ in 3D
     zeigen dann nur Probleme von Adapter-, Geräte- und Gruppen-Knoten des Plans (alle Seiten). Jeder dieser Knoten hat
     den Haken **„Im Systemstatus melden“**; ohne Haken (🔕) zeigt nur der Plan selbst die Störung. Die Liste nennt, wie
