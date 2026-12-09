@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { create } from 'zustand';
-import { getBackend, useConnection } from '../iobroker/connect';
+import { getBackend, setExtraSubscriptions, useConnection } from '../iobroker/connect';
+import { menuItemIds } from '../model/behaviors';
 import { PROBLEM_GROUPS } from '../model/health';
 import {
     ALL_ADAPTERS,
@@ -28,7 +29,7 @@ import type { MenuItem } from '../model/types';
 import { StateIdField } from './Datapoints';
 import { ackProblems, openProblems, useHealth } from './Health';
 import { ItemProps } from './MenuDesigner';
-import { MenuItemView } from './ObjectMenu';
+import { MenuItemView, useItemVisible } from './ObjectMenu';
 
 /**
  * The system plan in the system status window: pages with hosts, adapters,
@@ -148,6 +149,15 @@ export function SystemPlanView() {
     const ctx = usePlanContext();
     const page = plan?.pages.find(p => p.id === pageId) ?? plan?.pages[0] ?? null;
     const states = useMemo(() => (page ? pageStates(page, ctx) : {}), [page, ctx.problems, ctx.sources, ctx.instances, ctx.values, ctx.connected]); // eslint-disable-line react-hooks/exhaustive-deps
+    // the plan's own datapoints (widgets, reachability) are watched while it is open
+    const planIds = useMemo(
+        () => [...new Set((plan?.pages ?? []).flatMap(p => p.nodes.flatMap(n => [n.stateId ?? '', ...(n.item ? menuItemIds(n.item) : [])])).filter(Boolean))].sort().join('\n'),
+        [plan],
+    );
+    useEffect(() => {
+        setExtraSubscriptions(planIds ? planIds.split('\n') : [], 'plan');
+        return () => setExtraSubscriptions([], 'plan');
+    }, [planIds]);
 
     if (!loaded) return <div className="plan-empty">Lade Systemplan …</div>;
 
@@ -407,6 +417,39 @@ function PlanCanvas({ page, states, editing, selected }: { page: PlanPage; state
     );
 }
 
+/** A widget node; hidden in the view while its visibility datapoint says so (dimmed while editing). */
+function WidgetNode({
+    n,
+    editing,
+    cls,
+    style,
+    select,
+    children,
+}: {
+    n: PlanNode;
+    editing: boolean;
+    cls: string;
+    style: CSSProperties;
+    select: (e: ReactPointerEvent) => void;
+    children: ReactNode;
+}) {
+    const visible = useItemVisible(n.item);
+    if (!visible && !editing) return null;
+    return (
+        <div
+            className={`${cls}${visible ? '' : ' hidden-by-state'}`}
+            style={style}
+            data-node-id={n.id}
+            onPointerDown={editing ? select : e => e.stopPropagation()}
+            title={visible ? undefined : 'Zurzeit ausgeblendet (Sichtbarkeits-Datenpunkt)'}
+        >
+            {n.item ? <MenuItemView item={n.item} live={!editing} /> : null}
+            {editing && <div className="plan-node-cover" />}
+            {children}
+        </div>
+    );
+}
+
 function PlanNodeView({
     node: n,
     state,
@@ -440,11 +483,9 @@ function PlanNodeView({
     );
     if (n.kind === 'widget')
         return (
-            <div className={cls} style={style} data-node-id={n.id} onPointerDown={editing ? select : e => e.stopPropagation()}>
-                {n.item ? <MenuItemView item={n.item} live={!editing} /> : null}
-                {editing && <div className="plan-node-cover" />}
+            <WidgetNode n={n} editing={editing} cls={cls} style={style} select={select}>
                 {handles}
-            </div>
+            </WidgetNode>
         );
     if (n.kind === 'label')
         return (

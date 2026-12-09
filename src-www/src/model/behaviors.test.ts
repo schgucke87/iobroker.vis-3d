@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionValue, contactLevel, kelvinToHex, lightColor, lightLevel, newBehavior, parseConfiguredValue, temperatureColor } from './behaviors';
+import { actionValue, itemVisible, menuItemIds, contactLevel, kelvinToHex, lightColor, lightLevel, newBehavior, parseConfiguredValue, temperatureColor } from './behaviors';
 import { normalizeValue } from '../iobroker/backend';
 import type { Behavior } from './types';
 
@@ -98,5 +98,31 @@ describe('light colours', () => {
         expect(parseInt(red.slice(1, 3), 16)).toBe(255);
         expect(parseInt(red.slice(5, 7), 16)).toBeLessThan(80);
         expect(lightColor('rgbParts', [255, 128, 0], [255, 255, 255])).toBe('#ff8000');
+    });
+});
+
+describe('itemVisible', () => {
+    const base = { id: 'a', kind: 'value' as const, label: '', x: 0, y: 0, w: 1, h: 1 };
+    it('shows without datapoint or while the value is unknown', () => {
+        expect(itemVisible({}, false)).toBe(true);
+        expect(itemVisible({ visibleId: 'x' }, undefined)).toBe(true);
+        expect(itemVisible({ visibleId: 'x' }, null)).toBe(true);
+    });
+    it('on / off', () => {
+        expect(itemVisible({ visibleId: 'x' }, true)).toBe(true);
+        expect(itemVisible({ visibleId: 'x' }, false)).toBe(false);
+        expect(itemVisible({ visibleId: 'x' }, 0)).toBe(false);
+        expect(itemVisible({ visibleId: 'x' }, 'false')).toBe(false);
+        expect(itemVisible({ visibleId: 'x', visibleWhen: 'off' }, false)).toBe(true);
+        expect(itemVisible({ visibleId: 'x', visibleWhen: 'off' }, 1)).toBe(false);
+    });
+    it('equal / not equal', () => {
+        expect(itemVisible({ visibleId: 'x', visibleWhen: 'eq', visibleValue: 'playing' }, 'Playing')).toBe(true);
+        expect(itemVisible({ visibleId: 'x', visibleWhen: 'eq', visibleValue: '2' }, 2)).toBe(true);
+        expect(itemVisible({ visibleId: 'x', visibleWhen: 'eq', visibleValue: '2' }, 3)).toBe(false);
+        expect(itemVisible({ visibleId: 'x', visibleWhen: 'ne', visibleValue: '2' }, 3)).toBe(true);
+    });
+    it('subscribes the visibility datapoint', () => {
+        expect(menuItemIds({ ...base, stateId: 's', visibleId: 'v' })).toEqual(['s', 'v']);
     });
 });

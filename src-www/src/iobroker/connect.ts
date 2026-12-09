@@ -172,11 +172,12 @@ if (typeof window !== 'undefined') {
 }
 
 /** Datapoints watched besides the project's (system status); kept whatever set syncSubscriptions gets. */
-let extra = new Set<string>();
+const extras = new Map<string, string[]>();
 let lastWanted: string[] = [];
 
-export function setExtraSubscriptions(ids: Iterable<string>) {
-    extra = new Set(ids);
+/** Extra datapoints per source (`key`): the system status, the open system plan, … */
+export function setExtraSubscriptions(ids: Iterable<string>, key = 'health') {
+    extras.set(key, [...ids]);
     syncSubscriptions(lastWanted);
 }
 
@@ -184,7 +185,7 @@ export function syncSubscriptions(ids: Iterable<string>) {
     const b = getBackend();
     if (!b) return;
     lastWanted = [...ids];
-    const wanted = new Set([...lastWanted, ...extra].filter(Boolean));
+    const wanted = new Set([...lastWanted, ...[...extras.values()].flat()].filter(Boolean));
     for (const [id, unsub] of active) {
         if (!wanted.has(id)) {
             unsub();

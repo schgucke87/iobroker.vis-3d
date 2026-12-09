@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { CameraTile } from './CameraView';
 import { create } from 'zustand';
 import type { Behavior, MenuDef, MenuItem, Opening } from '../model/types';
-import { formatMeasurement, MODE_INFO, menuButtonValue, nextThermostatMode, parseConfiguredValue, thermostatMode, thermostatStep } from '../model/behaviors';
+import { formatMeasurement, itemVisible, MODE_INFO, menuButtonValue, nextThermostatMode, parseConfiguredValue, thermostatMode, thermostatStep } from '../model/behaviors';
 import { numberOf } from '../model/roomSensors';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { normalizeValue } from '../iobroker/backend';
@@ -183,11 +183,25 @@ export function MenuGrid({ menu, live, children }: { menu: MenuDef; live: boolea
             }}
         >
             {menu.items.map(i => (
-                <div key={i.id} style={itemStyle(i)} className="menu-cell">
-                    <MenuItemView item={i} live={live} />
-                </div>
+                <MenuCell key={i.id} item={i} live={live} />
             ))}
             {children}
+        </div>
+    );
+}
+
+/** Whether an element is shown now (its visibility datapoint, if it has one). */
+export function useItemVisible(i: MenuItem | undefined): boolean {
+    const v = useStateValue(i?.visibleId || undefined);
+    return !i || itemVisible(i, v);
+}
+
+/** One grid cell; an element hidden by its datapoint leaves its place empty, so the others do not move. */
+function MenuCell({ item: i, live }: { item: MenuItem; live: boolean }) {
+    if (!useItemVisible(i)) return null;
+    return (
+        <div style={itemStyle(i)} className="menu-cell">
+            <MenuItemView item={i} live={live} />
         </div>
     );
 }

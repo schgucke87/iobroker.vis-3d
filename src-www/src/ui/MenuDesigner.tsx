@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { MenuDef, MenuItem, MenuItemKind } from '../model/types';
+import type { MenuDef, MenuItem, MenuItemKind, VisibleWhen } from '../model/types';
 import { useEditor } from '../model/store';
-import { freeMenuCell } from '../model/behaviors';
+import { freeMenuCell, itemVisible } from '../model/behaviors';
 import { uid } from '../model/ops';
 import { StateIdField } from './Datapoints';
 import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
@@ -223,6 +223,7 @@ export function MenuDesigner({
                                         onPointerDown={e => begin(e, i, 'move')}
                                     >
                                         <MenuItemView item={i} live={false} />
+                                        <VisibilityMark item={i} />
                                         <span className="md-resize" onPointerDown={e => begin(e, i, 'size')} title="Größe ändern" />
                                     </div>
                                 ))}
@@ -257,6 +258,60 @@ export function MenuDesigner({
                     </div>
                 </div>
             </div>
+        </div>
+    );
+}
+
+/** Designer canvas: an eye on elements with a visibility datapoint, crossed out and dimmed while hidden. */
+function VisibilityMark({ item: i }: { item: MenuItem }) {
+    const v = useStateValue(i.visibleId);
+    if (!i.visibleId) return null;
+    const shown = itemVisible(i, v);
+    return (
+        <span className={`md-vis-mark${shown ? '' : ' off'}`} title={shown ? 'Sichtbarkeit per Datenpunkt – zurzeit sichtbar' : 'Zurzeit ausgeblendet (Sichtbarkeits-Datenpunkt)'}>
+            {shown ? '👁' : '🚫'}
+        </span>
+    );
+}
+
+/** Show the element only while a datapoint meets a condition. */
+function VisibilityProps({ item: i, onChange }: { item: MenuItem; onChange: (p: Partial<MenuItem>) => void }) {
+    const when = i.visibleWhen ?? 'on';
+    return (
+        <div className="md-visibility">
+            <StateIdField
+                label="Sichtbar abhängig von"
+                value={i.visibleId}
+                onChange={visibleId => onChange({ visibleId: visibleId || undefined })}
+            />
+            {i.visibleId && (
+                <>
+                    <label className="field compact">
+                        <span>Sichtbar wenn</span>
+                        <select value={when} onChange={e => onChange({ visibleWhen: e.target.value === 'on' ? undefined : (e.target.value as VisibleWhen) })}>
+                            <option value="on">an / wahr / ≠ 0</option>
+                            <option value="off">aus / falsch / 0</option>
+                            <option value="eq">gleich Wert</option>
+                            <option value="ne">ungleich Wert</option>
+                        </select>
+                    </label>
+                    {(when === 'eq' || when === 'ne') && (
+                        <Text label="Wert" value={i.visibleValue} placeholder="z. B. 2, playing, true" onChange={v => onChange({ visibleValue: v || undefined })} />
+                    )}
+                    <VisibilityNow item={i} />
+                </>
+            )}
+        </div>
+    );
+}
+
+function VisibilityNow({ item: i }: { item: MenuItem }) {
+    const v = useStateValue(i.visibleId);
+    const shown = itemVisible(i, v);
+    return (
+        <div className="hint-small">
+            Aktuell: {v === undefined || v === null ? 'kein Wert (wird angezeigt)' : `${String(v)} → ${shown ? 'sichtbar' : 'ausgeblendet'}`}. Ausgeblendete Elemente
+            lassen ihren Platz frei; hier im Editor bleiben sie halbtransparent sichtbar.
         </div>
     );
 }
@@ -400,6 +455,7 @@ export function ItemProps({
                 <span>Farbe</span>
                 <input type="color" value={i.color ?? '#3d7be0'} onChange={e => onChange({ color: e.target.value })} />
             </label>
+            <VisibilityProps item={i} onChange={onChange} />
             <div className="row">
                 {onFavorite && (
                     <button

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.51.2",
+    "version": "0.52.0",
     "news": {
+      "0.52.0": {
+        "en": "Widgets can be shown or hidden by a datapoint (menus, favourites, system plan)",
+        "de": "Widgets lassen sich per Datenpunkt ein- und ausblenden (Menüs, Favoriten, Systemplan)"
+      },
       "0.51.2": {
         "en": "System plan: clearer suggestion with columns per adapter category and right-angled lines",
         "de": "Systemplan: übersichtlicherer Vorschlag mit Spalten nach Adapter-Art und rechtwinkligen Linien"
@@ -78,10 +82,6 @@
       "0.45.2": {
         "en": "PV modules fade out together with the roof when switching storeys instead of vanishing abruptly",
         "de": "PV-Module blenden beim Stockwerkwechsel gemeinsam mit dem Dach aus, statt abrupt zu verschwinden"
-      },
-      "0.45.1": {
-        "en": "Progress notice at the bottom edge while 3D models are still loading",
-        "de": "Fortschrittsanzeige unten am Rand, solange 3D-Modelle nachladen"
       }
     },
     "titleLang": {

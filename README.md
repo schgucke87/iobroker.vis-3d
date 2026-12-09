@@ -130,6 +130,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Taster (Wert beim Drücken/Loslassen), Regler, Messwerte und Texte frei auf einem Raster platziert
     (ziehen, Größe an der Ecke), mit Symbol und Farbe; „Ausprobieren“ bedient es schon im Editor;
     „⭐ Zu Favoriten“ übernimmt ein Element ins Favoriten-Menü
+  - *Sichtbarkeit per Datenpunkt* (jedes Widget in Menüs, Favoriten und im Systemplan): „Sichtbar abhängig von“ +
+    Bedingung (an/wahr, aus/falsch, gleich bzw. ungleich einem Wert). Ausgeblendete Elemente lassen ihren Platz frei;
+    im Editor bleiben sie halbtransparent mit 🚫 sichtbar. Solange der Datenpunkt keinen Wert hat, wird angezeigt.
   - *Thermostat* im Menü (und in den Favoriten): Solltemperatur auf einem Ring mit − / + (mehrfaches Tippen wird
     gesammelt und einmal geschrieben), Ist-Temperatur darunter; mit Ventil-/Heizt-Datenpunkt wird es orange und zeigt 🔥.
     Minimum, Maximum und Schrittweite einstellbar; bei einer Zeile Höhe kompakt ohne Ring.

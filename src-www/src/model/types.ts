@@ -273,11 +273,18 @@ export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'ca
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
 
 /** An element of an object menu, placed on its grid (cells from 0). */
+export type VisibleWhen = 'on' | 'off' | 'eq' | 'ne';
+
 export interface MenuItem {
     id: string;
     kind: MenuItemKind;
     label: string;
     stateId?: string;
+    /** Visibility: shown only while this datapoint meets `visibleWhen` (default 'on' = truthy). */
+    visibleId?: string;
+    visibleWhen?: VisibleWhen;
+    /** 'eq' / 'ne': the value compared with (as text, case-insensitive). */
+    visibleValue?: string;
     x: number;
     y: number;
     w: number;

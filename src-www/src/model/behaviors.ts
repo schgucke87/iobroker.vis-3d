@@ -264,9 +264,34 @@ export function lightColor(mode: LightColorMode | undefined, vals: (StateValue |
     }
 }
 
+/** Truthiness of a datapoint value for on/off conditions ("false", "0", "off" count as off). */
+export function truthy(v: unknown): boolean {
+    if (typeof v === 'string') return !['', '0', 'false', 'off', 'aus', 'nein', 'no'].includes(v.trim().toLowerCase());
+    return !!v;
+}
+
+/**
+ * Whether a menu element is shown given the value of its visibility datapoint.
+ * No datapoint, or no value yet (still loading / unknown), shows it.
+ */
+export function itemVisible(i: Pick<MenuItem, 'visibleId' | 'visibleWhen' | 'visibleValue'>, v: unknown): boolean {
+    if (!i.visibleId || v === undefined || v === null) return true;
+    const eq = () => String(v).trim().toLowerCase() === String(i.visibleValue ?? '').trim().toLowerCase();
+    switch (i.visibleWhen ?? 'on') {
+        case 'off':
+            return !truthy(v);
+        case 'eq':
+            return eq();
+        case 'ne':
+            return !eq();
+        default:
+            return truthy(v);
+    }
+}
+
 /** All datapoint ids a menu element reads. */
 export function menuItemIds(i: MenuItem): string[] {
-    return [i.stateId, i.actualId, i.heatingId, i.modeId, ...(i.kind === 'player' ? playerReadIds(i.playerId) : [])].filter((id): id is string => !!id);
+    return [i.stateId, i.visibleId, i.actualId, i.heatingId, i.modeId, ...(i.kind === 'player' ? playerReadIds(i.playerId) : [])].filter((id): id is string => !!id);
 }
 
 /**
