@@ -564,6 +564,8 @@ export interface ProjectStyle {
     energy?: EnergyConfig;
     /** Favourites menu, always shown (collapsible) in the 3D view. */
     favorites?: MenuDef & { hidden?: boolean };
+    /** false: no ✎ to edit menus and favourites in the view (e.g. wall tablets). */
+    menuEditInView?: boolean;
     /** System status: problems in the smart home (adapters, devices offline, low batteries); not merged from defaults. */
     health?: HealthSettings;
     wallInterior: string;

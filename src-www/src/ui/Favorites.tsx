@@ -4,6 +4,7 @@ import { useEditor } from '../model/store';
 import type { Project } from '../model/types';
 import { MenuGrid } from './ObjectMenu';
 import { MenuDesigner } from './MenuDesigner';
+import { MenuEditButton } from './MenuEdit';
 
 function load<T>(key: string, fallback: T): T {
     try {
@@ -34,9 +35,12 @@ export function FavoritesPanel({ inline = false }: { inline?: boolean }) {
     };
     return (
         <div className={`favorites ${open ? 'open' : ''} ${inline ? 'inline' : ''}`}>
-            <button className="fav-head" onClick={toggle} title={open ? 'Einklappen' : 'Aufklappen'}>
-                <span className="chev">{open ? '▾' : '▸'}</span> ⭐ {fav.title || 'Favoriten'}
-            </button>
+            <div className="fav-head-row">
+                <button className="fav-head" onClick={toggle} title={open ? 'Einklappen' : 'Aufklappen'}>
+                    <span className="chev">{open ? '▾' : '▸'}</span> ⭐ {fav.title || 'Favoriten'}
+                </button>
+                {open && <MenuEditButton target={{ kind: 'favorites' }} />}
+            </div>
             {open && (
                 <div className="fav-body">
                     <MenuGrid menu={fav} live />
@@ -50,6 +54,7 @@ export function FavoritesPanel({ inline = false }: { inline?: boolean }) {
 export function FavoritesSettings() {
     const fav = useEditor(s => s.project.style?.favorites);
     const [design, setDesign] = useState(false);
+    const editInView = useEditor(s => s.project.style?.menuEditInView !== false);
     const def = fav ?? { title: 'Favoriten', cols: 3, items: [] };
     const set = (patch: Partial<typeof def>) => useEditor.getState().updateStyle({ favorites: { ...def, ...patch } });
     return (
@@ -70,6 +75,15 @@ export function FavoritesSettings() {
                     <span>In der 3D-Ansicht zeigen</span>
                 </label>
             )}
+            <label className="field check">
+                <input
+                    type="checkbox"
+                    checked={editInView}
+                    onChange={e => useEditor.getState().updateStyle({ menuEditInView: e.target.checked ? undefined : false })}
+                />
+                <span>Menüs und Favoriten in der Ansicht bearbeiten (✎)</span>
+            </label>
+            <div className="hint-small">Zeigt in Objekt-, Raum- und Tür-Menüs sowie bei den Favoriten einen ✎, der den Menü-Designer direkt in der Ansicht öffnet. Für Wandtablets abschalten.</div>
             {design && <MenuDesigner heading="Favoriten gestalten" favorites menu={def} onChange={patch => set(patch)} onClose={() => setDesign(false)} />}
         </>
     );

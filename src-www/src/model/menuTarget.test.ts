@@ -1,0 +1,48 @@
+import { describe, expect, it } from 'vitest';
+import { demoProject } from './demo';
+import { applyMenuEdit, menuOfTarget, type MenuTarget } from './menuTarget';
+
+const project = () => demoProject({ bindings: true });
+
+describe('menu targets', () => {
+    it('object menu: read and replace, other floors untouched', () => {
+        const p = project();
+        const floor = p.floors.find(f => Object.values(f.objects).some(o => o.behaviors?.some(b => b.id === 'b_menu')))!;
+        const obj = Object.values(floor.objects).find(o => o.behaviors?.some(b => b.id === 'b_menu'))!;
+        const t: MenuTarget = { kind: 'object', objectId: obj.id, behaviorId: 'b_menu' };
+        const m = menuOfTarget(p, t)!;
+        expect(m.title).toBe('Wohnzimmer');
+        const next = applyMenuEdit(p, t, { ...m, items: m.items.slice(0, 1), title: 'Neu' });
+        expect(menuOfTarget(next, t)).toMatchObject({ title: 'Neu', items: [m.items[0]] });
+        const b = Object.values(next.floors.find(f => f.id === floor.id)!.objects).find(o => o.id === obj.id)!.behaviors!.find(x => x.id === 'b_menu')!;
+        expect(b.type).toBe('menu');
+        expect(next.floors.filter(f => f.id !== floor.id)).toEqual(p.floors.filter(f => f.id !== floor.id));
+        expect(menuOfTarget(p, t)!.title).toBe('Wohnzimmer'); // the original stays
+    });
+    it('room menu', () => {
+        const p = project();
+        const room = p.floors.flatMap(f => Object.values(f.rooms)).find(r => r.name === 'Wohnzimmer')!;
+        const t: MenuTarget = { kind: 'room', roomId: room.id };
+        const m = menuOfTarget(p, t)!;
+        const next = applyMenuEdit(p, t, { ...m, cols: 4 });
+        expect(menuOfTarget(next, t)!.cols).toBe(4);
+    });
+    it('room without menu gives an empty one; a missing target null and no change', () => {
+        const p = project();
+        const room = p.floors.flatMap(f => Object.values(f.rooms)).find(r => !r.menu)!;
+        expect(menuOfTarget(p, { kind: 'room', roomId: room.id })).toMatchObject({ items: [] });
+        expect(menuOfTarget(p, { kind: 'room', roomId: 'nope' })).toBeNull();
+        expect(applyMenuEdit(p, { kind: 'object', objectId: 'nope', behaviorId: 'x' }, { title: '', cols: 1, items: [] }).floors).toEqual(p.floors);
+    });
+    it('door elements and favourites', () => {
+        const p = project();
+        const wall = p.floors.flatMap(f => Object.values(f.walls)).find(w => w.openings.some(o => o.type === 'door'))!;
+        const door = wall.openings.find(o => o.type === 'door')!;
+        const t: MenuTarget = { kind: 'door', openingId: door.id };
+        const item = { id: 'k', kind: 'text' as const, label: 'Hallo', x: 0, y: 0, w: 1, h: 1 };
+        const next = applyMenuEdit(p, t, { title: 'Tür', cols: 2, items: [item] });
+        expect(menuOfTarget(next, t)!.items).toEqual([item]);
+        const fav = applyMenuEdit(p, { kind: 'favorites' }, { title: 'F', cols: 2, items: [] });
+        expect(fav.style?.favorites).toMatchObject({ title: 'F', cols: 2, items: [] });
+    });
+});

@@ -422,7 +422,7 @@ export function RoomLabel({ room, interactive }: { room: DetectedRoom; interacti
                 menu
                     ? e => {
                           e.stopPropagation();
-                          openMenuAt({ ...menu, title: menu.title || m.name }, e.clientX, e.clientY);
+                          openMenuAt({ ...menu, title: menu.title || m.name }, e.clientX, e.clientY, { kind: 'room', roomId: m.id });
                       }
                     : undefined
             }
@@ -533,7 +533,7 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
                     position={[0, h / 2, 0]}
                     onClick={e => {
                         e.stopPropagation();
-                        openMenuAt(doorMenu(opening), e.nativeEvent.clientX, e.nativeEvent.clientY);
+                        openMenuAt(doorMenu(opening), e.nativeEvent.clientX, e.nativeEvent.clientY, { kind: 'door', openingId: opening.id });
                     }}
                     onPointerOver={() => (document.body.style.cursor = 'pointer')}
                     onPointerOut={() => (document.body.style.cursor = '')}
@@ -551,7 +551,7 @@ function OpeningModel({ frame, opening, mats, interactive }: { frame: WallFrame;
                             interactive
                                 ? e => {
                                       e.stopPropagation();
-                                      openMenuAt(doorMenu(opening), e.clientX, e.clientY);
+                                      openMenuAt(doorMenu(opening), e.clientX, e.clientY, { kind: 'door', openingId: opening.id });
                                   }
                                 : undefined
                         }

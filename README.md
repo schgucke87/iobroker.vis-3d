@@ -135,6 +135,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Pause, Hauptwäsche, Fertig …), als An/Aus oder als Leistung einer Mess-Steckdose (über Schwellwert = läuft).
     Restlaufzeit in Sekunden, Minuten, Stunden, „1:25“, [h, m], ISO-Dauer oder als Endzeitpunkt; der Designer zeigt,
     was erkannt wird. 1×1 nur Symbol + Restzeit, ab 2 Spalten mit Endzeit und Programm, ab 2 Zeilen mit Ring.
+  - *Menüs direkt in der Ansicht bearbeiten*: Objekt-, Raum- und Tür-Menüs (eigene Elemente) sowie die Favoriten haben
+    in der Ansicht einen **✎**, der den Menü-Designer öffnet. „Fertig“ speichert ins Projekt – dabei wird der neueste
+    gespeicherte Stand gelesen, damit Änderungen aus dem Editor auf einem anderen Gerät erhalten bleiben. Abschaltbar
+    unter Gestaltung → Favoriten („Menüs und Favoriten in der Ansicht bearbeiten“), z. B. für Wandtablets.
   - *Sichtbarkeit per Datenpunkt* (jedes Widget in Menüs, Favoriten und im Systemplan): „Sichtbar abhängig von“ +
     Bedingung (an/wahr, aus/falsch, gleich bzw. ungleich einem Wert). Ausgeblendete Elemente lassen ihren Platz frei;
     im Editor bleiben sie halbtransparent mit 🚫 sichtbar. Solange der Datenpunkt keinen Wert hat, wird angezeigt.

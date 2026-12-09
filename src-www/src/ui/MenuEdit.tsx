@@ -1,0 +1,113 @@
+import { create } from 'zustand';
+import { applyMenuEdit, menuOfTarget, type MenuTarget } from '../model/menuTarget';
+import { useEditor } from '../model/store';
+import type { MenuDef, ProjectStyle } from '../model/types';
+import { loadProject, saveProject } from '../storage/local';
+import { MenuDesigner } from './MenuDesigner';
+
+/**
+ * Editing a menu right in the view: the menu designer on a copy; "Fertig"
+ * writes it into the newest stored project (so changes made meanwhile in the
+ * editor on another screen stay) and shows it here.
+ */
+
+interface MenuEditState {
+    target: MenuTarget | null;
+    draft: MenuDef | null;
+    /** The favourites when the designer opened ("⭐ Zu Favoriten" changes them too). */
+    favBefore: ProjectStyle['favorites'];
+    saving: boolean;
+    error: string | null;
+}
+
+export const useMenuEdit = create<MenuEditState>(() => ({ target: null, draft: null, favBefore: undefined, saving: false, error: null }));
+
+const inEditor = () => new URLSearchParams(location.search).has('edit');
+
+export function openMenuEditor(target: MenuTarget) {
+    const project = useEditor.getState().project;
+    const draft = menuOfTarget(project, target);
+    if (!draft) return;
+    useMenuEdit.setState({ target, draft, favBefore: project.style?.favorites, saving: false, error: null });
+}
+
+async function finish() {
+    const { target, draft, favBefore } = useMenuEdit.getState();
+    if (!target || !draft) return;
+    const favNow = useEditor.getState().project.style?.favorites;
+    const apply = (p: ReturnType<typeof useEditor.getState>['project']) => {
+        let next = applyMenuEdit(p, target, draft);
+        // elements put into the favourites from this designer
+        if (target.kind !== 'favorites' && favNow !== favBefore && favNow) next = applyMenuEdit(next, { kind: 'favorites' }, favNow);
+        return next;
+    };
+    if (inEditor()) {
+        // the editor saves by itself
+        useEditor.setState(s => ({ project: apply(s.project) }));
+        useMenuEdit.setState({ target: null, draft: null });
+        return;
+    }
+    useMenuEdit.setState({ saving: true, error: null });
+    try {
+        const latest = (await loadProject().catch(() => null)) ?? useEditor.getState().project;
+        const next = apply(latest);
+        await saveProject(next);
+        useEditor.setState({ project: next });
+        useMenuEdit.setState({ target: null, draft: null, saving: false });
+    } catch (e) {
+        useMenuEdit.setState({ saving: false, error: String((e as Error)?.message ?? e) });
+    }
+}
+
+const HEADINGS: Record<MenuTarget['kind'], string> = {
+    object: 'Menü bearbeiten',
+    room: 'Raum-Menü bearbeiten',
+    door: 'Tür-Menü: eigene Elemente',
+    favorites: 'Favoriten bearbeiten',
+};
+
+/** The designer opened from the view (mounted once in the viewer). */
+export function ViewerMenuDesigner() {
+    const target = useMenuEdit(s => s.target);
+    const draft = useMenuEdit(s => s.draft);
+    const saving = useMenuEdit(s => s.saving);
+    const error = useMenuEdit(s => s.error);
+    if (!target || !draft) return null;
+    return (
+        <>
+            <MenuDesigner
+                heading={`${HEADINGS[target.kind]}${draft.title && target.kind !== 'favorites' ? `: ${draft.title}` : ''}`}
+                favorites={target.kind === 'favorites'}
+                intro={target.kind === 'door' ? 'Status, Abschließen/Aufschließen und Türöffner stehen automatisch oben im Menü; hier kommt alles darunter.' : undefined}
+                menu={draft}
+                onChange={patch => useMenuEdit.setState(s => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft }))}
+                onClose={() => void finish()}
+            />
+            {(saving || error) && (
+                <div className={`menu-edit-status${error ? ' error' : ''}`}>
+                    {error ? `Speichern fehlgeschlagen: ${error} – „Fertig“ erneut versuchen` : 'Speichere …'}
+                </div>
+            )}
+        </>
+    );
+}
+
+/** The pencil in a menu's head. */
+export function MenuEditButton({ target, onOpen }: { target: MenuTarget; onOpen?: () => void }) {
+    const allowed = useEditor(s => s.project.style?.menuEditInView !== false);
+    if (!allowed) return null;
+    return (
+        <button
+            className="menu-edit-btn"
+            title="Menü bearbeiten"
+            aria-label="Menü bearbeiten"
+            onClick={e => {
+                e.stopPropagation();
+                onOpen?.();
+                openMenuEditor(target);
+            }}
+        >
+            ✎
+        </button>
+    );
+}

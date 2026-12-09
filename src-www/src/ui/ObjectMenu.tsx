@@ -1,4 +1,6 @@
 import { HealthTile } from './Health';
+import { MenuEditButton } from './MenuEdit';
+import type { MenuTarget } from '../model/menuTarget';
 import { ApplianceTile } from './ApplianceTile';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CameraTile } from './CameraView';
@@ -15,15 +17,15 @@ import { RobotMenuExtras, RobotTile, robotMenu, useRobotPick } from '../view3d/R
 export type MenuBehavior = Extract<Behavior, { type: 'menu' }>;
 
 /** The object menu that is open in the viewer, and where it was opened (screen point). */
-export const useObjectMenu = create<{ open: { objectId?: string; behaviorId?: string; menu?: MenuDef; x: number; y: number } | null }>(() => ({ open: null }));
+export const useObjectMenu = create<{ open: { objectId?: string; behaviorId?: string; menu?: MenuDef; target?: MenuTarget; x: number; y: number } | null }>(() => ({ open: null }));
 
 export function openObjectMenu(objectId: string, behaviorId: string, x: number, y: number) {
     useObjectMenu.setState({ open: { objectId, behaviorId, x, y } });
 }
 
-/** Opens a menu that is not stored at an object (e.g. the shutter menu of a window). */
-export function openMenuAt(menu: MenuDef, x: number, y: number) {
-    useObjectMenu.setState({ open: { menu, x, y } });
+/** Opens a menu that is not stored at an object (e.g. the shutter menu of a window); `target` makes it editable. */
+export function openMenuAt(menu: MenuDef, x: number, y: number, target?: MenuTarget) {
+    useObjectMenu.setState({ open: { menu, x, y, target } });
 }
 
 /** Shutter values: fully open / closed in the datapoint's terms. */
@@ -122,8 +124,12 @@ export function ObjectMenuPopup() {
     });
     const robotName = useEditor(s => (open?.objectId ? s.project.floors.find(f => f.objects[open.objectId!])?.objects[open.objectId!]?.name : undefined));
     const robot = found && 'type' in found && found.type === 'robot' ? found : null;
+    // menus with own elements can be edited right here (not the automatic robot / shutter menus)
+    const editTarget: MenuTarget | undefined =
+        open?.target ?? (open?.objectId && open.behaviorId && found && !robot && !open.menu ? { kind: 'object', objectId: open.objectId, behaviorId: open.behaviorId } : undefined);
     const menu = useMemo(() => (robot ? robotMenu(robot, robotName || 'Saugroboter') : (found as MenuDef | null)), [found, robot, robotName]);
     const closeMenu = () => useObjectMenu.setState({ open: null });
+
     // picking for a robot (from its menu element) needs the view free
     const picking = useRobotPick(s => !!s.pick);
     useEffect(() => {
@@ -160,6 +166,7 @@ export function ObjectMenuPopup() {
             >
                 <div className="object-menu-head">
                     <strong>{menu.title || 'Menü'}</strong>
+                    {editTarget && <MenuEditButton target={editTarget} onOpen={closeMenu} />}
                     <button className="ai-close" onClick={() => useObjectMenu.setState({ open: null })} title="Schließen">
                         ×
                     </button>

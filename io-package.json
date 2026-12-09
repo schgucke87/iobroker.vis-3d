@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.54.4",
+    "version": "0.55.0",
     "news": {
+      "0.55.0": {
+        "en": "Menus (objects, rooms, doors) and favourites can be edited right in the view (pencil, can be turned off)",
+        "de": "Menüs (Objekte, Räume, Türen) und Favoriten lassen sich direkt in der Ansicht bearbeiten (✎, abschaltbar)"
+      },
       "0.54.4": {
         "en": "Status chip shows 'System ok' instead of the number of acknowledged problems",
         "de": "Statusknopf zeigt bei nur quittierten Meldungen „✓ System ok“ statt der Anzahl"
@@ -78,10 +82,6 @@
       "0.48.1": {
         "en": "Walk: room labels of the current storey shown, the current room at the top opens its menu",
         "de": "Rundgang: Raum-Labels des aktuellen Stockwerks sichtbar, der aktuelle Raum oben antippbar (öffnet sein Menü)"
-      },
-      "0.48.0": {
-        "en": "Robot vacuum: choose vacuum/mop, suction and water; zone cleaning by tapping two corners",
-        "de": "Saugroboter: Saugen/Wischen, Saugkraft und Wasser wählen; Zonenreinigung durch Antippen von zwei Ecken"
       }
     },
     "titleLang": {

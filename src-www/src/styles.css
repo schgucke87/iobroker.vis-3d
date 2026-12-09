@@ -999,7 +999,7 @@ button.menu-item:active { transform: scale(0.97); }
 }
 .md-item:not(.selected) .md-resize { opacity: 0; }
 .md-props { width: 260px; border-left: 1px solid var(--border); padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
-.md-props .row { display: flex; gap: 6px; margin-top: 6px; }
+.md-props .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 @media (max-width: 700px) {
     .md-body { flex-direction: column; overflow: auto; }
     .md-props { width: auto; border-left: none; border-top: 1px solid var(--border); }
@@ -1473,3 +1473,20 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .plan-uncovered { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 12px; font-size: 13px; background: color-mix(in srgb, #d08a1c 14%, var(--panel, var(--bg))); border-bottom: 1px solid color-mix(in srgb, #d08a1c 40%, transparent); }
 .plan-uncovered span { flex: 1; min-width: 200px; }
 .plan-uncovered button { flex: none; }
+
+/* ---------- editing menus in the view ---------- */
+.fav-head-row { display: flex; align-items: center; }
+.favorites.open .fav-head-row { border-bottom: 1px solid var(--border); }
+.favorites.open .fav-head-row .fav-head { border-bottom: none; }
+.menu-edit-btn {
+    flex: none; width: 28px; height: 28px; padding: 0; margin-right: 4px; border-radius: 8px;
+    display: grid; place-items: center; font-size: 14px; line-height: 1;
+    background: none; border: 1px solid transparent; color: var(--muted); cursor: pointer;
+}
+.menu-edit-btn:hover { border-color: var(--border); color: var(--text); }
+.object-menu-head .menu-edit-btn { margin-right: 0; }
+.menu-edit-status {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2000;
+    padding: 8px 14px; border-radius: 10px; background: var(--panel, var(--bg)); border: 1px solid var(--border); font-size: 13px;
+}
+.menu-edit-status.error { border-color: #c0392b; color: #c0392b; }
