@@ -553,6 +553,8 @@ export interface HealthSettings {
     kinds?: ('adapter' | 'offline' | 'battery' | 'error')[];
     /** Minutes a problem must last before it is reported, per kind (default 2). */
     delay?: Partial<Record<'adapter' | 'offline' | 'battery' | 'error', number>>;
+    /** Report only problems of system plan nodes (adapter, device, group) that have reporting on. */
+    planOnly?: boolean;
 }
 
 export interface ProjectStyle {

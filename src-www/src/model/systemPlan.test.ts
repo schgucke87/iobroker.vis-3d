@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthSource, Problem } from './health';
-import { ALL_ADAPTERS, edgePoint, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
+import { ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
 
 const sources: HealthSource[] = [
     { id: 'zigbee.0.a.available', kind: 'reachable', title: 'A', deviceId: 'zigbee.0.a' },
@@ -124,5 +124,32 @@ describe('helpers', () => {
             nodes: [{ id: 'm' }],
             links: [],
         });
+    });
+});
+
+describe('planCovers', () => {
+    const battery: Problem = { key: 'battery:hm.0.x', kind: 'battery', title: 'X', detail: 'Batterie 5 %', deviceId: 'hm-rpc.0.x', sourceId: 'hm-rpc.0.x.0.LOW_BAT' };
+    const page = (nodes: PlanPage['nodes']): PlanPage => ({ id: 'p', title: 'P', nodes, links: [] });
+    const plan = (nodes: PlanPage['nodes']) => ({ version: 1 as const, pages: [page(nodes)] });
+    it('only problems of nodes in the plan', () => {
+        const pl = plan([node('a', { kind: 'adapter', instance: 'hue.0' }), node('g', { kind: 'group', prefix: 'zigbee.0' })]);
+        expect(planCovers(pl, hueDown)).toBe(true);
+        expect(planCovers(pl, offline)).toBe(true);
+        expect(planCovers(pl, battery)).toBe(false);
+        expect(planCovers(null, hueDown)).toBe(false);
+    });
+    it('all adapters, single devices, widgets do not count', () => {
+        expect(planCovers(plan([node('a', { kind: 'adapter', instance: ALL_ADAPTERS })]), hueDown)).toBe(true);
+        expect(planCovers(plan([node('a', { kind: 'adapter', instance: ALL_ADAPTERS })]), offline)).toBe(false);
+        expect(planCovers(plan([node('d', { kind: 'device', deviceId: 'hm-rpc.0.x' })]), battery)).toBe(true);
+        expect(planCovers(plan([node('w', { kind: 'widget' }), node('h', { kind: 'host' })]), hueDown)).toBe(false);
+    });
+    it('a node with reporting off reports nothing, another node still can', () => {
+        expect(planCovers(plan([node('g', { kind: 'group', prefix: 'zigbee.0', noReport: true })]), offline)).toBe(false);
+        expect(planCovers(plan([node('g', { kind: 'group', prefix: 'zigbee.0', noReport: true }), node('d', { kind: 'device', deviceId: 'zigbee.0.b' })]), offline)).toBe(true);
+    });
+    it('nodeCovers matches what the node shows', () => {
+        expect(nodeCovers(node('a', { kind: 'adapter', instance: 'zigbee.0' }), hueDown)).toBe(false);
+        expect(nodeCovers(node('g', { kind: 'group', prefix: 'hue.0' }), hueDown)).toBe(false);
     });
 });

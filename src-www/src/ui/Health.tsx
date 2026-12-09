@@ -14,6 +14,8 @@ import {
     type ProblemKind,
 } from '../model/health';
 import { useEditor } from '../model/store';
+import { planCovers, REPORTING_KINDS } from '../model/systemPlan';
+import { usePlan, usePlanLoader } from './planStore';
 import { dreameDevice } from '../model/robot';
 import type { HealthSettings, Project } from '../model/types';
 
@@ -31,6 +33,10 @@ interface HealthState {
     problems: Problem[];
     /** Current problems before acknowledgements. */
     raw: Problem[];
+    /** All current problems (acked marked), also those the system plan filter leaves out – for the plan itself. */
+    all: Problem[];
+    /** "Only what the plan covers": which problems are reported (null: all). */
+    planFilter: ((p: Problem) => boolean) | null;
     acks: HealthAcks;
     /** Datapoints with their device (to find the problem of a datapoint). */
     withDevice: { id: string; deviceId?: string }[];
@@ -45,6 +51,8 @@ export const useHealth = create<HealthState>(() => ({
     sources: [],
     problems: [],
     raw: [],
+    all: [],
+    planFilter: null,
     acks: {},
     withDevice: [],
     match: () => undefined,
@@ -52,11 +60,13 @@ export const useHealth = create<HealthState>(() => ({
 }));
 
 /** Puts the problems together with the acknowledgements into the store. */
-function publish(patch: Partial<Pick<HealthState, 'raw' | 'acks' | 'withDevice' | 'sources'>>) {
+function publish(patch: Partial<Pick<HealthState, 'raw' | 'acks' | 'withDevice' | 'sources' | 'planFilter'>>) {
     const st = { ...useHealth.getState(), ...patch };
-    const problems = applyAcks(st.raw, st.acks);
+    const all = applyAcks(st.raw, st.acks);
+    const problems = st.planFilter ? all.filter(st.planFilter) : all;
     useHealth.setState({
         ...patch,
+        all,
         problems,
         match: problemMatcher(
             problems.filter(p => !p.acked),
@@ -146,6 +156,16 @@ export function HealthMonitor() {
     const enabled = healthEnabled(project);
     const datapoints = useHealth(s => s.datapoints);
     const instances = useHealth(s => s.instances);
+
+    // "only what the system plan covers": the plan is loaded (and re-read now and then) to filter by it
+    const planOnly = enabled && !!healthSettings(project).planOnly;
+    usePlanLoader(planOnly);
+    const plan = usePlan(s => s.plan);
+    const planLoaded = usePlan(s => s.loaded);
+    useEffect(() => {
+        // until the plan is loaded everything is reported (nothing gets lost at the start)
+        publish({ planFilter: planOnly && planLoaded ? (p: Problem) => planCovers(plan, p) : null });
+    }, [planOnly, plan, planLoaded]);
 
     // load the object lists a moment after the start (the view comes first)
     useEffect(() => {
@@ -374,6 +394,13 @@ export function HealthList({ limit }: { limit?: number }) {
     const sorted = [...openProblems(all), ...all.filter(p => p.acked)];
     const problems = limit ? openProblems(all) : sorted.filter(p => filter === 'all' || (filter === 'acked') === !!p.acked);
     const sources = useHealth(s => s.sources);
+    // "only what the plan covers": how many problems the filter leaves out
+    const outside = useHealth(s => s.all.length - s.problems.length);
+    const outsideNote = !limit && outside > 0 && (
+        <div className="health-note plan-outside">
+            🗺 {outside} weitere{outside === 1 ? 's' : ''} Problem{outside === 1 ? '' : 'e'} außerhalb des Systemplans nicht gemeldet
+        </div>
+    );
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const t = setInterval(() => setNow(Date.now()), 30000);
@@ -405,6 +432,7 @@ export function HealthList({ limit }: { limit?: number }) {
             <div className="health-list">
                 {filterBar}
                 <div className="health-empty">{filter === 'open' ? 'Keine offenen Meldungen – alles quittiert.' : 'Keine quittierten Meldungen.'}</div>
+                {outsideNote}
             </div>
         );
     if (!problems.length)
@@ -415,6 +443,7 @@ export function HealthList({ limit }: { limit?: number }) {
                 <div className="health-note">
                     Überwacht: {sources.filter(s => s.kind === 'alive').length} Adapter, {new Set(sources.filter(s => s.kind !== 'alive' && s.kind !== 'connection').map(s => s.deviceId ?? s.id)).size} Gerätewerte
                 </div>
+                {outsideNote}
             </div>
         );
     const shown = limit ? problems.slice(0, limit) : problems;
@@ -458,6 +487,7 @@ export function HealthList({ limit }: { limit?: number }) {
                 );
             })}
             {limit && problems.length > limit && <div className="health-more">+ {problems.length - limit} weitere</div>}
+            {outsideNote}
         </div>
     );
 }
@@ -500,6 +530,19 @@ const KIND_HINTS: Record<ProblemKind, string> = {
 };
 
 /** Editor → Stil: switch, kinds, battery threshold, ignored problems. */
+function PlanOnlyHint() {
+    const plan = usePlan(s => s.plan);
+    const loaded = usePlan(s => s.loaded);
+    const nodes = (plan?.pages ?? []).flatMap(p => p.nodes).filter(n => REPORTING_KINDS.has(n.kind));
+    const reporting = nodes.filter(n => !n.noReport).length;
+    return (
+        <div className="hint-small">
+            Gemeldet werden nur Probleme von Adapter-, Geräte- und Gruppen-Knoten im Systemplan, bei denen „Im Systemstatus melden“ angehakt
+            ist. {loaded ? (nodes.length ? `Zurzeit ${reporting} von ${nodes.length} Knoten.` : '⚠ Der Systemplan hat noch keine solchen Knoten – es wird nichts gemeldet.') : ''}
+        </div>
+    );
+}
+
 export function HealthSettingsPanel() {
     const project = useEditor(s => s.project);
     const settings = healthSettings(project);
@@ -566,6 +609,11 @@ export function HealthSettingsPanel() {
                         </Fragment>
                     ))}
                     <div className="hint-small">Ein Problem wird erst gemeldet, wenn es so lange ununterbrochen besteht (0 = sofort).</div>
+                    <label className="field check">
+                        <input type="checkbox" checked={!!settings.planOnly} onChange={e => update({ planOnly: e.target.checked || undefined })} />
+                        <span>🗺 Nur melden, was im Systemplan eingerichtet ist</span>
+                    </label>
+                    {settings.planOnly && <PlanOnlyHint />}
                     {problems.length > 0 && <h4 className="sub-head">Aktuelle Probleme</h4>}
                     {problems.length > 0 && <div className="hint-small">Haken entfernen, um ein Problem nicht mehr zu melden.</div>}
                     {problems.map(p => (

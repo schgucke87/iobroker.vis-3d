@@ -1467,3 +1467,5 @@ body.robot-picking canvas { cursor: crosshair !important; }
 @keyframes mi-app-spin { to { transform: rotate(360deg); } }
 @keyframes mi-app-wobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .mi-app-ring.spin svg, .mi-app-icon.running { animation: none; } }
+.plan-node-mute { font-size: 11px; opacity: .8; margin-left: 2px; }
+.health-note.plan-outside { margin-top: 10px; text-align: center; }

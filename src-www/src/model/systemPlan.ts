@@ -34,6 +34,8 @@ export interface PlanNode {
     prefix?: string;
     /** widget: an ordinary menu element. */
     item?: MenuItem;
+    /** adapter / device / group: its problems are not reported in the system status (with "only what the plan covers"). */
+    noReport?: boolean;
 }
 
 export interface PlanLink {
@@ -107,6 +109,32 @@ export function devicesUnder(sources: HealthSource[], prefix: string): Set<strin
 
 const worst = (ps: Problem[]): NodeStatus => (ps.some(p => p.kind !== 'battery') ? 'error' : ps.length ? 'warn' : 'ok');
 
+/** Node kinds whose problems come from the system status. */
+export const REPORTING_KINDS: ReadonlySet<PlanNodeKind> = new Set(['adapter', 'device', 'group']);
+
+/** Whether a problem belongs to a node (the problems the node shows). */
+export function nodeCovers(n: PlanNode, p: Problem): boolean {
+    switch (n.kind) {
+        case 'adapter':
+            if (p.kind !== 'adapter') return false;
+            return !n.instance || n.instance === ALL_ADAPTERS || p.key.split(':')[1] === n.instance;
+        case 'device':
+            return !!n.deviceId && (p.deviceId === n.deviceId || under(p.sourceId, n.deviceId));
+        case 'group':
+            return !!n.prefix && p.kind !== 'adapter' && (under(p.deviceId, n.prefix) || under(p.sourceId, n.prefix));
+        default:
+            return false;
+    }
+}
+
+/**
+ * "Only what the plan covers": whether a problem is reported – it belongs to
+ * a node on any page that has reporting on.
+ */
+export function planCovers(plan: SystemPlan | null, p: Problem): boolean {
+    return !!plan?.pages.some(pg => pg.nodes.some(n => REPORTING_KINDS.has(n.kind) && !n.noReport && nodeCovers(n, p)));
+}
+
 /** The node's own state, without its dependencies. */
 export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
     switch (n.kind) {
@@ -120,7 +148,7 @@ export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
         case 'adapter': {
             if (!n.instance || n.instance === ALL_ADAPTERS) {
                 const expected = runningExpected(ctx.instances);
-                const problems = ctx.problems.filter(p => p.kind === 'adapter');
+                const problems = ctx.problems.filter(p => nodeCovers(n, p));
                 const down = new Set(problems.map(p => p.key.split(':')[1]));
                 if (!expected.length) return { status: 'unknown', text: 'keine Adapter', problems };
                 const known = expected.filter(i => ctx.values[`system.adapter.${i.id}.alive`]);
@@ -131,7 +159,7 @@ export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
                     problems,
                 };
             }
-            const problems = ctx.problems.filter(p => p.kind === 'adapter' && p.key.split(':')[1] === n.instance);
+            const problems = ctx.problems.filter(p => nodeCovers(n, p));
             if (problems.length) return { status: 'error', text: problems[0].detail, problems };
             const alive = ctx.values[`system.adapter.${n.instance}.alive`];
             const inst = ctx.instances.find(i => i.id === n.instance);
@@ -141,14 +169,14 @@ export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
         }
         case 'device': {
             if (!n.deviceId) return { status: 'unknown', text: 'kein Gerät gewählt', problems: [] };
-            const problems = ctx.problems.filter(p => p.deviceId === n.deviceId || under(p.sourceId, n.deviceId!));
+            const problems = ctx.problems.filter(p => nodeCovers(n, p));
             const st = worst(problems);
             return { status: st, text: problems.length ? problems.map(p => p.detail).join(' · ') : 'ok', problems };
         }
         case 'group': {
             if (!n.prefix) return { status: 'unknown', text: 'keine Gruppe gewählt', problems: [] };
             const devices = devicesUnder(ctx.sources, n.prefix);
-            const problems = ctx.problems.filter(p => p.kind !== 'adapter' && (under(p.deviceId, n.prefix!) || under(p.sourceId, n.prefix!)));
+            const problems = ctx.problems.filter(p => nodeCovers(n, p));
             const offline = problems.filter(p => p.kind === 'offline').length;
             const battery = problems.filter(p => p.kind === 'battery').length;
             const errors = problems.length - offline - battery;

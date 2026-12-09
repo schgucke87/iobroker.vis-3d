@@ -386,6 +386,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Kachel kreuzt. Bearbeitet wird **direkt in der Ansicht** (✎ Bearbeiten:
     ziehen, Größe an der Ecke, Verbindung über den Punkt rechts ziehen, Seiten anlegen/umbenennen/löschen). Der Plan liegt
     in der ioBroker-Dateiablage (`vis-3d.0/system-plan.json`), unabhängig vom Projekt, und gilt für alle Bildschirme
+  - **Nur melden, was im Systemplan eingerichtet ist** (Stil → Systemstatus): Liste, Statusknopf, Kachel und ⚠ in 3D
+    zeigen dann nur Probleme von Adapter-, Geräte- und Gruppen-Knoten des Plans (alle Seiten). Jeder dieser Knoten hat
+    den Haken **„Im Systemstatus melden“**; ohne Haken (🔕) zeigt nur der Plan selbst die Störung. Die Liste nennt, wie
+    viele Probleme außerhalb des Plans nicht gemeldet werden.
   Einzelne Meldungen lassen sich ausblenden, die ganze Funktion abschalten
 - Raumbeschriftungen, Fenster und Türen
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); in der Ansicht lassen sich **Tageszeit

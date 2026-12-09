@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { create } from 'zustand';
-import { getBackend, setExtraSubscriptions, useConnection } from '../iobroker/connect';
+import { setExtraSubscriptions, useConnection } from '../iobroker/connect';
+import { deleteNode, setPlan, updateNode, updatePage, usePlan, usePlanLoader, type Selection } from './planStore';
 import { menuItemIds } from '../model/behaviors';
 import { PROBLEM_GROUPS } from '../model/health';
 import {
@@ -15,18 +15,18 @@ import {
     NODE_KINDS,
     pageBounds,
     pageStates,
-    parsePlan,
     PLAN_CELL,
+    REPORTING_KINDS,
     suggestPage,
     type NodeState,
     type PlanContext,
     type PlanNode,
     type PlanNodeKind,
     type PlanPage,
-    type SystemPlan,
 } from '../model/systemPlan';
 import type { MenuItem } from '../model/types';
 import { StateIdField } from './Datapoints';
+import { useEditor } from '../model/store';
 import { ackProblems, openProblems, useHealth } from './Health';
 import { ItemProps } from './MenuDesigner';
 import { MenuItemView, useItemVisible } from './ObjectMenu';
@@ -39,96 +39,10 @@ import { MenuItemView, useItemVisible } from './ObjectMenu';
  * the project.
  */
 
-const PLAN_FILE = 'system-plan.json';
-const PLAN_LOCAL = 'vis3d.systemPlan';
-
-type Selection = { type: 'node' | 'link'; id: string } | null;
-
-interface PlanState {
-    plan: SystemPlan | null;
-    loaded: boolean;
-    pageId: string | null;
-    editing: boolean;
-    selected: Selection;
-    /** Changes not yet written. */
-    dirty: boolean;
-}
-
-export const usePlan = create<PlanState>(() => ({ plan: null, loaded: false, pageId: null, editing: false, selected: null, dirty: false }));
-
-async function readPlan(): Promise<SystemPlan | null> {
-    const files = getBackend()?.files;
-    try {
-        return parsePlan(files ? await files.readText(PLAN_FILE) : localStorage.getItem(PLAN_LOCAL));
-    } catch {
-        return null;
-    }
-}
-
-let saveTimer: ReturnType<typeof setTimeout> | undefined;
-function scheduleSave() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(async () => {
-        const plan = usePlan.getState().plan;
-        if (!plan) return;
-        const text = JSON.stringify(plan);
-        const files = getBackend()?.files;
-        try {
-            if (files) await files.writeText(PLAN_FILE, text);
-            else localStorage.setItem(PLAN_LOCAL, text);
-            usePlan.setState({ dirty: false });
-        } catch {
-            /* stays dirty: written with the next change */
-        }
-    }, 800);
-}
-
-/** Changes the plan and stores it. */
-function setPlan(fn: (p: SystemPlan) => SystemPlan) {
-    const cur = usePlan.getState().plan ?? { version: 1 as const, pages: [] };
-    usePlan.setState({ plan: fn(cur), dirty: true });
-    scheduleSave();
-}
-
-function updatePage(pageId: string, fn: (p: PlanPage) => PlanPage) {
-    setPlan(plan => ({ ...plan, pages: plan.pages.map(p => (p.id === pageId ? fn(p) : p)) }));
-}
-
-const updateNode = (pageId: string, id: string, patch: Partial<PlanNode>) =>
-    updatePage(pageId, p => ({ ...p, nodes: p.nodes.map(n => (n.id === id ? { ...n, ...patch } : n)) }));
-
-function deleteNode(pageId: string, id: string) {
-    updatePage(pageId, p => ({ ...p, nodes: p.nodes.filter(n => n.id !== id), links: p.links.filter(l => l.from !== id && l.to !== id) }));
-    usePlan.setState({ selected: null });
-}
-
-/** Loads the plan when the plan is shown, and again now and then (another screen may have changed it). */
-function usePlanLoader() {
-    const backend = useConnection(s => s.backend);
-    useEffect(() => {
-        if (!backend) return;
-        let alive = true;
-        const load = async () => {
-            const st = usePlan.getState();
-            if (st.dirty || (st.editing && st.loaded)) return;
-            const plan = await readPlan();
-            if (!alive) return;
-            const cur = usePlan.getState();
-            if (cur.dirty || (cur.editing && cur.loaded)) return;
-            const pageId = plan?.pages.some(p => p.id === cur.pageId) ? cur.pageId : (plan?.pages[0]?.id ?? null);
-            if (JSON.stringify(plan) !== JSON.stringify(cur.plan) || !cur.loaded) usePlan.setState({ plan, loaded: true, pageId });
-        };
-        void load();
-        const t = setInterval(load, 60000);
-        return () => {
-            alive = false;
-            clearInterval(t);
-        };
-    }, [backend]);
-}
 
 function usePlanContext(): PlanContext {
-    const all = useHealth(s => s.problems);
+    // the plan shows every problem, also those not reported ("only what the plan covers")
+    const all = useHealth(s => s.all);
     const sources = useHealth(s => s.sources);
     const instances = useHealth(s => s.instances);
     const values = useConnection(s => s.values);
@@ -469,6 +383,7 @@ function PlanNodeView({
 }) {
     const st = state?.status ?? 'none';
     const style = { left: n.x * PLAN_CELL, top: n.y * PLAN_CELL, width: n.w * PLAN_CELL, height: n.h * PLAN_CELL };
+    const planOnly = useEditor(s => !!s.project.style?.health?.planOnly);
     const cls = `plan-node kind-${n.kind} st-${st}${selected ? ' selected' : ''}`;
     const select = (e: ReactPointerEvent) => {
         e.stopPropagation();
@@ -510,6 +425,11 @@ function PlanNodeView({
                 {n.icon && <span className="plan-node-icon">{n.icon}</span>}
                 <span className="plan-node-label">{n.label || NODE_KINDS[n.kind].label}</span>
                 {state && state.problems.length > 0 && <span className="plan-node-count">⚠ {state.problems.length}</span>}
+                {n.noReport && planOnly && (
+                    <span className="plan-node-mute" title="Wird im Systemstatus nicht gemeldet">
+                        🔕
+                    </span>
+                )}
             </span>
             <span className="plan-node-text">{st === 'blocked' ? `über ${state!.cause} · ${state!.text}` : state?.text}</span>
             {handles}
@@ -647,6 +567,7 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
             {n.kind === 'adapter' && <AdapterField node={n} ctx={ctx} onChange={set} />}
             {n.kind === 'group' && <GroupField node={n} ctx={ctx} onChange={set} />}
             {n.kind === 'device' && <DeviceField node={n} ctx={ctx} datapoints={datapoints} onChange={set} />}
+            {REPORTING_KINDS.has(n.kind) && <ReportField node={n} onChange={set} />}
             <div className="row">
                 <button onClick={duplicate}>Duplizieren</button>
                 <button className="danger" onClick={() => deleteNode(page.id, n.id)}>
@@ -655,6 +576,24 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
             </div>
             <div className="hint-small">Ziehen verschiebt, die Ecke unten rechts ändert die Größe, der Punkt rechts zieht eine Verbindung zu einem anderen Knoten.</div>
         </aside>
+    );
+}
+
+/** "Report in the system status": counts with "only what the plan covers". */
+function ReportField({ node: n, onChange }: { node: PlanNode; onChange: (p: Partial<PlanNode>) => void }) {
+    const planOnly = useEditor(s => !!s.project.style?.health?.planOnly);
+    return (
+        <>
+            <label className="field check">
+                <input type="checkbox" checked={!n.noReport} onChange={e => onChange({ noReport: e.target.checked ? undefined : true })} />
+                <span>Im Systemstatus melden</span>
+            </label>
+            <div className="hint-small">
+                {planOnly
+                    ? 'Probleme dieses Knotens erscheinen in der Liste, am Statusknopf und als ⚠ in 3D. Ohne Haken zeigt nur der Plan sie an.'
+                    : 'Wirkt, wenn unter Stil → Systemstatus „Nur melden, was im Systemplan eingerichtet ist“ an ist.'}
+            </div>
+        </>
     );
 }
 

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.53.0",
+    "version": "0.54.0",
     "news": {
+      "0.54.0": {
+        "en": "System status: optionally report only problems covered by the system plan; per-node 'report in system status' option",
+        "de": "Systemstatus: optional nur Probleme melden, die im Systemplan eingerichtet sind; Haken „Im Systemstatus melden“ je Knoten"
+      },
       "0.53.0": {
         "en": "New appliance widget (washing machine, dryer, dishwasher) with remaining time, end time, progress and program",
         "de": "Neues Widget Haushaltsgerät (Waschmaschine, Trockner, Spülmaschine) mit Restlaufzeit, Endzeit, Fortschritt und Programm"
@@ -78,10 +82,6 @@
       "0.46.1": {
         "en": "A storey label's menu opens top right instead of at the building",
         "de": "Das Menü eines Stockwerk-Labels öffnet sich oben rechts statt am Gebäude"
-      },
-      "0.46.0": {
-        "en": "Storeys can be chosen via fold-out labels at the storeys instead of buttons, with a home button at the bottom for the whole building",
-        "de": "Stockwerkwahl wahlweise über aufklappbare Labels an den Stockwerken, mit Home-Button unten für das ganze Gebäude"
       }
     },
     "titleLang": {
