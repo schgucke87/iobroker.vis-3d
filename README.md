@@ -231,7 +231,11 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Im Designer der Startseite: **„⭐→🏠 Favoriten übernehmen“** kopiert die Favoriten-Widgets auf freie Plätze,
   **„🏠→⭐ Widgets in die Favoriten“** umgekehrt (doppelte werden übersprungen). **„Spalten an das Gerät anpassen“**:
   auf schmalen Bildschirmen weniger Spalten (Zellen mind. ~76 px), die Widgets rücken in Lesereihenfolge nach, breite
-  Widgets nehmen dann die ganze Breite. Kommt die App (installierte Web-App oder Tab) nach mindestens einer Minute im
+  Widgets nehmen dann die ganze Breite. **Register**: die Startseite kann mehrere Seiten haben (z. B. Übersicht, Licht,
+  Klima, Musik) – oben als Reiter mit Symbol und Name, auf Tablet/Handy auch per Wischen nach links/rechts. Verwaltet unter
+  Gestaltung → Startbildschirm (Überschrift, Register mit Symbol/Name, gestalten, ↑↓ sortieren, löschen) oder direkt in der
+  Ansicht: „＋“ neben den Reitern legt ein Register an, ✎ bearbeitet das gezeigte (dort auch „Register löschen“). Die
+  bisherige einzelne Seite wird beim zweiten Register zur „Übersicht“. Kommt die App (installierte Web-App oder Tab) nach mindestens einer Minute im
   Hintergrund wieder nach vorn, öffnet sie wie bei einem Neustart wieder die Startseite – nicht die zuletzt gezeigte 3D-Ansicht.
 - **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
   Ansicht immer oben links unter den Schnellschaltern steht (im Editor unten links) und sich einklappen lässt

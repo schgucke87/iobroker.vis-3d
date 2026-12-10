@@ -557,8 +557,18 @@ export interface ViewSettings {
 
 export interface HomeScreen {
     mode?: '3d' | 'widgets';
-    /** The widget page (mode 'widgets'). */
+    /** Heading of the widget start page (default: "Zuhause"). */
+    title?: string;
+    /** The registers (tabs) of the widget start page; the menu's title and icon name the tab. */
+    pages?: HomePage[];
+    /** Before registers: the only widget page (read as the first register). */
     menu?: MenuDef;
+}
+
+/** One register of the widget start page. */
+export interface HomePage {
+    id: string;
+    menu: MenuDef;
 }
 
 export interface HealthSettings {

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.62.0",
+    "version": "0.63.0",
     "news": {
+      "0.63.0": {
+        "en": "Start page with registers: several widget pages as tabs (also by swiping), managed in Gestaltung and right in the view",
+        "de": "Startseite mit Registern: mehrere Widget-Seiten als Reiter (auch per Wischen), verwaltbar unter Gestaltung und direkt in der Ansicht"
+      },
       "0.62.0": {
         "en": "Music widget: one waiting look like a disconnected player (dimmed, placeholders, status); searches players again by itself and recovers automatically",
         "de": "Musik-Widget: einheitlicher Wartezustand wie ein getrennter Player (gedimmt, Platzhalter, Status); sucht Player automatisch neu und erholt sich von selbst"
@@ -78,10 +82,6 @@
       "0.51.1": {
         "en": "System plan: no more flicker when the scroll bar appears",
         "de": "Systemplan: kein Flackern mehr, wenn die Scrollleiste erscheint"
-      },
-      "0.51.0": {
-        "en": "System plan: schematic of the system with pages, nodes (host, adapter/all adapters, device, device group, widget) and links, editable right in the view",
-        "de": "Systemplan: schematische Darstellung des Systems mit Seiten, Knoten (Host, Adapter/alle Adapter, Gerät, Gerätegruppe, Widget) und Verbindungen, direkt in der Ansicht bearbeitbar"
       }
     },
     "titleLang": {

@@ -1,4 +1,4 @@
-import type { Behavior, MenuDef, Project } from './types';
+import type { Behavior, HomePage, HomeScreen, MenuDef, Project } from './types';
 
 /**
  * Where a menu with widgets lives in the project, so it can be edited from
@@ -10,10 +10,41 @@ export type MenuTarget =
     | { kind: 'room'; roomId: string }
     | { kind: 'door'; openingId: string }
     | { kind: 'favorites' }
-    | { kind: 'home' };
+    /** A register of the start page (the first without `page`); an unknown id is a new register, added on saving. */
+    | { kind: 'home'; page?: string };
 
 /** The widget start page before anything is placed on it. */
 export const defaultHomeMenu = (): MenuDef => ({ title: 'Zuhause', cols: 4, items: [] });
+
+/** The registers of the start page (the page from before registers counts as the first). */
+export function homePages(home: HomeScreen | undefined): HomePage[] {
+    return home?.pages?.length ? home.pages : [{ id: 'main', menu: home?.menu ?? defaultHomeMenu() }];
+}
+
+/** The heading of the start page; before registers it was the page's title. */
+export const homeTitle = (home: HomeScreen | undefined): string => home?.title ?? (home?.pages?.length ? undefined : home?.menu?.title) ?? 'Zuhause';
+
+/** The start page with these registers (in the register form, the old single page dropped). */
+export function withHomePages(home: HomeScreen | undefined, pages: HomePage[]): HomeScreen {
+    const { menu: _old, ...rest } = home ?? {};
+    void _old;
+    const title = homeTitle(home);
+    // the first time there are several registers: the old page becomes "Übersicht" (its title was the heading)
+    if (!home?.pages?.length && pages.length > 1 && pages[0].menu.title === title) pages = [{ ...pages[0], menu: { ...pages[0].menu, title: 'Übersicht', icon: pages[0].menu.icon ?? '🏠' } }, ...pages.slice(1)];
+    return { ...rest, title, pages };
+}
+
+/** A new, empty register next to the others (same columns as the first). */
+export function newHomeMenu(pages: HomePage[]): MenuDef {
+    return { title: `Register ${pages.length + 1}`, cols: pages[0]?.menu.cols ?? 4, autoCols: pages[0]?.menu.autoCols, items: [] };
+}
+
+/** The project's start page with a register removed (the last one stays). */
+export function removeHomePage(p: Project, id: string): Project {
+    const pages = homePages(p.style?.home);
+    if (pages.length < 2 || !pages.some(x => x.id === id)) return p;
+    return { ...p, style: { ...p.style, home: withHomePages(p.style?.home, pages.filter(x => x.id !== id)) } };
+}
 
 type MenuBehavior = Extract<Behavior, { type: 'menu' }>;
 
@@ -39,8 +70,10 @@ export function menuOfTarget(p: Project, t: MenuTarget): MenuDef | null {
                     if (o) return o.menu ?? { title: '', cols: 2, items: [] };
                 }
             return null;
-        case 'home':
-            return p.style?.home?.menu ?? defaultHomeMenu();
+        case 'home': {
+            const pages = homePages(p.style?.home);
+            return (t.page ? pages.find(x => x.id === t.page) : pages[0])?.menu ?? newHomeMenu(pages);
+        }
         case 'favorites': {
             const fav = p.style?.favorites;
             return fav ? { title: fav.title, icon: fav.icon, cols: fav.cols, items: fav.items } : { title: 'Favoriten', cols: 3, items: [] };
@@ -50,7 +83,15 @@ export function menuOfTarget(p: Project, t: MenuTarget): MenuDef | null {
 
 /** The project with the target's menu replaced (unchanged when the target is gone). */
 export function applyMenuEdit(p: Project, t: MenuTarget, menu: MenuDef): Project {
-    if (t.kind === 'home') return { ...p, style: { ...p.style, home: { ...p.style?.home, menu } } } as Project;
+    if (t.kind === 'home') {
+        const home = p.style?.home;
+        const pages = homePages(home);
+        const id = t.page ?? pages[0].id;
+        const next = pages.some(x => x.id === id) ? pages.map(x => (x.id === id ? { ...x, menu } : x)) : [...pages, { id, menu }];
+        // a single page stays in the old form, so older versions of the app still read it
+        const nextHome = next.length === 1 && !home?.pages?.length ? { ...home, menu } : withHomePages(home, next);
+        return { ...p, style: { ...p.style, home: nextHome } } as Project;
+    }
     if (t.kind === 'favorites') return { ...p, style: { ...p.style, favorites: { ...p.style?.favorites, ...menu } } };
     const floors = p.floors.map(f => {
         switch (t.kind) {

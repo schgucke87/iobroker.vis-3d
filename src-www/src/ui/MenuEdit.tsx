@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { applyMenuEdit, menuOfTarget, type MenuTarget } from '../model/menuTarget';
+import { applyMenuEdit, homePages, menuOfTarget, removeHomePage, type MenuTarget } from '../model/menuTarget';
 import { useEditor } from '../model/store';
 import type { MenuDef, ProjectStyle } from '../model/types';
 import { loadProject, saveProject } from '../storage/local';
@@ -32,16 +32,30 @@ export function openMenuEditor(target: MenuTarget) {
     useMenuEdit.setState({ target, draft, favBefore: project.style?.favorites, saving: false, error: null });
 }
 
+type ProjectT = ReturnType<typeof useEditor.getState>['project'];
+
+/** A register of the start page deleted from its designer in the view. */
+export function removeHomePageInView() {
+    const { target } = useMenuEdit.getState();
+    if (target?.kind !== 'home' || !target.page) return;
+    const page = target.page;
+    void store(p => removeHomePage(p, page));
+}
+
 async function finish() {
     const { target, draft, favBefore } = useMenuEdit.getState();
     if (!target || !draft) return;
     const favNow = useEditor.getState().project.style?.favorites;
-    const apply = (p: ReturnType<typeof useEditor.getState>['project']) => {
+    await store(p => {
         let next = applyMenuEdit(p, target, draft);
         // elements put into the favourites from this designer
         if (target.kind !== 'favorites' && favNow !== favBefore && favNow) next = applyMenuEdit(next, { kind: 'favorites' }, favNow);
         return next;
-    };
+    });
+}
+
+/** Writes a change into the newest stored project (in the editor: into the open one) and closes the designer. */
+async function store(apply: (p: ProjectT) => ProjectT) {
     if (inEditor()) {
         // the editor saves by itself
         useEditor.setState(s => ({ project: apply(s.project) }));
@@ -74,14 +88,23 @@ export function ViewerMenuDesigner() {
     const draft = useMenuEdit(s => s.draft);
     const saving = useMenuEdit(s => s.saving);
     const error = useMenuEdit(s => s.error);
+    const pages = homePages(useEditor(s => s.project.style?.home));
     if (!target || !draft) return null;
     return (
         <>
             <MenuDesigner
-                heading={`${HEADINGS[target.kind]}${draft.title && target.kind !== 'favorites' ? `: ${draft.title}` : ''}`}
+                heading={`${target.kind === 'home' && pages.length > 1 ? 'Register bearbeiten' : HEADINGS[target.kind]}${draft.title && target.kind !== 'favorites' ? `: ${draft.title}` : ''}`}
                 favorites={target.kind === 'favorites'}
                 maxCols={target.kind === 'home' ? HOME_MAX_COLS : undefined}
-                tools={target.kind === 'home' ? <HomeTools menu={draft} onChange={patch => useMenuEdit.setState(s => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft }))} /> : undefined}
+                tools={
+                    target.kind === 'home' ? (
+                        <HomeTools
+                            menu={draft}
+                            onChange={patch => useMenuEdit.setState(s => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft }))}
+                            onRemove={pages.length > 1 && pages.some(x => x.id === target.page) ? removeHomePageInView : undefined}
+                        />
+                    ) : undefined
+                }
                 intro={target.kind === 'door' ? 'Status, Abschließen/Aufschließen und Türöffner stehen automatisch oben im Menü; hier kommt alles darunter.' : undefined}
                 menu={draft}
                 onChange={patch => useMenuEdit.setState(s => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft }))}

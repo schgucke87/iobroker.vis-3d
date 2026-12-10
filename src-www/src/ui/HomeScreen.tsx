@@ -6,12 +6,13 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { create } from 'zustand';
 import { useEditor } from '../model/store';
-import { defaultHomeMenu } from '../model/menuTarget';
-import type { Floor, MenuDef, MenuItem, Project } from '../model/types';
+import { homePages, homeTitle, newHomeMenu, withHomePages } from '../model/menuTarget';
+import type { Floor, HomePage, MenuDef, MenuItem, Project } from '../model/types';
 import { menuForWidth, mergeItems } from '../model/menuLayout';
 import { MENU_CELL, MenuGrid, useObjectMenu } from './ObjectMenu';
 import { MenuDesigner } from './MenuDesigner';
-import { MenuEditButton, useMenuEdit } from './MenuEdit';
+import { MenuEditButton, openMenuEditor, useMenuEdit } from './MenuEdit';
+import { uid } from '../model/ops';
 
 /** Most columns of the widget page. */
 export const HOME_MAX_COLS = 8;
@@ -19,7 +20,7 @@ export const HOME_MAX_COLS = 8;
 export const homeMode = (p: Project) => (p.style?.home?.mode === 'widgets' ? 'widgets' : '3d');
 
 /** Whether the widget page is shown now (only in the view with mode 'widgets'). */
-export const useHomeScreen = create<{ visible: boolean }>(() => ({ visible: false }));
+export const useHomeScreen = create<{ visible: boolean; /** The register shown (null: the first). */ page: string | null }>(() => ({ visible: false, page: null }));
 
 /** Back to the start: the whole building, and the widget page when it is the start screen. */
 export function goHomeScreen() {
@@ -44,6 +45,7 @@ export function useHomeOnResume() {
             if (homeMode(useEditor.getState().project) !== 'widgets' || useHomeScreen.getState().visible) return;
             if (useMenuEdit.getState().target) return; // a page being designed stays
             useObjectMenu.setState({ open: null });
+            useHomeScreen.setState({ page: null }); // like a fresh start: the first register
             goHomeScreen();
         };
         const onVisibility = () => {
@@ -104,29 +106,71 @@ function useClock() {
     return now;
 }
 
+/** "＋" in the view: the designer for a new register; it is stored with "Fertig" (and then shown). */
+function addRegisterInView() {
+    const id = uid('page');
+    useHomeScreen.setState({ page: id });
+    openMenuEditor({ kind: 'home', page: id });
+}
+
+/** The register shown: the chosen one while it exists, else the first. */
+function useHomePage() {
+    const home = useEditor(s => s.project.style?.home);
+    const chosen = useHomeScreen(s => s.page);
+    const pages = homePages(home);
+    const page = pages.find(x => x.id === chosen) ?? pages[0];
+    return { home, pages, page };
+}
+
+/** Swiping sideways over the page (touch) goes to the next / previous register. */
+function swipeHandlers(go: (dir: 1 | -1) => void) {
+    let start: { x: number; y: number; t: number } | null = null;
+    return {
+        onTouchStart: (e: React.TouchEvent) => {
+            const el = e.target as HTMLElement;
+            // not while working a slider, a select or the like
+            start = e.touches.length === 1 && !el.closest('input, select, textarea, .mi-slider, .home-dash-tabs') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null;
+        },
+        onTouchEnd: (e: React.TouchEvent) => {
+            if (!start) return;
+            const dx = e.changedTouches[0].clientX - start.x;
+            const dy = e.changedTouches[0].clientY - start.y;
+            if (Math.abs(dx) > 70 && Math.abs(dy) < Math.abs(dx) / 2 && Date.now() - start.t < 700) go(dx < 0 ? 1 : -1);
+            start = null;
+        },
+    };
+}
+
 /** The widget page over the 3D view; it fades out while the camera flies to the chosen storey. */
 export function HomeDashboard() {
     const mode = useEditor(s => homeMode(s.project));
-    const stored = useEditor(s => s.project.style?.home?.menu) ?? defaultHomeMenu();
+    const { home, pages, page } = useHomePage();
+    const editInView = useEditor(s => s.project.style?.menuEditInView !== false);
     const visible = useHomeScreen(s => s.visible);
     const now = useClock();
     // optionally fewer columns on a narrow screen
-    const menu = menuForWidth(stored, useWindowWidth());
+    const menu = menuForWidth(page.menu, useWindowWidth());
     if (mode !== 'widgets') return null;
     const date = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
     const time = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    const index = pages.indexOf(page);
+    const show = (id: string) => useHomeScreen.setState({ page: id });
+    const go = (dir: 1 | -1) => {
+        const next = pages[index + dir];
+        if (next) show(next.id);
+    };
     return (
         <div className={`home-dash${visible ? ' visible' : ''}`} aria-hidden={!visible} inert={!visible}>
-            <div className="home-dash-inner">
+            <div className="home-dash-inner" {...swipeHandlers(go)}>
                 <header className="home-dash-head">
                     <div className="home-dash-title">
-                        <h1>{menu.title || 'Zuhause'}</h1>
+                        <h1>{homeTitle(home)}</h1>
                         <span>
                             {date} · {time}
                         </span>
                     </div>
                     <div className="home-dash-actions">
-                        <MenuEditButton target={{ kind: 'home' }} />
+                        <MenuEditButton target={{ kind: 'home', page: page.id }} />
                         <button className="home-dash-3d" onClick={() => enter3D(null)} title="Das Gebäude in 3D zeigen">
                             🧊 3D
                         </button>
@@ -135,6 +179,28 @@ export function HomeDashboard() {
                         </a>
                     </div>
                 </header>
+                {(pages.length > 1 || editInView) && (
+                    <nav className={`home-dash-tabs${pages.length > 1 ? '' : ' single'}`} role="tablist" aria-label="Register">
+                        {pages.length > 1 &&
+                            pages.map(x => (
+                                <button
+                                    key={x.id}
+                                    role="tab"
+                                    aria-selected={x === page}
+                                    className={x === page ? 'active' : ''}
+                                    onClick={() => show(x.id)}
+                                >
+                                    {x.menu.icon && <span aria-hidden>{x.menu.icon}</span>}
+                                    {x.menu.title || 'Register'}
+                                </button>
+                            ))}
+                        {editInView && (
+                            <button className="home-dash-tab-add" title="Neues Register" aria-label="Neues Register" onClick={addRegisterInView}>
+                                ＋{pages.length > 1 ? '' : ' Register'}
+                            </button>
+                        )}
+                    </nav>
+                )}
                 {menu.items.length ? (
                     <div
                         className="home-dash-grid"
@@ -222,13 +288,21 @@ export function FloorsItemProps({ item: i, onChange }: { item: MenuItem; onChang
 
 // ---------------------------------------------------------------- settings (Gestaltung)
 
-const patchHome = (patch: Partial<MenuDef>) => {
-    const cur = useEditor.getState().project.style?.home;
-    useEditor.getState().updateStyle({ home: { ...cur, menu: { ...(cur?.menu ?? defaultHomeMenu()), ...patch } } });
+/** Changes the registers of the start page (Gestaltung). */
+const setPages = (f: (pages: HomePage[]) => HomePage[]) => {
+    const home = useEditor.getState().project.style?.home;
+    useEditor.getState().updateStyle({ home: withHomePages(home, f(homePages(home))) });
+};
+const patchPage = (id: string, patch: Partial<MenuDef>) => {
+    const home = useEditor.getState().project.style?.home;
+    const pages = homePages(home);
+    // one page in the old form stays in it (older app versions read it)
+    if (pages.length === 1 && !home?.pages?.length) useEditor.getState().updateStyle({ home: { ...home, menu: { ...pages[0].menu, ...patch } } });
+    else setPages(list => list.map(x => (x.id === id ? { ...x, menu: { ...x.menu, ...patch } } : x)));
 };
 
 /** In the start page's designer: widgets from / to the favourites, columns after the screen. */
-export function HomeTools({ menu, onChange }: { menu: MenuDef; onChange: (patch: Partial<MenuDef>) => void }) {
+export function HomeTools({ menu, onChange, onRemove }: { menu: MenuDef; onChange: (patch: Partial<MenuDef>) => void; onRemove?: () => void }) {
     const fav = useEditor(s => s.project.style?.favorites);
     const [msg, setMsg] = useState<string | null>(null);
     const favItems = fav?.items ?? [];
@@ -255,6 +329,11 @@ export function HomeTools({ menu, onChange }: { menu: MenuDef; onChange: (patch:
                 <input type="checkbox" checked={!!menu.autoCols} onChange={e => onChange({ autoCols: e.target.checked || undefined })} />
                 <span>Spalten an das Gerät anpassen</span>
             </label>
+            {onRemove && (
+                <button className="danger" onClick={() => confirm(`Register „${menu.title}“ mit ${menu.items.length} Widgets löschen?`) && onRemove()}>
+                    🗑 Register löschen
+                </button>
+            )}
             {msg && <span className="hint-small">{msg}</span>}
         </>
     );
@@ -262,11 +341,23 @@ export function HomeTools({ menu, onChange }: { menu: MenuDef; onChange: (patch:
 
 export function HomeSettings() {
     const home = useEditor(s => s.project.style?.home);
-    const [design, setDesign] = useState(false);
+    const [design, setDesign] = useState<string | null>(null);
     const mode = home?.mode === 'widgets' ? 'widgets' : '3d';
-    const menu = home?.menu ?? defaultHomeMenu();
+    const pages = homePages(home);
     const set = (patch: Partial<NonNullable<typeof home>>) => useEditor.getState().updateStyle({ home: { ...home, ...patch } });
-    const hasFloors = menu.items.some(i => i.kind === 'floors');
+    const hasFloors = pages.some(x => x.menu.items.some(i => i.kind === 'floors'));
+    const designing = pages.find(x => x.id === design);
+    const move = (k: number, dir: number) =>
+        setPages(list => {
+            const next = list.slice();
+            [next[k], next[k + dir]] = [next[k + dir], next[k]];
+            return next;
+        });
+    const add = () => {
+        const id = uid('page');
+        setPages(list => [...list, { id, menu: newHomeMenu(list) }]);
+        setDesign(id);
+    };
     return (
         <>
             <label className="field check">
@@ -277,29 +368,56 @@ export function HomeSettings() {
                 <input type="radio" name="home-mode" checked={mode === 'widgets'} onChange={() => set({ mode: 'widgets' })} />
                 <span>2D-Startseite mit Widgets</span>
             </label>
-            <div className="row">
-                <button className={mode === 'widgets' ? 'primary' : ''} onClick={() => setDesign(true)}>
-                    🏠 Startseite gestalten …
-                </button>
-                <span className="hint-small">
-                    {menu.items.length} Widgets · {menu.cols} Spalten{menu.autoCols ? ', passt sich dem Gerät an' : ''}
-                </span>
+            <label className="field compact">
+                <span>Überschrift</span>
+                <input value={homeTitle(home)} onChange={e => useEditor.getState().updateStyle({ home: { ...withHomePages(home, pages), title: e.target.value } })} />
+            </label>
+            <div className="home-pages">
+                <span className="hint-small">Register{pages.length > 1 ? ` (${pages.length})` : ' – mit einem zweiten erscheinen oben Reiter'}</span>
+                {pages.map((x, k) => (
+                    <div key={x.id} className="home-page-row">
+                        <input className="home-page-icon" value={x.menu.icon ?? ''} placeholder="🏠" title="Symbol" onChange={e => patchPage(x.id, { icon: e.target.value.trim() || undefined })} />
+                        <input className="home-page-title" value={x.menu.title} placeholder="Name" title="Name des Registers" onChange={e => patchPage(x.id, { title: e.target.value })} />
+                        <span className="home-page-actions">
+                        <button className={mode === 'widgets' ? 'primary' : ''} onClick={() => setDesign(x.id)} title={`Widgets dieses Registers gestalten (${x.menu.items.length} Widgets)`}>
+                            ✎ Gestalten
+                        </button>
+                        <button disabled={k === 0} onClick={() => move(k, -1)} title="Nach vorn">
+                            ↑
+                        </button>
+                        <button disabled={k === pages.length - 1} onClick={() => move(k, 1)} title="Nach hinten">
+                            ↓
+                        </button>
+                        <button
+                            disabled={pages.length < 2}
+                            onClick={() => confirm(`Register „${x.menu.title}“ mit ${x.menu.items.length} Widgets löschen?`) && setPages(list => list.filter(y => y.id !== x.id))}
+                            title="Register löschen"
+                        >
+                            🗑
+                        </button>
+                        </span>
+                    </div>
+                ))}
+                <div className="row">
+                    <button onClick={add}>＋ Register</button>
+                </div>
             </div>
             {mode === 'widgets' && !hasFloors && (
                 <div className="hint-small warn-text">Tipp: das Widget „Stockwerke“ hinzufügen – damit geht es von der Startseite in die 3D-Ansicht.</div>
             )}
             <div className="hint-small">
-                Mit der 2D-Startseite öffnet die Ansicht mit einer Seite aus Widgets (wie die Favoriten, nur größer). Das Widget „Stockwerke“ blendet sie aus und
-                zoomt auf das gewählte Stockwerk; der Home-Button unten bringt die Startseite zurück.
+                Mit der 2D-Startseite öffnet die Ansicht mit einer Seite aus Widgets (wie die Favoriten, nur größer). Mehrere Register erscheinen oben als Reiter;
+                auf dem Tablet/Handy wechselt auch Wischen. Das Widget „Stockwerke“ blendet die Startseite aus und zoomt auf das gewählte Stockwerk; der
+                Home-Button unten bringt sie zurück.
             </div>
-            {design && (
+            {designing && (
                 <MenuDesigner
-                    heading="Startseite gestalten"
+                    heading={`Startseite gestalten: ${designing.menu.title}`}
                     maxCols={HOME_MAX_COLS}
-                    menu={menu}
-                    tools={<HomeTools menu={menu} onChange={patchHome} />}
-                    onChange={patchHome}
-                    onClose={() => setDesign(false)}
+                    menu={designing.menu}
+                    tools={<HomeTools menu={designing.menu} onChange={patch => patchPage(designing.id, patch)} />}
+                    onChange={patch => patchPage(designing.id, patch)}
+                    onClose={() => setDesign(null)}
                 />
             )}
         </>

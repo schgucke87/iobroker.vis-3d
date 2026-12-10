@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { demoProject } from './demo';
-import { applyMenuEdit, menuOfTarget, type MenuTarget } from './menuTarget';
+import { applyMenuEdit, homePages, homeTitle, menuOfTarget, removeHomePage, type MenuTarget } from './menuTarget';
 
 const project = () => demoProject({ bindings: true });
 
@@ -53,5 +53,26 @@ describe('menu targets', () => {
         const next = applyMenuEdit(withMode, { kind: 'home' }, { title: 'Start', cols: 6, items: [item] });
         expect(next.style?.home).toMatchObject({ mode: 'widgets', menu: { title: 'Start', cols: 6, items: [item] } });
         expect(menuOfTarget(next, { kind: 'home' })!.items).toEqual([item]);
+    });
+    it('start page registers: the old page is the first, a new id adds one, removing keeps the last', () => {
+        const p = project();
+        const old = { ...p, style: { ...p.style, home: { mode: 'widgets' as const, menu: { title: 'Zuhause', cols: 6, items: [] } } } };
+        expect(homePages(old.style.home)).toHaveLength(1);
+        expect(homeTitle(old.style.home)).toBe('Zuhause');
+        // one page edited: stays in the old form
+        const same = applyMenuEdit(old, { kind: 'home' }, { title: 'Zuhause', cols: 5, items: [] });
+        expect(same.style!.home!.menu!.cols).toBe(5);
+        expect(same.style!.home!.pages).toBeUndefined();
+        // a second register: the old page becomes "Übersicht", the old title the heading
+        const two = applyMenuEdit(same, { kind: 'home', page: 'p2' }, { title: 'Licht', cols: 5, items: [] });
+        const pages = homePages(two.style!.home);
+        expect(pages.map(x => x.menu.title)).toEqual(['Übersicht', 'Licht']);
+        expect(homeTitle(two.style!.home)).toBe('Zuhause');
+        expect(two.style!.home!.menu).toBeUndefined();
+        expect(menuOfTarget(two, { kind: 'home', page: 'p2' })!.title).toBe('Licht');
+        expect(menuOfTarget(two, { kind: 'home', page: 'neu' })!.title).toBe('Register 3');
+        const one = removeHomePage(two, pages[0].id);
+        expect(homePages(one.style!.home).map(x => x.id)).toEqual(['p2']);
+        expect(removeHomePage(one, 'p2')).toBe(one);
     });
 });

@@ -14,6 +14,7 @@ import { HealthSettingsPanel } from './Health';
 import { FavoritesSettings } from './Favorites';
 import { Section } from './Section';
 import { HomeSettings } from './HomeScreen';
+import { homePages } from '../model/menuTarget';
 
 /** Colour picker with a row of suggested colours and an optional "default" reset. */
 export function ColorField(props: {
@@ -65,7 +66,7 @@ export function StylePanel() {
     const favs = style.favorites?.items.length ?? 0;
     return (
         <div className="panel style-panel">
-            <Section id="style.home" icon="🏠" title="Startbildschirm" summary={style.home?.mode === 'widgets' ? `2D-Widgets (${style.home.menu?.items.length ?? 0})` : '3D-Ansicht'}>
+            <Section id="style.home" icon="🏠" title="Startbildschirm" summary={style.home?.mode === 'widgets' ? homeSummary(style.home) : '3D-Ansicht'}>
                 <HomeSettings />
             </Section>
             <Section id="style.sky" defaultOpen icon="🌤" title="Himmel & Sonne" summary={SKY_MODES[style.sky]}>
@@ -174,6 +175,13 @@ export function StylePanel() {
             </Section>
         </div>
     );
+}
+
+/** "2D-Widgets (12)" or with registers "2D-Widgets, 3 Register (12)". */
+function homeSummary(home: Parameters<typeof homePages>[0]) {
+    const pages = homePages(home);
+    const n = pages.reduce((a, x) => a + x.menu.items.length, 0);
+    return `2D-Widgets${pages.length > 1 ? `, ${pages.length} Register` : ''} (${n})`;
 }
 
 function LiveSunInfo() {
