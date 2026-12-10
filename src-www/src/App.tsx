@@ -25,7 +25,7 @@ import { FavoritesPanel, LabelFilterButton } from './ui/Favorites';
 import { weatherSummary } from './model/weather';
 import { WalkHud } from './ui/WalkHud';
 import { HealthChip, HealthMonitor } from './ui/Health';
-import { goHomeScreen, HomeDashboard, homeMode, useHomeScreen } from './ui/HomeScreen';
+import { goHomeScreen, HomeDashboard, homeMode, useHomeOnResume, useHomeScreen } from './ui/HomeScreen';
 
 const TOOLS: { id: Tool; label: string; key: string; icon: string }[] = [
     { id: 'select', label: 'Auswählen', key: 'V', icon: '↖' },
@@ -425,6 +425,7 @@ function WeatherChip() {
 const OPENING_EXPLODE_DELAY = 1600;
 
 function ViewerApp() {
+    useHomeOnResume();
     // on opening, as the project wants it (default: the whole building first, as after "Gebäude",
     // then the storeys move apart – unless the user picked something in the meantime)
     useEffect(() => {

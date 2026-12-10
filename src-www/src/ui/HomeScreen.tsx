@@ -11,7 +11,7 @@ import type { Floor, MenuDef, MenuItem, Project } from '../model/types';
 import { menuForWidth, mergeItems } from '../model/menuLayout';
 import { MENU_CELL, MenuGrid, useObjectMenu } from './ObjectMenu';
 import { MenuDesigner } from './MenuDesigner';
-import { MenuEditButton } from './MenuEdit';
+import { MenuEditButton, useMenuEdit } from './MenuEdit';
 
 /** Most columns of the widget page. */
 export const HOME_MAX_COLS = 8;
@@ -27,6 +27,42 @@ export function goHomeScreen() {
     s.goHome();
     s.setExplode(false);
     if (homeMode(s.project) === 'widgets') useHomeScreen.setState({ visible: true });
+}
+
+/** How long the app has to be in the background before it opens on the widget page again (ms). */
+export const HOME_RESUME_AFTER = 60_000;
+
+/**
+ * An installed web app (and a browser tab) is mostly not started anew but
+ * brought back – as it was left, e.g. in the 3D view. With the widget page as
+ * start screen, coming back after a while opens it again, like a fresh start.
+ */
+export function useHomeOnResume() {
+    useEffect(() => {
+        let hiddenAt = document.visibilityState === 'hidden' ? Date.now() : 0;
+        const back = () => {
+            if (homeMode(useEditor.getState().project) !== 'widgets' || useHomeScreen.getState().visible) return;
+            if (useMenuEdit.getState().target) return; // a page being designed stays
+            useObjectMenu.setState({ open: null });
+            goHomeScreen();
+        };
+        const onVisibility = () => {
+            if (document.visibilityState === 'hidden') {
+                hiddenAt = Date.now();
+                return;
+            }
+            if (hiddenAt && Date.now() - hiddenAt >= HOME_RESUME_AFTER) back();
+            hiddenAt = 0;
+        };
+        // restored from the back/forward cache: the page was left, so this counts as a start
+        const onPageShow = (e: PageTransitionEvent) => e.persisted && back();
+        document.addEventListener('visibilitychange', onVisibility);
+        window.addEventListener('pageshow', onPageShow);
+        return () => {
+            document.removeEventListener('visibilitychange', onVisibility);
+            window.removeEventListener('pageshow', onPageShow);
+        };
+    }, []);
 }
 
 /** Into the 3D view: a storey (flies there) or the whole building (null). */

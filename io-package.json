@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.61.0",
+    "version": "0.61.1",
     "news": {
+      "0.61.1": {
+        "en": "Widget start page: when the app returns from the background after more than a minute it opens the start page again instead of the 3D view; the project is read a second time at startup after a read error",
+        "de": "Widget-Startseite: kommt die App nach über einer Minute aus dem Hintergrund zurück, öffnet sie wieder die Startseite statt der 3D-Ansicht; Projekt wird beim Start bei einem Lesefehler ein zweites Mal geladen"
+      },
       "0.61.0": {
         "en": "Music widget: player optionally selectable in the widget (generic widget, e.g. for the start screen)",
         "de": "Musik-Widget: Player optional im Widget wählbar (allgemeines Widget, z. B. für den Startbildschirm)"
@@ -78,10 +82,6 @@
       "0.50.4": {
         "en": "System status: acknowledge problems (shared by all screens), filter all/open/acknowledged",
         "de": "Systemstatus: Meldungen quittieren (für alle Bildschirme), Filter Alle/Offen/Quittiert"
-      },
-      "0.50.3": {
-        "en": "System status: waiting time before reporting, per kind of problem",
-        "de": "Systemstatus: Wartezeit bis zur Meldung pro Fehlerart einstellbar"
       }
     },
     "titleLang": {

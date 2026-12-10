@@ -28,7 +28,9 @@ function valid(p: Project | null | undefined): p is Project {
 
 export async function loadProject(): Promise<Project | null> {
     if (files) {
-        const text = await files.readText(PROJECT_FILE);
+        // a read error looks like a missing file: ask once more before starting with the sample house
+        // (right after the app comes up the connection can still be settling)
+        const text = (await files.readText(PROJECT_FILE)) ?? (await new Promise(r => setTimeout(r, 1500)), await files.readText(PROJECT_FILE));
         if (!text) return null;
         try {
             const p = JSON.parse(text) as Project;
