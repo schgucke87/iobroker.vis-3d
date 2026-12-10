@@ -7,7 +7,8 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { create } from 'zustand';
 import { useEditor } from '../model/store';
 import { defaultHomeMenu } from '../model/menuTarget';
-import type { Floor, MenuItem, Project } from '../model/types';
+import type { Floor, MenuDef, MenuItem, Project } from '../model/types';
+import { menuForWidth, mergeItems } from '../model/menuLayout';
 import { MENU_CELL, MenuGrid, useObjectMenu } from './ObjectMenu';
 import { MenuDesigner } from './MenuDesigner';
 import { MenuEditButton } from './MenuEdit';
@@ -48,6 +49,16 @@ export function widgetFloors(floors: Floor[], i: Pick<MenuItem, 'floorIds'>): Fl
 
 // ---------------------------------------------------------------- the widget page
 
+function useWindowWidth() {
+    const [w, setW] = useState(() => window.innerWidth);
+    useEffect(() => {
+        const on = () => setW(window.innerWidth);
+        window.addEventListener('resize', on);
+        return () => window.removeEventListener('resize', on);
+    }, []);
+    return w;
+}
+
 function useClock() {
     const [now, setNow] = useState(() => new Date());
     useEffect(() => {
@@ -60,9 +71,11 @@ function useClock() {
 /** The widget page over the 3D view; it fades out while the camera flies to the chosen storey. */
 export function HomeDashboard() {
     const mode = useEditor(s => homeMode(s.project));
-    const menu = useEditor(s => s.project.style?.home?.menu) ?? defaultHomeMenu();
+    const stored = useEditor(s => s.project.style?.home?.menu) ?? defaultHomeMenu();
     const visible = useHomeScreen(s => s.visible);
     const now = useClock();
+    // optionally fewer columns on a narrow screen
+    const menu = menuForWidth(stored, useWindowWidth());
     if (mode !== 'widgets') return null;
     const date = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
     const time = now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
@@ -173,6 +186,44 @@ export function FloorsItemProps({ item: i, onChange }: { item: MenuItem; onChang
 
 // ---------------------------------------------------------------- settings (Gestaltung)
 
+const patchHome = (patch: Partial<MenuDef>) => {
+    const cur = useEditor.getState().project.style?.home;
+    useEditor.getState().updateStyle({ home: { ...cur, menu: { ...(cur?.menu ?? defaultHomeMenu()), ...patch } } });
+};
+
+/** In the start page's designer: widgets from / to the favourites, columns after the screen. */
+export function HomeTools({ menu, onChange }: { menu: MenuDef; onChange: (patch: Partial<MenuDef>) => void }) {
+    const fav = useEditor(s => s.project.style?.favorites);
+    const [msg, setMsg] = useState<string | null>(null);
+    const favItems = fav?.items ?? [];
+    const fromFav = () => {
+        const r = mergeItems(menu, favItems);
+        if (r.added) onChange({ items: r.items });
+        setMsg(r.added ? `${r.added} Widget${r.added === 1 ? '' : 's'} aus den Favoriten übernommen` : 'Alle Favoriten sind schon auf der Startseite.');
+    };
+    const toFav = () => {
+        const def = fav ?? { title: 'Favoriten', cols: 3, items: [] };
+        const r = mergeItems(def, menu.items);
+        if (r.added) useEditor.getState().updateStyle({ favorites: { ...def, items: r.items } });
+        setMsg(r.added ? `${r.added} Widget${r.added === 1 ? '' : 's'} in die Favoriten übernommen` : 'Alle Widgets sind schon in den Favoriten.');
+    };
+    return (
+        <>
+            <button onClick={fromFav} disabled={!favItems.length} title="Die Widgets der Favoriten auf die Startseite kopieren (freie Plätze, doppelte werden übersprungen)">
+                ⭐→🏠 Favoriten übernehmen
+            </button>
+            <button onClick={toFav} disabled={!menu.items.length} title="Die Widgets der Startseite in die Favoriten kopieren (doppelte werden übersprungen)">
+                🏠→⭐ Widgets in die Favoriten
+            </button>
+            <label className="field check" title="Auf schmalen Bildschirmen (Handy) weniger Spalten – die Widgets rücken dann in Lesereihenfolge nach">
+                <input type="checkbox" checked={!!menu.autoCols} onChange={e => onChange({ autoCols: e.target.checked || undefined })} />
+                <span>Spalten an das Gerät anpassen</span>
+            </label>
+            {msg && <span className="hint-small">{msg}</span>}
+        </>
+    );
+}
+
 export function HomeSettings() {
     const home = useEditor(s => s.project.style?.home);
     const [design, setDesign] = useState(false);
@@ -194,7 +245,9 @@ export function HomeSettings() {
                 <button className={mode === 'widgets' ? 'primary' : ''} onClick={() => setDesign(true)}>
                     🏠 Startseite gestalten …
                 </button>
-                <span className="hint-small">{menu.items.length} Widgets</span>
+                <span className="hint-small">
+                    {menu.items.length} Widgets · {menu.cols} Spalten{menu.autoCols ? ', passt sich dem Gerät an' : ''}
+                </span>
             </div>
             {mode === 'widgets' && !hasFloors && (
                 <div className="hint-small warn-text">Tipp: das Widget „Stockwerke“ hinzufügen – damit geht es von der Startseite in die 3D-Ansicht.</div>
@@ -208,10 +261,8 @@ export function HomeSettings() {
                     heading="Startseite gestalten"
                     maxCols={HOME_MAX_COLS}
                     menu={menu}
-                    onChange={patch => {
-                        const cur = useEditor.getState().project.style?.home;
-                        useEditor.getState().updateStyle({ home: { ...cur, menu: { ...(cur?.menu ?? defaultHomeMenu()), ...patch } } });
-                    }}
+                    tools={<HomeTools menu={menu} onChange={patchHome} />}
+                    onChange={patchHome}
                     onClose={() => setDesign(false)}
                 />
             )}

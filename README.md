@@ -220,6 +220,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Kopf mit Titel, Datum/Uhrzeit, ✎ zum Bearbeiten direkt in der Ansicht und „🧊 3D“). Das Widget **Stockwerke** (auch in
   Menüs und Favoriten nutzbar) zeigt je Stockwerk einen Button (und optional „Gebäude“): antippen blendet die Startseite
   aus und die Kamera fliegt wie gewohnt auf das Stockwerk. Der **Home-Button** unten bringt die Startseite zurück.
+  Im Designer der Startseite: **„⭐→🏠 Favoriten übernehmen“** kopiert die Favoriten-Widgets auf freie Plätze,
+  **„🏠→⭐ Widgets in die Favoriten“** umgekehrt (doppelte werden übersprungen). **„Spalten an das Gerät anpassen“**:
+  auf schmalen Bildschirmen weniger Spalten (Zellen mind. ~76 px), die Widgets rücken in Lesereihenfolge nach, breite
+  Widgets nehmen dann die ganze Breite.
 - **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
   Ansicht immer oben links unter den Schnellschaltern steht (im Editor unten links) und sich einklappen lässt
 - **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei

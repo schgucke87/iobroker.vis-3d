@@ -1613,3 +1613,7 @@ body.robot-picking canvas { cursor: crosshair !important; }
 }
 .mi-floors-list button:hover { border-color: var(--accent); }
 .mi-floors-list button.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+
+/* menu designer: extra controls (start page) */
+.md-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); }
+.md-tools .field.check { margin: 0; }

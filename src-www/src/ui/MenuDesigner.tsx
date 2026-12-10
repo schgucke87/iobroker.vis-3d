@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { MenuDef, MenuItem, MenuItemKind, VisibleWhen } from '../model/types';
 import { useEditor } from '../model/store';
 import { freeMenuCell, itemVisible } from '../model/behaviors';
@@ -78,6 +78,7 @@ export function MenuDesigner({
     favorites = false,
     intro,
     maxCols = 6,
+    tools,
 }: {
     menu: MenuDef;
     onChange: (m: Partial<MenuDef>) => void;
@@ -89,6 +90,8 @@ export function MenuDesigner({
     intro?: string;
     /** Most columns (menus 6, the start page more). */
     maxCols?: number;
+    /** Extra controls below the heading (e.g. the start page's). */
+    tools?: ReactNode;
 }) {
     const [sel, setSel] = useState<string | null>(menu.items[0]?.id ?? null);
     const [drag, setDrag] = useState<Drag | null>(null);
@@ -195,6 +198,7 @@ export function MenuDesigner({
                     </button>
                 </div>
                 {intro && <div className="hint-small md-intro">{intro}</div>}
+                {tools && <div className="md-tools">{tools}</div>}
                 <div className="md-add">
                     {(Object.keys(MENU_KINDS) as MenuItemKind[]).map(k => (
                         <button key={k} onClick={() => add(k)}>

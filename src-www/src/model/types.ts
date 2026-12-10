@@ -265,6 +265,8 @@ export interface MenuDef {
     icon?: string;
     cols: number;
     items: MenuItem[];
+    /** Start page: fewer columns (re-packed in reading order) on screens too narrow for `cols`. */
+    autoCols?: boolean;
 }
 
 export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors';
