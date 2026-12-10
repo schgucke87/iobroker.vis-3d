@@ -79,6 +79,8 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
     const size = i.w >= 3 && i.h >= 2 ? 'large' : i.h >= 2 ? 'medium' : i.w >= 2 ? 'wide' : 'small';
     const canOpen = live && !!getBackend()?.getHistory;
     const tall = i.h >= 3 && size !== 'small';
+    /** 2×2: forecast in two short lines, warnings as symbols at the top. */
+    const square = size === 'medium' && !tall;
 
     const facts = [
         hum !== undefined && { k: 'hum', icon: '💧', text: formatWeather(hum, 'humidity'), title: 'Luftfeuchte' },
@@ -110,7 +112,17 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
                         <span className="mi-wx-sub">gefühlt {formatWeather(feels, 'temp')}</span>
                     )}
                 </div>
-                {canOpen && size !== 'small' && <span className="mi-wx-open" title="Verlauf als Diagramm">📊</span>}
+                {(canOpen || (square && warnings.length > 0)) && size !== 'small' && (
+                    <span className="mi-wx-side">
+                        {canOpen && <span className="mi-wx-open" title="Verlauf als Diagramm">📊</span>}
+                        {square &&
+                            warnings.map(w => (
+                                <span key={w.label} className="mi-wx-warn-icon" title={`Warnung: ${w.label}`} role="status" aria-label={`Warnung: ${w.label}`}>
+                                    {w.icon}
+                                </span>
+                            ))}
+                    </span>
+                )}
             </div>
             {size !== 'small' && size !== 'wide' && facts.length > 0 && (
                 <div className="mi-wx-facts">
@@ -122,7 +134,8 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
                 </div>
             )}
             {tall && forecasts.length > 0 && <ForecastList list={forecasts} compact={i.w < 3} />}
-            {size !== 'small' && ((fcText && size === 'large' && !tall) || warnings.length > 0) && (
+            {square && forecasts.length > 0 && <SquareForecast list={forecasts} nightMin={nightMin} />}
+            {size !== 'small' && !square && ((fcText && size === 'large' && !tall) || warnings.length > 0) && (
                 <div className="mi-wx-foot">
                     {size === 'large' && !tall && fcText && (
                         <span className="mi-wx-forecast" title="Prognose (Luftdrucktendenz)">
@@ -159,6 +172,32 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
             </div>
             {open && createPortal(<WeatherChartsDialog item={i} onClose={() => setOpen(false)} />, document.body)}
         </>
+    );
+}
+
+/** 2×2 tile: the forecast in one line, evening and night as symbols below. */
+function SquareForecast({ list, nightMin }: { list: WeatherForecast[]; nightMin?: number }) {
+    const next = list.find(f => f.key === 'next');
+    const later = list.filter(f => f.key === 'evening' || f.key === 'night');
+    return (
+        <div className="mi-wx-sq">
+            {next && (
+                <span className="mi-wx-sq-next" title={`Prognose: ${next.text}${next.details.length ? ` · ${next.details.join(' · ')}` : ''}`}>
+                    <span aria-hidden>{next.icon}</span> {next.text}
+                </span>
+            )}
+            {(later.length > 0 || (next && next.details.length > 0)) && (
+                <span className="mi-wx-sq-later">
+                    {next?.details[0] && <span>{next.details[0]}</span>}
+                    {later.map(f => (
+                        <span key={f.key} title={`${f.label}: ${f.text}${f.details.length ? ` · ${f.details.join(' · ')}` : ''}`}>
+                            {f.label} {f.icon}
+                            {f.key === 'night' && nightMin !== undefined ? ` ${Math.round(nightMin)}°` : ''}
+                        </span>
+                    ))}
+                </span>
+            )}
+        </div>
     );
 }
 

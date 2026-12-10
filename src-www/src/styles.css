@@ -1567,3 +1567,13 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .wx-fc.wide .wx-fc-text { font-size: 13px; }
 .wx-fc.wide .wx-fc-detail { font-size: 12px; }
 .wx-fc.wide .wx-fc-detail::before { content: none; }
+
+/* weather tile 2×2: forecast in two short lines, warnings as symbols */
+.mi-wx-side { display: flex; flex-direction: column; align-items: center; gap: 2px; align-self: flex-start; flex: none; }
+.mi-wx-side .mi-wx-open { align-self: auto; }
+.mi-wx-warn-icon { font-size: 13px; line-height: 1; padding: 2px 3px; border-radius: 6px; background: rgba(208, 138, 28, 0.2); }
+.mi-weather.wx-bg .mi-wx-warn-icon { background: rgba(255, 255, 255, 0.7); }
+.mi-wx-sq { display: flex; flex-direction: column; gap: 1px; margin-top: auto; padding-top: 3px; border-top: 1px solid rgba(127, 127, 127, 0.25); min-width: 0; }
+.mi-wx-sq-next { font-size: 11.5px; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mi-wx-sq-later { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+.mi-weather.wx-bg .mi-wx-sq-later { color: var(--wx-muted); }

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.58.0",
+    "version": "0.58.1",
     "news": {
+      "0.58.1": {
+        "en": "Weather station 2×2: forecast with rain probability, evening and night, warnings as symbols",
+        "de": "Wetterstation 2×2: Prognose mit Regenwahrscheinlichkeit, Abend und Nacht (mit Tiefstwert), Warnungen als Symbole"
+      },
       "0.58.0": {
         "en": "Weather station: forecasts (next hours, evening, night, temperature trend with probabilities) in the tile from 3 rows high and at the top of the history window",
         "de": "Wetterstation: Prognosen (allgemein, Abend, Nacht, Temperaturtrend mit Regen-, Gewitter- und Nebelwahrscheinlichkeit) in der Kachel ab 3 Zeilen Höhe und oben im Verlaufsfenster"
@@ -78,10 +82,6 @@
       "0.50.0": {
         "en": "System status: detects stopped adapters, offline devices, low batteries and device errors; chip, list, 3D badges and tile",
         "de": "Systemstatus: erkennt gestoppte Adapter, offline Geräte, schwache Batterien und Gerätefehler; Chip, Liste, ⚠ in 3D und Kachel"
-      },
-      "0.49.1": {
-        "en": "AI generator: up to 4 photos/sketches at once",
-        "de": "KI-Generator: bis zu 4 Fotos/Skizzen auf einmal"
       }
     },
     "titleLang": {
