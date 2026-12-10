@@ -1699,3 +1699,9 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .md-item.drop-target { outline: 3px dashed var(--accent); outline-offset: 3px; }
 .md-item.drop-target > .menu-item { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
 .md-item.dropping { opacity: 0.75; transform: scale(0.92); transition: transform 0.12s ease; z-index: 3; }
+/* System status: hide a problem for good (below "Quittieren"), the list of hidden ones */
+.health-hide { position: absolute; bottom: 6px; right: 6px; font-size: 11px; padding: 1px 7px; line-height: 1.4; opacity: 0.55; filter: grayscale(0.4); }
+.health-hide:hover, .health-hide:focus-visible { opacity: 1; filter: none; }
+.health-item .health-detail, .health-item .health-source { padding-right: 40px; }
+.health-item.hidden { border-left-color: var(--border); }
+.health-item.hidden .health-title { color: var(--muted); }

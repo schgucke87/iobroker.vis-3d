@@ -420,7 +420,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Meldungen lassen sich im Fehlerfenster **quittieren** (einzeln oder „Alle quittieren“): sie bleiben ausgegraut in der Liste,
   zählen aber nicht mehr für Chip, Kachel und ⚠ in 3D. Tritt der Fehler neu auf, ist er wieder offen. Die Quittierungen
   liegen in der ioBroker-Dateiablage (`vis-3d.0/health-ack.json`) und gelten so für alle Bildschirme; ein Filter
-  zeigt alle, nur offene oder nur quittierte Meldungen.
+  zeigt alle, nur offene oder nur quittierte Meldungen. **🚫 Für immer ausblenden** (Taste unter „Quittieren“, auch im
+  Systemplan; mit Rückfrage): die Meldung erscheint auf keinem Gerät mehr, auch wenn der Fehler neu auftritt – sie kommt
+  in die Ausblende-Liste des Projekts (mit Titel, damit sie lesbar bleibt). Der Filter **„Ausgeblendet“** listet sie mit
+  „↺ Wieder anzeigen“; im Editor stehen sie unter Gestaltung → Systemstatus.
   - **🗺 Systemplan** (Reiter im Fehlerfenster, das dann auf volle Größe geht): eine selbst gestaltete, schematische
     Darstellung des Systems auf **mehreren Seiten**. Knoten: **Host / Gateway** (Status aus einem Datenpunkt, z. B.
     ping-Adapter, oder die Verbindung zu ioBroker), **Adapter-Instanz** (eine Instanz oder „Alle Adapter“ als

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { applyMenuEdit, homePages, menuOfTarget, removeHomePage, type MenuTarget } from '../model/menuTarget';
 import { useEditor } from '../model/store';
 import type { MenuDef, ProjectStyle } from '../model/types';
-import { loadProject, saveProject } from '../storage/local';
+import { saveProjectChange } from '../storage/projectEdit';
 import { MenuDesigner } from './MenuDesigner';
 import { HOME_MAX_COLS, HomeTools } from './HomeScreen';
 
@@ -56,18 +56,9 @@ async function finish() {
 
 /** Writes a change into the newest stored project (in the editor: into the open one) and closes the designer. */
 async function store(apply: (p: ProjectT) => ProjectT) {
-    if (inEditor()) {
-        // the editor saves by itself
-        useEditor.setState(s => ({ project: apply(s.project) }));
-        useMenuEdit.setState({ target: null, draft: null });
-        return;
-    }
-    useMenuEdit.setState({ saving: true, error: null });
+    useMenuEdit.setState({ saving: !inEditor(), error: null });
     try {
-        const latest = (await loadProject().catch(() => null)) ?? useEditor.getState().project;
-        const next = apply(latest);
-        await saveProject(next);
-        useEditor.setState({ project: next });
+        await saveProjectChange(apply);
         useMenuEdit.setState({ target: null, draft: null, saving: false });
     } catch (e) {
         useMenuEdit.setState({ saving: false, error: String((e as Error)?.message ?? e) });

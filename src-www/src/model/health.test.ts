@@ -153,3 +153,17 @@ describe('connectionOk', () => {
         expect(connectionOk('')).toBe(false);
     });
 });
+
+describe('problems hidden for good', () => {
+    it('keeps a readable label and shows the problem again', async () => {
+        const { hideProblems, hiddenLabel } = await import('./health');
+        const s = hideProblems({ battery: 15 }, [{ key: 'offline:hue.0.lampe', title: 'Stehlampe', detail: 'nicht erreichbar' }]);
+        expect(s.ignore).toEqual(['offline:hue.0.lampe']);
+        expect(hiddenLabel(s, 'offline:hue.0.lampe')).toBe('Stehlampe – nicht erreichbar');
+        expect(hiddenLabel(s, 'battery:x.y')).toBe('Batterie: x.y');
+        // hiding twice does not list it twice
+        expect(hideProblems(s, [{ key: 'offline:hue.0.lampe', title: 'Stehlampe', detail: '' }]).ignore).toEqual(['offline:hue.0.lampe']);
+        const back = hideProblems(s, [{ key: 'offline:hue.0.lampe', title: '', detail: '' }], false);
+        expect(back).toEqual({ battery: 15, ignore: [], ignoreLabels: undefined });
+    });
+});

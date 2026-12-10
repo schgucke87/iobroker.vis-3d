@@ -30,7 +30,7 @@ import {
 import type { MenuItem } from '../model/types';
 import { StateIdField } from './Datapoints';
 import { useEditor } from '../model/store';
-import { ackProblems, openProblems, useHealth } from './Health';
+import { ackProblems, hideProblemsForGood, openProblems, useHealth } from './Health';
 import { ItemProps } from './MenuDesigner';
 import { MenuItemView, useItemVisible } from './ObjectMenu';
 
@@ -520,6 +520,9 @@ function NodeDetails({ node, state }: { node: PlanNode | undefined; state: NodeS
                                 </span>
                                 <button className="health-ack" onClick={() => void ackProblems([p.key])}>
                                     ✓ Quittieren
+                                </button>
+                                <button className="health-hide" onClick={() => void hideProblemsForGood([p])} title="Für immer ausblenden: diese Meldung nie mehr anzeigen (auf keinem Gerät)" aria-label="Für immer ausblenden">
+                                    🚫
                                 </button>
                                 <span className="health-detail">
                                     {p.detail}

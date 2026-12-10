@@ -12,12 +12,15 @@ import {
     type HealthSource,
     type Problem,
     type ProblemKind,
+    hideProblems,
+    hiddenLabel,
 } from '../model/health';
 import { useEditor } from '../model/store';
 import { planCovers, REPORTING_KINDS } from '../model/systemPlan';
 import { usePlan, usePlanLoader } from './planStore';
 import { dreameDevice } from '../model/robot';
 import type { HealthSettings, Project } from '../model/types';
+import { saveProjectChange } from '../storage/projectEdit';
 
 /**
  * System status in the view: a monitor that watches the problem datapoints,
@@ -77,6 +80,22 @@ function publish(patch: Partial<Pick<HealthState, 'raw' | 'acks' | 'withDevice' 
 
 export const openProblems = (ps: Problem[]) => ps.filter(p => !p.acked);
 
+/**
+ * Hides problems for good (or shows them again): into the project's ignore list, so
+ * no screen reports them any more. In the view the newest stored project is changed.
+ */
+export async function hideProblemsForGood(problems: Pick<Problem, 'key' | 'title' | 'detail'>[], hide = true) {
+    if (hide) {
+        const what = problems.length === 1 ? `„${problems[0].title}“` : `${problems.length} Meldungen`;
+        if (!confirm(`${what} für immer ausblenden?\n\nDie Meldung erscheint auf keinem Gerät mehr – auch nicht, wenn der Fehler neu auftritt. Zurückholen: Systemstatus → Filter „Ausgeblendet“ oder im Editor unter Gestaltung → Systemstatus.`)) return;
+    }
+    try {
+        await saveProjectChange(p => ({ ...p, style: { ...p.style, health: hideProblems(p.style?.health ?? {}, problems, hide) } }));
+    } catch (e) {
+        alert(`Konnte nicht gespeichert werden: ${String((e as Error)?.message ?? e)}`);
+    }
+}
+
 // ---------- acknowledgements: in ioBroker's file storage (shared by all screens), else in the browser ----------
 
 const ACK_FILE = 'health-ack.json';
@@ -129,6 +148,8 @@ export async function ackProblems(keys: string[], ack = true) {
 export const openHealth = (open = true) => useHealth.setState({ open });
 
 const healthSettings = (p: Project): HealthSettings => p.style?.health ?? {};
+const NO_SETTINGS: HealthSettings = {};
+const NO_KEYS: string[] = [];
 export const healthEnabled = (p: Project) => healthSettings(p).enabled !== false;
 
 /** Robots and batteries of the project that are not device batteries. */
@@ -356,13 +377,13 @@ function AckAllButton() {
     );
 }
 
-type AckFilter = 'all' | 'open' | 'acked';
-const FILTERS: Record<AckFilter, string> = { all: 'Alle', open: 'Offen', acked: 'Quittiert' };
+type AckFilter = 'all' | 'open' | 'acked' | 'hidden';
+const FILTERS: Record<AckFilter, string> = { all: 'Alle', open: 'Offen', acked: 'Quittiert', hidden: 'Ausgeblendet' };
 const FILTER_KEY = 'vis3d.healthFilter';
 function loadFilter(): AckFilter {
     try {
         const v = localStorage.getItem(FILTER_KEY);
-        return v === 'open' || v === 'acked' ? v : 'all';
+        return v === 'open' || v === 'acked' || v === 'hidden' ? v : 'all';
     } catch {
         return 'all';
     }
@@ -392,7 +413,10 @@ export function HealthList({ limit }: { limit?: number }) {
         }
     };
     const sorted = [...openProblems(all), ...all.filter(p => p.acked)];
-    const problems = limit ? openProblems(all) : sorted.filter(p => filter === 'all' || (filter === 'acked') === !!p.acked);
+    const problems = limit ? openProblems(all) : filter === 'hidden' ? [] : sorted.filter(p => filter === 'all' || (filter === 'acked') === !!p.acked);
+    // the stored object itself (a fresh {} on every call would render without end)
+    const settings = useEditor(s => s.project.style?.health) ?? NO_SETTINGS;
+    const hidden = settings.ignore ?? NO_KEYS;
     const sources = useHealth(s => s.sources);
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -417,15 +441,39 @@ export function HealthList({ limit }: { limit?: number }) {
                 System ok
             </div>
         );
-    const filterBar = !limit && all.length > 0 && (
+    const count = (f: AckFilter) => (f === 'all' ? all.length : f === 'hidden' ? hidden.length : all.filter(p => (f === 'acked') === !!p.acked).length);
+    const filterBar = !limit && (all.length > 0 || hidden.length > 0) && (
         <div className="health-filter" role="group" aria-label="Filter">
-            {(Object.keys(FILTERS) as AckFilter[]).map(f => (
-                <button key={f} className={filter === f ? 'active' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                    {FILTERS[f]} ({f === 'all' ? all.length : all.filter(p => (f === 'acked') === !!p.acked).length})
-                </button>
-            ))}
+            {(Object.keys(FILTERS) as AckFilter[])
+                .filter(f => f !== 'hidden' || hidden.length > 0 || filter === 'hidden')
+                .map(f => (
+                    <button key={f} className={filter === f ? 'active' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                        {FILTERS[f]} ({count(f)})
+                    </button>
+                ))}
         </div>
     );
+    if (!limit && filter === 'hidden')
+        return (
+            <div className="health-list">
+                {filterBar}
+                {hidden.length ? (
+                    <>
+                        <div className="hint-small">Diese Meldungen erscheinen auf keinem Gerät mehr. „Wieder anzeigen“ meldet sie wieder, sobald der Fehler (noch) besteht.</div>
+                        {hidden.map(k => (
+                            <div key={k} className="health-item hidden">
+                                <span className="health-title">{hiddenLabel(settings, k)}</span>
+                                <button className="health-ack" onClick={() => void hideProblemsForGood([{ key: k, title: '', detail: '' }], false)} title="Wieder melden">
+                                    ↺ Wieder anzeigen
+                                </button>
+                            </div>
+                        ))}
+                    </>
+                ) : (
+                    <div className="health-empty">Keine ausgeblendeten Meldungen.</div>
+                )}
+            </div>
+        );
     if (!problems.length && filterBar)
         return (
             <div className="health-list">
@@ -470,6 +518,11 @@ export function HealthList({ limit }: { limit?: number }) {
                                         title={p.acked ? 'Quittierung zurücknehmen' : 'Quittieren: nicht mehr zählen, bis der Fehler neu auftritt'}
                                     >
                                         {p.acked ? '↺ quittiert' : '✓ Quittieren'}
+                                    </button>
+                                )}
+                                {!limit && (
+                                    <button className="health-hide" onClick={() => void hideProblemsForGood([p])} title="Für immer ausblenden: diese Meldung nie mehr anzeigen (auf keinem Gerät)" aria-label="Für immer ausblenden">
+                                        🚫
                                     </button>
                                 )}
                                 <span className="health-detail">
@@ -614,7 +667,7 @@ export function HealthSettingsPanel() {
                     {problems.length > 0 && <div className="hint-small">Haken entfernen, um ein Problem nicht mehr zu melden.</div>}
                     {problems.map(p => (
                         <label key={p.key} className="field check health-ignore">
-                            <input type="checkbox" checked onChange={() => update({ ignore: [...ignore, p.key] })} />
+                            <input type="checkbox" checked onChange={() => update(hideProblems(healthSettings(useEditor.getState().project), [p]))} />
                             <span>
                                 {p.title} <span className="muted">– {p.detail}</span>
                             </span>
@@ -623,8 +676,8 @@ export function HealthSettingsPanel() {
                     {ignore.length > 0 && <h4 className="sub-head">Ausgeblendet</h4>}
                     {ignore.map(k => (
                         <label key={k} className="field check health-ignore">
-                            <input type="checkbox" checked={false} onChange={() => update({ ignore: ignore.filter(x => x !== k) })} />
-                            <span className="muted">{k.replace(/^(\w+):/, (_, kind: string) => `${PROBLEM_GROUPS.find(g => g.kind === kind)?.label ?? (kind === 'connection' ? 'Verbindung' : kind)}: `)}</span>
+                            <input type="checkbox" checked={false} onChange={() => update(hideProblems(healthSettings(useEditor.getState().project), [{ key: k, title: '', detail: '' }], false))} />
+                            <span className="muted">{hiddenLabel(settings, k)}</span>
                         </label>
                     ))}
                 </>

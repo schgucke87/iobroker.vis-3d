@@ -319,3 +319,22 @@ export function problemMatcher(problems: Problem[], datapoints: { id: string; de
         return undefined;
     };
 }
+
+/** The settings with problems hidden for good (`hide`) or shown again; their titles kept for the list of hidden ones. */
+export function hideProblems(settings: HealthSettings, problems: Pick<Problem, 'key' | 'title' | 'detail'>[], hide = true): HealthSettings {
+    const keys = problems.map(p => p.key);
+    const ignore = (settings.ignore ?? []).filter(k => !keys.includes(k));
+    const labels = { ...settings.ignoreLabels };
+    for (const p of problems) {
+        if (hide) labels[p.key] = p.detail ? `${p.title} – ${p.detail}` : p.title;
+        else delete labels[p.key];
+    }
+    return { ...settings, ignore: hide ? [...ignore, ...keys] : ignore, ignoreLabels: Object.keys(labels).length ? labels : undefined };
+}
+
+/** How a hidden problem is listed: its stored title, else its key made readable ("offline: hue.0.lampe"). */
+export function hiddenLabel(settings: HealthSettings, key: string): string {
+    return settings.ignoreLabels?.[key] ?? key.replace(/^(\w+):/, (_, kind: string) => `${PROBLEM_KIND_LABELS[kind] ?? kind}: `);
+}
+
+const PROBLEM_KIND_LABELS: Record<string, string> = { adapter: 'Adapter', offline: 'Nicht erreichbar', battery: 'Batterie', error: 'Gerätefehler', connection: 'Verbindung' };

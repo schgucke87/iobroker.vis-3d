@@ -586,6 +586,8 @@ export interface HealthSettings {
     battery?: number;
     /** Problem keys that are not reported. */
     ignore?: string[];
+    /** What an ignored problem was ("Stehlampe – nicht erreichbar"), so the list stays readable. */
+    ignoreLabels?: Record<string, string>;
     /** Kinds of problems that are reported (unset: all). */
     kinds?: ('adapter' | 'offline' | 'battery' | 'error')[];
     /** Minutes a problem must last before it is reported, per kind (default 2). */
