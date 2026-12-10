@@ -1713,3 +1713,48 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .home-bg-field .home-bg-value { flex: none; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
 /* behind a see-through start page only the building shows, not the 3D view's panels */
 .viewer.home-open .viewer-left, .viewer.home-open .floor-nav { visibility: hidden; }
+
+/* Energy widgets (energy flow, PV system) */
+.mi-energy { align-items: stretch; justify-content: flex-start; gap: 4px; padding: 8px 10px; text-align: left; overflow: hidden; }
+.mi-energy.clickable { cursor: pointer; }
+.mi-energy-head { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--muted); flex: none; }
+.mi-energy-more { margin-left: auto; font-size: 12px; opacity: 0.7; }
+.mi-energy-empty { align-items: center; justify-content: center; text-align: center; }
+.mi-energy-empty .mi-energy-icon { font-size: 22px; }
+.mi-energy-hint { font-size: 11px; color: var(--muted); }
+.mi-flow { padding: 6px 6px 4px; }
+.mi-flow .mi-energy-head { padding: 0 4px; }
+.mi-flow-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.mi-flow.side .mi-flow-body { flex-direction: row; align-items: center; }
+.mi-flow-pic { flex: 1; min-height: 0; min-width: 0; align-self: stretch; position: relative; }
+.mi-flow-pic .energy-flow { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mi-flow-today { flex: none; font-size: 11.5px; padding: 0 4px; min-width: 0; }
+.mi-flow.side .mi-flow-today { flex: 0 0 44%; }
+.mi-flow:not(.side) .mi-flow-today { border-top: 1px solid var(--border); padding-top: 3px; }
+.mi-flow-today-head { display: block; color: var(--muted); font-size: 11px; margin-bottom: 1px; }
+
+.mi-pv { --pv: #f2b705; }
+.mi-pv.small, .mi-pv.wide { justify-content: center; }
+.mi-pv.small { align-items: center; text-align: center; padding: 4px; }
+.mi-pv-now { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mi-pv.small .mi-pv-now { flex-direction: column; gap: 0; }
+.mi-pv-sun { font-size: 30px; line-height: 1; flex: none; }
+.mi-pv.small .mi-pv-sun { font-size: 20px; }
+.mi-pv-sun.on { animation: pv-glow 4s ease-in-out infinite; }
+@keyframes pv-glow { 50% { filter: drop-shadow(0 0 6px rgba(242, 183, 5, 0.8)); } }
+@media (prefers-reduced-motion: reduce) { .mi-pv-sun.on { animation: none; } }
+.mi-pv-main { display: flex; flex-direction: column; min-width: 0; }
+.mi-pv-power { font-size: 22px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mi-pv.small .mi-pv-power { font-size: 15px; }
+.mi-pv-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi-pv.idle .mi-pv-power { color: var(--muted); }
+.mi-pv-yield-inline { margin-left: auto; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.mi-pv-peak { height: 5px; border-radius: 3px; background: var(--border); overflow: hidden; flex: none; }
+.mi-pv-peak span { display: block; height: 100%; border-radius: 3px; background: var(--pv); transition: width 0.6s ease; }
+.mi-pv-split { display: flex; flex-direction: column; gap: 3px; margin-top: 4px; }
+.mi-pv-split-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+.mi-pv-split-bar span { flex-basis: 0; min-width: 3px; transition: flex-grow 0.6s ease; }
+.mi-pv-split-legend { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: var(--muted); }
+.mi-pv-split-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -0.5px; }
+.mi-pv-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 11.5px; color: var(--muted); margin-top: auto; }
+.mi-pv-facts b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }

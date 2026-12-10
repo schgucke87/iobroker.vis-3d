@@ -206,7 +206,7 @@ export function EnergyCard() {
 const MIN = 15; // W: below this a line counts as idle
 
 /** PV on top, grid left, house right, battery at the bottom; dashes flow along the lines with the energy. */
-export function EnergyFlow({ v }: { v: EnergyValues }) {
+export function EnergyFlow({ v, fit }: { v: EnergyValues; /** fills its box (widget) instead of the card's fixed size */ fit?: boolean }) {
     const hub = { x: 110, y: 82 };
     const nodes = {
         pv: { x: 110, y: 24, icon: '☀', color: '#f2b705' },
@@ -235,7 +235,7 @@ export function EnergyFlow({ v }: { v: EnergyValues }) {
                 : `${v.battery > 0 ? 'lädt' : 'entlädt'} ${formatPower(v.battery)}`,
     };
     return (
-        <svg className="energy-flow" viewBox="0 0 220 172" width="220" height="172">
+        <svg className="energy-flow" viewBox="0 0 220 172" width={fit ? undefined : 220} height={fit ? undefined : 172}>
             {(Object.keys(nodes) as (keyof typeof nodes)[]).map(k => {
                 const n = nodes[k];
                 const f = flows[k];

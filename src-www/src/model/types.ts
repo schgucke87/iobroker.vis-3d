@@ -269,7 +269,7 @@ export interface MenuDef {
     autoCols?: boolean;
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors' | 'group' | 'folder' | 'heading';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors' | 'energy' | 'pv' | 'group' | 'folder' | 'heading';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -295,6 +295,8 @@ export interface MenuItem {
     icon?: string;
     /** Accent colour (active button, slider). */
     color?: string;
+    /** pv: peak power of the system, kWp (default: the PV arrays drawn on the roofs). */
+    pvPeak?: number;
     /** button: toggle or write `value`. */
     mode?: 'toggle' | 'set';
     /** button "set": the value; push: value while pressed (default true). */

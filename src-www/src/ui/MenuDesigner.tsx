@@ -6,6 +6,7 @@ import { APPLIANCE_TYPES, applianceView, formatEnd, formatRemaining, PHASE_TEXT,
 import { uid } from '../model/ops';
 import { StateIdField } from './Datapoints';
 import { WeatherItemProps } from './WeatherSettings';
+import { PvItemProps } from './EnergyTiles';
 import { FloorsItemProps } from './HomeScreen';
 import { GroupItemProps } from './MenuGroups';
 import { dropCell, dropContainer, moveIntoGroup, settleItems } from '../model/menuGroups';
@@ -32,6 +33,8 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     appliance: { label: 'Haushaltsgerät', icon: '🫧', w: 2, h: 1 },
     weather: { label: 'Wetterstation', icon: '🌦️', w: 3, h: 2 },
     floors: { label: 'Stockwerke', icon: '🏢', w: 2, h: 2 },
+    energy: { label: 'Energiefluss', icon: '⚡', w: 3, h: 3 },
+    pv: { label: 'PV-Anlage', icon: '☀️', w: 3, h: 2 },
     group: { label: 'Gruppe', icon: '🗂️', w: 3, h: 2 },
     folder: { label: 'Ordner', icon: '📁', w: 1, h: 1 },
     heading: { label: 'Überschrift', icon: '🔤', w: 99, h: 1 },
@@ -137,6 +140,8 @@ export function MenuDesigner({
             ...(kind === 'appliance' ? { label: 'Waschmaschine', appliance: 'washer' as const } : {}),
             ...(kind === 'weather' ? { label: 'Wetter' } : {}),
             ...(kind === 'floors' ? { label: 'Stockwerke', icon: '🏢' } : {}),
+            ...(kind === 'energy' ? { label: 'Energie', icon: '⚡' } : {}),
+            ...(kind === 'pv' ? { label: 'PV-Anlage', icon: '☀️' } : {}),
             ...(kind === 'group' ? { label: 'Gruppe', children: [] } : {}),
             ...(kind === 'folder' ? { label: 'Ordner', icon: '📁', children: [], childCols: 3 } : {}),
             ...(kind === 'robot' ? { robotId: robotObjects(useEditor.getState().project)[0]?.id } : {}),
@@ -531,6 +536,13 @@ export function ItemProps({
             {i.kind === 'appliance' && <ApplianceItemProps item={i} onChange={onChange} />}
             {i.kind === 'weather' && <WeatherItemProps item={i} onChange={onChange} />}
             {i.kind === 'floors' && <FloorsItemProps item={i} onChange={onChange} />}
+            {i.kind === 'pv' && <PvItemProps item={i} onChange={onChange} />}
+            {i.kind === 'energy' && (
+                <div className="hint-small">
+                    Der Energiefluss wie in der 3D-Ansicht (PV, Netz, Haus, Akku). Ab 4 Zeilen Höhe oder 5 Spalten Breite zusätzlich die Zähler von heute; ein
+                    Tipp öffnet die Auswertung. Die Datenpunkte kommen aus Gestaltung → Energiefluss.
+                </div>
+            )}
             {(i.kind === 'group' || i.kind === 'folder') && siblings && onItems && <GroupItemProps item={i} onChange={onChange} siblings={siblings} cols={cols ?? 3} onItems={onItems} />}
             {i.kind === 'heading' && <div className="hint-small">Eine Überschrift über die Widgets darunter – am besten über die ganze Breite.</div>}
             {i.kind === 'health' && (
@@ -539,7 +551,7 @@ export function ItemProps({
                     Liste. Einstellungen unter Stil → Systemstatus.
                 </div>
             )}
-            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && i.kind !== 'appliance' && i.kind !== 'weather' && i.kind !== 'floors' && i.kind !== 'group' && i.kind !== 'folder' && i.kind !== 'heading' && (
+            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && i.kind !== 'appliance' && i.kind !== 'weather' && i.kind !== 'floors' && i.kind !== 'energy' && i.kind !== 'pv' && i.kind !== 'group' && i.kind !== 'folder' && i.kind !== 'heading' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}

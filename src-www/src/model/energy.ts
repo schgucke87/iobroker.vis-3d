@@ -60,3 +60,26 @@ export function formatPower(w: number | undefined, signed = false): string {
 }
 
 export const hasEnergy = (c: EnergyConfig | undefined) => energyStateIds(c).length > 0;
+
+/** Where the PV power goes right now (W, adding up to `pv`). */
+export interface PvSplit {
+    pv: number;
+    house: number;
+    battery: number;
+    grid: number;
+}
+
+/** Splits the PV power into what the house uses, what charges the battery and what is fed in. */
+export function pvSplit(v: EnergyValues): PvSplit | null {
+    if (v.pv === undefined) return null;
+    const pv = Math.max(0, v.pv);
+    const grid = Math.min(pv, v.grid !== undefined && v.grid < 0 ? -v.grid : 0);
+    const battery = Math.min(pv - grid, v.battery !== undefined && v.battery > 0 ? v.battery : 0);
+    return { pv, house: pv - grid - battery, battery, grid };
+}
+
+/** Share of the house's consumption covered without the grid right now, % (undefined without house and grid power). */
+export function autarky(v: EnergyValues): number | undefined {
+    if (v.house === undefined || v.grid === undefined || v.house <= 0) return undefined;
+    return Math.round(Math.max(0, Math.min(1, 1 - Math.max(0, v.grid) / v.house)) * 100);
+}

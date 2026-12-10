@@ -213,6 +213,12 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     abgespielt mit `playlistcontrol cmd:load|add album_id:/artist_id:/track_id:/playlist_id:` über den `cmdGeneral`-Datenpunkt
     des Players. Cover kommen direkt vom Server (Adresse aus den Adapter-Einstellungen) – der Browser muss ihn erreichen,
     und unter https blockiert er http-Bilder
+- **Energie-Widgets** (Menüs, Favoriten, Startseite; Datenpunkte aus Gestaltung → Energiefluss):
+  - **Energiefluss**: das Flussbild der Energiekarte (PV, Netz, Haus, Akku mit Ladestand), skaliert auf die Kachel; ab
+    4 Zeilen Höhe darunter bzw. ab 5 Spalten Breite daneben die Zähler von heute. Antippen öffnet die Auswertung
+  - **PV-Anlage**: aktuelle Leistung mit Anteil an der Spitzenleistung (kWp aus den aufs Dach gezeichneten Modulen oder
+    im Widget eingetragen), ab 3×2 ein Balken, wohin der Strom gerade fließt (Haus / Akku / Netz), dazu Ertrag heute
+    (aus den PV-Zählern) und Autarkie; nachts „keine Erzeugung“. Auch kompakt als 2×1 oder 1×1
 - **Rollläden per Fenster**: Fenster mit Rollladen-Datenpunkt antippen → Menü mit Auf, Halb (oder Stopp, wenn ein
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,
