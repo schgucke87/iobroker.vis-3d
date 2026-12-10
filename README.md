@@ -201,6 +201,11 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   - **Allgemeines Widget**: mit „Player im Widget wählbar“ wählt man den Player in der Ansicht – über den Namen im Widget
     (▾, bei einer Zeile über das Cover). Alle gefundenen Player stehen zur Wahl; der im Designer gewählte ist nur der
     Start-Player (sonst der erste gefundene). Jedes Gerät merkt sich seine Wahl – ideal für den Startbildschirm
+  - **Noch nicht bereit** sieht das Widget aus wie ein getrennter Player: gedimmt, Bedienung gesperrt, Platzhalter statt
+    Titel und eine Statuszeile – „Suche Player …“, „Kein Player gefunden“, „Player nicht erreichbar“ (Datenpunkte bleiben
+    stumm), „Player getrennt“ (`Connected` = 0), „ioBroker getrennt“ oder „Kein Player gewählt“. Es erholt sich von selbst:
+    die Player werden nach jeder neuen Verbindung zu ioBroker und, solange keiner gefunden ist, alle 30 s neu gesucht;
+    meldet sich der Player wieder, erscheint er ohne Neuladen
   - **⭐ Favoriten** des Servers (die der Adapter unter `squeezeboxrpc.N.Favorites` anlegt, mit Ordnern; im Adapter
     „Favoriten verwenden“ einschalten): ▶ spielt über `cmdPlayFavorite`, ＋ hängt an (`favorites playlist add`)
   - **📚 Bibliothek**: Interpreten → Alben → Titel, alle Alben, Playlists und Suche. Abgefragt wird mit den Befehlen der

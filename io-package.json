@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.61.1",
+    "version": "0.62.0",
     "news": {
+      "0.62.0": {
+        "en": "Music widget: one waiting look like a disconnected player (dimmed, placeholders, status); searches players again by itself and recovers automatically",
+        "de": "Musik-Widget: einheitlicher Wartezustand wie ein getrennter Player (gedimmt, Platzhalter, Status); sucht Player automatisch neu und erholt sich von selbst"
+      },
       "0.61.1": {
         "en": "Widget start page: when the app returns from the background after more than a minute it opens the start page again instead of the 3D view; the project is read a second time at startup after a read error",
         "de": "Widget-Startseite: kommt die App nach über einer Minute aus dem Hintergrund zurück, öffnet sie wieder die Startseite statt der 3D-Ansicht; Projekt wird beim Start bei einem Lesefehler ein zweites Mal geladen"
@@ -78,10 +82,6 @@
       "0.51.0": {
         "en": "System plan: schematic of the system with pages, nodes (host, adapter/all adapters, device, device group, widget) and links, editable right in the view",
         "de": "Systemplan: schematische Darstellung des Systems mit Seiten, Knoten (Host, Adapter/alle Adapter, Gerät, Gerätegruppe, Widget) und Verbindungen, direkt in der Ansicht bearbeitbar"
-      },
-      "0.50.4": {
-        "en": "System status: acknowledge problems (shared by all screens), filter all/open/acknowledged",
-        "de": "Systemstatus: Meldungen quittieren (für alle Bildschirme), Filter Alle/Offen/Quittiert"
       }
     },
     "titleLang": {

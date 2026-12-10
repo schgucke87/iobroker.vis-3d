@@ -4,6 +4,7 @@
  * shuffle/repeat, power, volume and – when tall enough – the presets.
  */
 import { useEffect, useId, useState, type CSSProperties } from 'react';
+import { create } from 'zustand';
 import type { MenuItem } from '../model/types';
 import type { Backend } from '../iobroker/backend';
 import { setExtraSubscriptions, setStateValue, useConnection, useStateValue } from '../iobroker/connect';
@@ -12,29 +13,39 @@ import { findPlayers, formatTrackTime, nextCycle, num, playerIds, playerReadIds,
 
 type Player = { base: string; name: string };
 
-/** The players of the squeezeboxrpc adapter, looked up once per connection. */
-let playerList: { backend: Backend; list: Promise<Player[]> } | null = null;
+/**
+ * The players of the squeezeboxrpc adapter, shared by all tiles. Looked up
+ * again after the connection to ioBroker came back and – while none was found
+ * (adapter not yet running) – every half minute, so a tile comes to life by
+ * itself.
+ */
+const usePlayerList = create<{ backend: Backend | null; list: Player[] | null; at: number; busy: boolean }>(() => ({ backend: null, list: null, at: 0, busy: false }));
+export const PLAYER_RETRY_MS = 30_000;
+
+function refreshPlayers(backend: Backend, force = false) {
+    const st = usePlayerList.getState();
+    if (st.busy && st.backend === backend) return;
+    if (!force && st.backend === backend && st.list !== null && (st.list.length > 0 || Date.now() - st.at < PLAYER_RETRY_MS)) return;
+    usePlayerList.setState({ backend, busy: true, ...(st.backend !== backend ? { list: null } : {}) });
+    backend
+        .listDatapoints()
+        .then(l => findPlayers(l.map(d => d.id)))
+        .catch(() => usePlayerList.getState().list ?? [])
+        .then(list => usePlayerList.getState().backend === backend && usePlayerList.setState({ list, at: Date.now(), busy: false }));
+}
+
 export function usePlayers(enabled = true): Player[] | null {
     const backend = useConnection(s => s.backend);
-    const [players, setPlayers] = useState<Player[] | null>(null);
+    const connected = useConnection(s => s.connected);
+    const list = usePlayerList(s => (s.backend === backend ? s.list : null));
     useEffect(() => {
-        if (!enabled || !backend) return;
-        if (playerList?.backend !== backend) {
-            playerList = {
-                backend,
-                list: backend
-                    .listDatapoints()
-                    .then(l => findPlayers(l.map(d => d.id)))
-                    .catch(() => []),
-            };
-        }
-        let alive = true;
-        playerList.list.then(l => alive && setPlayers(l));
-        return () => {
-            alive = false;
-        };
-    }, [backend, enabled]);
-    return players;
+        if (!enabled || !backend || !connected) return;
+        // (again) connected: look them up afresh, then keep looking while there are none
+        refreshPlayers(backend, usePlayerList.getState().backend === backend && Date.now() - usePlayerList.getState().at > 5000);
+        const t = setInterval(() => refreshPlayers(backend), PLAYER_RETRY_MS);
+        return () => clearInterval(t);
+    }, [backend, connected, enabled]);
+    return enabled ? list : null;
 }
 
 const PICK_KEY = 'vis3d.player.';
@@ -140,7 +151,17 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
 
     const off = powerV !== undefined && num(powerV, 1) === 0;
     const offline = connected !== undefined && num(connected, 1) === 0;
-    const write = (id: string, v: string | number | boolean) => live && setStateValue(id, v);
+    const ioOk = useConnection(s => s.connected);
+    const hasState = useConnection(s => !!base && s.values[p.state] !== undefined);
+    // a player whose datapoints stay silent is not there (adapter stopped, player renamed)
+    const [late, setLate] = useState(false);
+    useEffect(() => {
+        setLate(false);
+        if (!base || hasState) return;
+        const t = setTimeout(() => setLate(true), 4000);
+        return () => clearTimeout(t);
+    }, [base, hasState]);
+    const write = (id: string, v: string | number | boolean) => live && !offline && hasState && ioOk && setStateValue(id, v);
     const small = i.h < 2;
     const big = i.h >= 3;
     const presets = Math.max(0, Math.min(6, i.presets ?? 0));
@@ -148,18 +169,17 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
     const style = (showCover ? { '--cover': `url("${cover.replace(/"/g, '%22')}")` } : {}) as CSSProperties;
     const line2 = [artist, album].filter(x => typeof x === 'string' && x).join(' · ') || (typeof radio === 'string' ? radio : '');
 
-    if (!base) {
-        return (
-            <div className="menu-item mi-player empty">
-                <span className="mi-label">🎵 {i.label}</span>
-                <span className="mi-state">{i.playerPick ? (players === null ? 'suche Player …' : 'kein Player gefunden') : 'Player im Designer wählen'}</span>
-            </div>
-        );
-    }
+    // not ready – shown alike, as the player looks when it is not connected: dimmed, with what is going on
+    const status = playerStatus({ base, pick: !!i.playerPick, players, ioOk, hasState, late, offline });
+    const waiting = !!status;
+    const noData = !base || !hasState;
+    const skeleton = (w: string) => <span className="mp-skel" style={{ width: w }} />;
+    const titleText = noData ? (small ? status?.text : skeleton('70%')) : typeof title === 'string' && title ? title : small ? label : mode === 'stop' ? 'Gestoppt' : '–';
+    const subText = noData ? (small ? null : skeleton('45%')) : line2;
 
     const coverImg = (
         <div className="mp-cover">
-            {showCover ? <img src={cover} alt="" onError={() => setCoverOk(false)} draggable={false} /> : <span>🎵</span>}
+            {showCover && !noData ? <img src={cover} alt="" onError={() => setCoverOk(false)} draggable={false} /> : <span>🎵</span>}
             {small && picker && <PlayerPicker players={picker} base={base} label={label} onPick={pick} compact />}
         </div>
     );
@@ -175,14 +195,18 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
     );
 
     return (
-        <div className={`menu-item mi-player ${small ? 'row' : ''} ${big ? 'big' : ''} ${showCover ? 'has-cover' : ''} ${playing ? 'playing' : ''}`} style={style}>
+        <div
+            className={`menu-item mi-player ${small ? 'row' : ''} ${big ? 'big' : ''} ${showCover && !noData ? 'has-cover' : ''} ${playing && !waiting ? 'playing' : ''} ${waiting ? 'waiting' : ''}`}
+            style={noData ? undefined : style}
+            title={status ? [status.text, status.hint].filter(Boolean).join(' – ') : undefined}
+        >
             <div className="mp-bg" />
             {small ? (
                 <div className="mp-row">
                     {coverImg}
                     <div className="mp-text">
-                        <b>{typeof title === 'string' && title ? title : label}</b>
-                        {line2 && <span>{line2}</span>}
+                        <b>{titleText}</b>
+                        {(noData ? status && label : line2) && <span>{noData ? label : line2}</span>}
                     </div>
                     {playButton}
                     {nextButton}
@@ -194,22 +218,30 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                         <div className="mp-text">
                             <span className="mp-name">
                                 {i.icon ?? '🎵'} {picker ? <PlayerPicker players={picker} base={base} label={label} onPick={pick} /> : label}
-                                {offline ? ' · getrennt' : off ? ' · aus' : ''}
+                                {!waiting && off ? ' · aus' : ''}
                             </span>
-                            <b>{typeof title === 'string' && title ? title : mode === 'stop' ? 'Gestoppt' : '–'}</b>
-                            {line2 && <span>{line2}</span>}
+                            <b>{titleText}</b>
+                            {subText && <span>{subText}</span>}
                         </div>
                         <button className={`mp-power ${off ? '' : 'on'}`} title={off ? 'Einschalten' : 'Ausschalten'} onClick={() => write(p.power, off ? 1 : 0)}>
                             ⏻
                         </button>
                     </div>
-                    <div className="mp-progress" title={`${formatTrackTime(elapsed)} / ${formatTrackTime(duration)}`}>
-                        <span className="mp-time">{formatTrackTime(elapsed)}</span>
-                        <div className="mp-bar">
-                            <div style={{ width: `${duration > 0 ? Math.min(100, (elapsed / duration) * 100) : 0}%` }} />
+                    {status ? (
+                        <div className="mp-status" role="status">
+                            {status.spin && <span className="spinner" />}
+                            <b>{status.text}</b>
+                            {status.hint && <span>{status.hint}</span>}
                         </div>
-                        <span className="mp-time">{duration > 0 ? formatTrackTime(duration) : '∞'}</span>
-                    </div>
+                    ) : (
+                        <div className="mp-progress" title={`${formatTrackTime(elapsed)} / ${formatTrackTime(duration)}`}>
+                            <span className="mp-time">{formatTrackTime(elapsed)}</span>
+                            <div className="mp-bar">
+                                <div style={{ width: `${duration > 0 ? Math.min(100, (elapsed / duration) * 100) : 0}%` }} />
+                            </div>
+                            <span className="mp-time">{duration > 0 ? formatTrackTime(duration) : '∞'}</span>
+                        </div>
+                    )}
                     <div className="mp-controls">
                         <button className={shuffle ? 'on' : ''} title={['Zufall aus', 'Zufall: Playlist', 'Zufall: Alben'][shuffle] ?? 'Zufall'} onClick={() => write(p.shuffle, nextCycle(shuffle))}>
                             🔀
@@ -231,7 +263,7 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                             max={100}
                             step={1}
                             value={vol ?? volume}
-                            disabled={!live}
+                            disabled={!live || waiting}
                             onChange={e => setVol(Number(e.target.value))}
                             onPointerUp={() => {
                                 if (vol !== null) write(p.volume, vol);
@@ -261,7 +293,22 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                     )}
                 </>
             )}
-            {browse && <MusicBrowser playerBase={base} playerName={label || base.slice(base.lastIndexOf('.') + 1)} artwork={artwork} live={live} startTab={browse} onClose={() => setBrowse(null)} />}
+            {browse && !waiting && <MusicBrowser playerBase={base} playerName={label || base.slice(base.lastIndexOf('.') + 1)} artwork={artwork} live={live} startTab={browse} onClose={() => setBrowse(null)} />}
         </div>
     );
+}
+
+type Status = { text: string; hint?: string; spin?: boolean };
+
+/** What keeps the tile from showing a player: nothing (null), or what it waits for. */
+export function playerStatus(o: { base: string; pick: boolean; players: Player[] | null; ioOk: boolean; hasState: boolean; late: boolean; offline: boolean }): Status | null {
+    if (!o.ioOk) return { text: 'ioBroker getrennt', hint: 'verbindet automatisch neu', spin: true };
+    if (!o.base) {
+        if (o.pick && o.players === null) return { text: 'Suche Player …', spin: true };
+        if (o.pick) return { text: 'Kein Player gefunden', hint: 'squeezeboxrpc läuft? Es wird weiter gesucht', spin: true };
+        return { text: 'Kein Player gewählt', hint: 'im Designer (✎) einen Player wählen' };
+    }
+    if (!o.hasState) return o.late ? { text: 'Player nicht erreichbar', hint: 'squeezeboxrpc läuft? Wartet auf den Player', spin: true } : { text: 'Verbinde …', spin: true };
+    if (o.offline) return { text: 'Player getrennt', hint: 'verbindet sich wieder, sobald er sich am Server meldet', spin: true };
+    return null;
 }
