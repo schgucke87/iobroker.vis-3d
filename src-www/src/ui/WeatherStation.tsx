@@ -105,7 +105,7 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
                 <div className="mi-wx-main">
                     <span className="mi-wx-temp">
                         {formatWeather(temp, 'temp')}
-                        {tempTrend && size !== 'small' && <span className="mi-wx-trend">{tempTrend}</span>}
+                        {tempTrend && size !== 'small' && !square && <span className="mi-wx-trend">{tempTrend}</span>}
                     </span>
                     {size !== 'small' && <span className="mi-wx-desc">{desc || i.label}</span>}
                     {size === 'large' && feels !== undefined && temp !== undefined && Math.abs(feels - temp) >= 1 && (

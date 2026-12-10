@@ -215,6 +215,11 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Haus & Grundstück), jeweils mit dem aktuellen Stand in der Kopfzeile; welche offen sind, merkt sich der Browser
 - **Eigenschaften-Leiste** ebenso gegliedert: oben was ausgewählt ist (Wand, Fenster, Raum, Objekt, Stockwerk …), darunter
   aufklappbare Bereiche wie Maße & Lage, Farben, Fensterkontakt, Rollladen oder Verhalten mit einer Kurzinfo (z. B. „verknüpft“)
+- **Startbildschirm** (Gestaltung → Startbildschirm): die Ansicht öffnet wie bisher mit dem **3D-Gebäude** oder mit
+  einer **2D-Startseite aus Widgets** (frei gestaltet wie die Favoriten, bis 8 Spalten, Zellen füllen die Bildschirmbreite;
+  Kopf mit Titel, Datum/Uhrzeit, ✎ zum Bearbeiten direkt in der Ansicht und „🧊 3D“). Das Widget **Stockwerke** (auch in
+  Menüs und Favoriten nutzbar) zeigt je Stockwerk einen Button (und optional „Gebäude“): antippen blendet die Startseite
+  aus und die Kamera fliegt wie gewohnt auf das Stockwerk. Der **Home-Button** unten bringt die Startseite zurück.
 - **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
   Ansicht immer oben links unter den Schnellschaltern steht (im Editor unten links) und sich einklappen lässt
 - **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei

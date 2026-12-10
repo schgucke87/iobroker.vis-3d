@@ -9,7 +9,11 @@ export type MenuTarget =
     | { kind: 'object'; objectId: string; behaviorId: string }
     | { kind: 'room'; roomId: string }
     | { kind: 'door'; openingId: string }
-    | { kind: 'favorites' };
+    | { kind: 'favorites' }
+    | { kind: 'home' };
+
+/** The widget start page before anything is placed on it. */
+export const defaultHomeMenu = (): MenuDef => ({ title: 'Zuhause', cols: 4, items: [] });
 
 type MenuBehavior = Extract<Behavior, { type: 'menu' }>;
 
@@ -35,6 +39,8 @@ export function menuOfTarget(p: Project, t: MenuTarget): MenuDef | null {
                     if (o) return o.menu ?? { title: '', cols: 2, items: [] };
                 }
             return null;
+        case 'home':
+            return p.style?.home?.menu ?? defaultHomeMenu();
         case 'favorites': {
             const fav = p.style?.favorites;
             return fav ? { title: fav.title, icon: fav.icon, cols: fav.cols, items: fav.items } : { title: 'Favoriten', cols: 3, items: [] };
@@ -44,6 +50,7 @@ export function menuOfTarget(p: Project, t: MenuTarget): MenuDef | null {
 
 /** The project with the target's menu replaced (unchanged when the target is gone). */
 export function applyMenuEdit(p: Project, t: MenuTarget, menu: MenuDef): Project {
+    if (t.kind === 'home') return { ...p, style: { ...p.style, home: { ...p.style?.home, menu } } } as Project;
     if (t.kind === 'favorites') return { ...p, style: { ...p.style, favorites: { ...p.style?.favorites, ...menu } } };
     const floors = p.floors.map(f => {
         switch (t.kind) {

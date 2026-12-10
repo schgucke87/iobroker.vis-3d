@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.58.1",
+    "version": "0.59.0",
     "news": {
+      "0.59.0": {
+        "en": "Selectable start screen: 3D view or a 2D widget page; new storey widget leads into 3D, the home button back",
+        "de": "Startbildschirm wählbar: 3D-Ansicht oder 2D-Startseite mit Widgets; neues Widget Stockwerke führt in die 3D-Ansicht, der Home-Button zurück"
+      },
       "0.58.1": {
         "en": "Weather station 2×2: forecast with rain probability, evening and night, warnings as symbols",
         "de": "Wetterstation 2×2: Prognose mit Regenwahrscheinlichkeit, Abend und Nacht (mit Tiefstwert), Warnungen als Symbole"
@@ -78,10 +82,6 @@
       "0.50.1": {
         "en": "System status: Homematic STICKY_UNREACH no longer reports a device as offline; the list shows the triggering datapoint",
         "de": "Systemstatus: Homematic STICKY_UNREACH meldet kein Gerät mehr als offline; die Liste zeigt den auslösenden Datenpunkt"
-      },
-      "0.50.0": {
-        "en": "System status: detects stopped adapters, offline devices, low batteries and device errors; chip, list, 3D badges and tile",
-        "de": "Systemstatus: erkennt gestoppte Adapter, offline Geräte, schwache Batterien und Gerätefehler; Chip, Liste, ⚠ in 3D und Kachel"
       }
     },
     "titleLang": {

@@ -4,6 +4,7 @@ import { useEditor } from '../model/store';
 import type { MenuDef, ProjectStyle } from '../model/types';
 import { loadProject, saveProject } from '../storage/local';
 import { MenuDesigner } from './MenuDesigner';
+import { HOME_MAX_COLS } from './HomeScreen';
 
 /**
  * Editing a menu right in the view: the menu designer on a copy; "Fertig"
@@ -64,6 +65,7 @@ const HEADINGS: Record<MenuTarget['kind'], string> = {
     room: 'Raum-Menü bearbeiten',
     door: 'Tür-Menü: eigene Elemente',
     favorites: 'Favoriten bearbeiten',
+    home: 'Startseite bearbeiten',
 };
 
 /** The designer opened from the view (mounted once in the viewer). */
@@ -78,6 +80,7 @@ export function ViewerMenuDesigner() {
             <MenuDesigner
                 heading={`${HEADINGS[target.kind]}${draft.title && target.kind !== 'favorites' ? `: ${draft.title}` : ''}`}
                 favorites={target.kind === 'favorites'}
+                maxCols={target.kind === 'home' ? HOME_MAX_COLS : undefined}
                 intro={target.kind === 'door' ? 'Status, Abschließen/Aufschließen und Türöffner stehen automatisch oben im Menü; hier kommt alles darunter.' : undefined}
                 menu={draft}
                 onChange={patch => useMenuEdit.setState(s => ({ draft: s.draft ? { ...s.draft, ...patch } : s.draft }))}

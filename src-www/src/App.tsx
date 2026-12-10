@@ -25,6 +25,7 @@ import { FavoritesPanel, LabelFilterButton } from './ui/Favorites';
 import { weatherSummary } from './model/weather';
 import { WalkHud } from './ui/WalkHud';
 import { HealthChip, HealthMonitor } from './ui/Health';
+import { goHomeScreen, HomeDashboard, homeMode, useHomeScreen } from './ui/HomeScreen';
 
 const TOOLS: { id: Tool; label: string; key: string; icon: string }[] = [
     { id: 'select', label: 'Auswählen', key: 'V', icon: '↖' },
@@ -318,6 +319,9 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
     const walk = useEditor(s => s.walk);
     // the storey buttons can be hidden (labels at the storeys instead); then a home button shows the building
     const tags = useEditor(s => !!(s.project.style?.view?.hideFloorButtons ?? s.project.style?.view?.floorNav === 'labels'));
+    // with the widget start page the home button leads back to it
+    const widgetHome = useEditor(s => !editable && homeMode(s.project) === 'widgets');
+    const dash = useHomeScreen(st => st.visible);
     // the buttons fold away (remembered on this device); the head then shows where the view is
     const [folded, setFolded] = useState(() => {
         try {
@@ -352,8 +356,13 @@ function FloorNav({ editable = false }: { editable?: boolean }) {
         );
     return (
         <>
-        {tags && (
-            <button className={`home-button${focus === null ? ' active' : ''}`} onClick={() => s().goHome()} title="Gesamtes Gebäude" aria-label="Gesamtes Gebäude">
+        {(tags || widgetHome) && !dash && (
+            <button
+                className={`home-button${focus === null && !widgetHome ? ' active' : ''}`}
+                onClick={() => (widgetHome ? goHomeScreen() : s().goHome())}
+                title={widgetHome ? 'Startseite' : 'Gesamtes Gebäude'}
+                aria-label={widgetHome ? 'Startseite' : 'Gesamtes Gebäude'}
+            >
                 <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
                     <path d="M3 11.2 12 4l9 7.2M5.5 9.5V20h5v-5.5h3V20h5V9.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
@@ -424,6 +433,11 @@ function ViewerApp() {
         const start = view?.start ?? 'auto';
         s.setFocusFloor(null);
         s.setExplode(false);
+        // widget start page: the building waits behind it
+        if (homeMode(s.project) === 'widgets') {
+            useHomeScreen.setState({ visible: true });
+            return;
+        }
         if (start === 'floor' && view?.startFloorId && s.project.floors.some(f => f.id === view.startFloorId)) {
             s.setFocusFloor(view.startFloorId);
             return;
@@ -453,6 +467,7 @@ function ViewerApp() {
                 </div>
                 <FavoritesPanel inline />
             </div>
+            <HomeDashboard />
             <ObjectMenuPopup />
             <ViewerMenuDesigner />
             <RobotPickBar />

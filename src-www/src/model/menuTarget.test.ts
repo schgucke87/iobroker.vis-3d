@@ -45,4 +45,13 @@ describe('menu targets', () => {
         const fav = applyMenuEdit(p, { kind: 'favorites' }, { title: 'F', cols: 2, items: [] });
         expect(fav.style?.favorites).toMatchObject({ title: 'F', cols: 2, items: [] });
     });
+    it('the widget start page keeps its mode', () => {
+        const p = project();
+        expect(menuOfTarget(p, { kind: 'home' })).toMatchObject({ cols: 4, items: [] });
+        const withMode = { ...p, style: { ...p.style!, home: { mode: 'widgets' as const } } };
+        const item = { id: 'f', kind: 'floors' as const, label: 'Stockwerke', x: 0, y: 0, w: 2, h: 2 };
+        const next = applyMenuEdit(withMode, { kind: 'home' }, { title: 'Start', cols: 6, items: [item] });
+        expect(next.style?.home).toMatchObject({ mode: 'widgets', menu: { title: 'Start', cols: 6, items: [item] } });
+        expect(menuOfTarget(next, { kind: 'home' })!.items).toEqual([item]);
+    });
 });

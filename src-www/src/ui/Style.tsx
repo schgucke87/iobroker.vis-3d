@@ -13,6 +13,7 @@ import { EnergySettings, MeterSettings } from './Energy';
 import { HealthSettingsPanel } from './Health';
 import { FavoritesSettings } from './Favorites';
 import { Section } from './Section';
+import { HomeSettings } from './HomeScreen';
 
 /** Colour picker with a row of suggested colours and an optional "default" reset. */
 export function ColorField(props: {
@@ -64,6 +65,9 @@ export function StylePanel() {
     const favs = style.favorites?.items.length ?? 0;
     return (
         <div className="panel style-panel">
+            <Section id="style.home" icon="🏠" title="Startbildschirm" summary={style.home?.mode === 'widgets' ? `2D-Widgets (${style.home.menu?.items.length ?? 0})` : '3D-Ansicht'}>
+                <HomeSettings />
+            </Section>
             <Section id="style.sky" defaultOpen icon="🌤" title="Himmel & Sonne" summary={SKY_MODES[style.sky]}>
                 <div className="chips">
                     {(Object.keys(SKY_MODES) as SkyMode[]).map(m => (

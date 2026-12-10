@@ -267,7 +267,7 @@ export interface MenuDef {
     items: MenuItem[];
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -325,6 +325,9 @@ export interface MenuItem {
     programId?: string;
     /** appliance: a numeric status (power in W) above this counts as running (default 5). */
     runThreshold?: number;
+    /** floors: the storeys offered (unset: all) and whether a button shows the whole building in 3D (default on). */
+    floorIds?: string[];
+    showBuilding?: boolean;
     /** weather: the folder of the forecast script (default 0_userdata.0.wetter.), own sensor datapoints ("-" = none) and the history instance. */
     weatherBase?: string;
     weatherIds?: Partial<Record<'temp' | 'dewpoint' | 'humidity' | 'pressure' | 'wind' | 'rain' | 'pm25' | 'illumination', string>>;
@@ -548,6 +551,12 @@ export interface ViewSettings {
     startCamera?: { position: [number, number, number]; target: [number, number, number] };
 }
 
+export interface HomeScreen {
+    mode?: '3d' | 'widgets';
+    /** The widget page (mode 'widgets'). */
+    menu?: MenuDef;
+}
+
 export interface HealthSettings {
     /** Off: no status chip, no badges (the tile still says it is off). */
     enabled?: boolean;
@@ -570,6 +579,8 @@ export interface ProjectStyle {
     energy?: EnergyConfig;
     /** Favourites menu, always shown (collapsible) in the 3D view. */
     favorites?: MenuDef & { hidden?: boolean };
+    /** The start screen of the view: the 3D building (default) or a page of widgets; a storey widget leads into 3D, home leads back. */
+    home?: HomeScreen;
     /** false: no ✎ to edit menus and favourites in the view (e.g. wall tablets). */
     menuEditInView?: boolean;
     /** System status: problems in the smart home (adapters, devices offline, low batteries); not merged from defaults. */
