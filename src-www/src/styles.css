@@ -1490,3 +1490,63 @@ body.robot-picking canvas { cursor: crosshair !important; }
     padding: 8px 14px; border-radius: 10px; background: var(--panel, var(--bg)); border: 1px solid var(--border); font-size: 13px;
 }
 .menu-edit-status.error { border-color: #c0392b; color: #c0392b; }
+
+/* weather station tile */
+.mi-weather { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; padding: 8px 10px; text-align: left; overflow: hidden; }
+.mi-weather.clickable { cursor: pointer; }
+.mi-weather.small { align-items: center; justify-content: center; text-align: center; padding: 4px; }
+.mi-weather.wide { justify-content: center; }
+.mi-wx-now { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mi-weather.small .mi-wx-now { flex-direction: column; gap: 0; }
+.mi-wx-icon { font-size: 34px; line-height: 1; flex: none; }
+.mi-weather.small .mi-wx-icon { font-size: 26px; }
+.mi-weather.large .mi-wx-icon { font-size: 44px; }
+.mi-wx-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.mi-wx-temp { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mi-weather.large .mi-wx-temp { font-size: 26px; }
+.mi-weather.small .mi-wx-temp { font-size: 14px; }
+.mi-wx-trend { font-size: 13px; margin-left: 4px; vertical-align: 3px; }
+.mi-wx-desc { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi-wx-sub { font-size: 11px; color: var(--muted); }
+.mi-wx-open { align-self: flex-start; font-size: 14px; opacity: 0.7; }
+.mi-wx-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.mi-wx-facts > span { white-space: nowrap; }
+.mi-wx-foot { display: flex; align-items: center; gap: 8px; margin-top: auto; min-width: 0; }
+.mi-wx-forecast { flex: 1; min-width: 0; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi-wx-warn { display: flex; gap: 4px; flex: none; margin-left: auto; }
+.mi-wx-warn > span { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(208, 138, 28, 0.16); color: #9a5f00; white-space: nowrap; }
+:root[data-theme='dark'] .mi-wx-warn > span { color: #f2b950; }
+
+/* weather history window */
+.weather-charts { width: min(920px, calc(100vw - 24px)); }
+.wx-charts { display: flex; flex-direction: column; gap: 6px; padding: 2px 0 12px; overflow: auto; }
+.wx-chart { border-top: 1px solid var(--row-line); padding-top: 6px; }
+.wx-chart:first-child { border-top: none; }
+.wx-chart-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 14px; }
+.wx-chart-head h3 { margin: 0; font-size: 13px; }
+.wx-readout { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); min-height: 18px; }
+.wx-readout b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+.wx-read { display: inline-flex; align-items: center; gap: 4px; }
+.wx-when { color: var(--text); }
+.wx-legend { display: flex; gap: 12px; flex-wrap: wrap; padding: 2px 14px 0; font-size: 11.5px; color: var(--muted); }
+.wx-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.wx-legend-band { font-style: italic; }
+.wx-plot { min-height: 150px; }
+.wx-cross { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.wx-dot { stroke: var(--surface); stroke-width: 2; }
+.wx-empty { padding: 18px 14px; }
+.wx-chart .loading { padding: 18px 14px; }
+
+/* weather tile: background after the current weather (optional) */
+.mi-weather.wx-bg { --wx-fg: #1d2733; --wx-muted: rgba(29, 39, 51, 0.72); color: var(--wx-fg); border-color: transparent; }
+.mi-weather.wx-bg .mi-wx-sub, .mi-weather.wx-bg .mi-wx-forecast { color: var(--wx-muted); }
+.mi-weather.wx-bg .mi-wx-warn > span { background: rgba(255, 255, 255, 0.82); color: #8a5200; }
+.mi-weather.wx-sunny { background: linear-gradient(150deg, #ffe7a3 0%, #ffd06b 45%, #8fd0ff 100%); }
+.mi-weather.wx-partly { background: linear-gradient(150deg, #fff0c4 0%, #cfe6fb 55%, #9cc8ef 100%); }
+.mi-weather.wx-cloudy { background: linear-gradient(160deg, #e4e8ee 0%, #bcc6d3 100%); }
+.mi-weather.wx-fog { background: linear-gradient(180deg, #eceeef 0%, #cfd4d8 100%); }
+.mi-weather.wx-snow { background: linear-gradient(160deg, #f6fbff 0%, #d5e6f5 100%); }
+.mi-weather.wx-night, .mi-weather.wx-rain, .mi-weather.wx-thunder { --wx-fg: #f3f6fa; --wx-muted: rgba(243, 246, 250, 0.78); }
+.mi-weather.wx-night { background: radial-gradient(circle at 80% 15%, #3b4f86 0%, transparent 45%), linear-gradient(160deg, #1d2547 0%, #0f1530 100%); }
+.mi-weather.wx-rain { background: linear-gradient(160deg, #5f7590 0%, #3b4c62 100%); }
+.mi-weather.wx-thunder { background: radial-gradient(circle at 75% 20%, rgba(255, 214, 102, 0.35) 0%, transparent 40%), linear-gradient(160deg, #3d3a55 0%, #1f1d2e 100%); }

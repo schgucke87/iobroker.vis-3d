@@ -79,10 +79,10 @@ export interface Backend {
     subscribe(ids: string[], cb: (id: string, state: StateInfo | null) => void): () => void;
     setState(id: string, val: StateValue): Promise<void>;
     /**
-     * Past values from the history adapter (aggregate "max" per step – for meter readings, which only grow),
-     * including the last value before `start`. Throws with a readable message when there is no history.
+     * Past values from the history adapter, one per step (aggregate default "max" – for meter readings, which only grow;
+     * "average", "min" for measurements), including the last value before `start`. Throws with a readable message when there is no history.
      */
-    getHistory?(id: string, opts: { start: number; end: number; step: number; instance?: string }): Promise<{ ts: number; val: unknown }[]>;
+    getHistory?(id: string, opts: HistoryOptions): Promise<{ ts: number; val: unknown }[]>;
     /** Reads all subscribed values again (after the page was in the background or the connection was lost). */
     refresh?(): void;
     listDatapoints(): Promise<DatapointInfo[]>;
@@ -148,4 +148,13 @@ export function objectName(name: unknown, fallback: string): string {
         return n.de || n.en || Object.values(n)[0] || fallback;
     }
     return fallback;
+}
+
+export type HistoryAggregate = 'max' | 'min' | 'average';
+export interface HistoryOptions {
+    start: number;
+    end: number;
+    step: number;
+    instance?: string;
+    aggregate?: HistoryAggregate;
 }

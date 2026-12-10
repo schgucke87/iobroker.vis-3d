@@ -1,4 +1,5 @@
 import type { Behavior, BehaviorType, LightColorMode, MenuItem } from './types';
+import { weatherItemIds } from './weatherStation';
 import { normalizeValue, type StateValue } from '../iobroker/backend';
 import { playerReadIds } from './player';
 import { uid } from './ops';
@@ -291,7 +292,7 @@ export function itemVisible(i: Pick<MenuItem, 'visibleId' | 'visibleWhen' | 'vis
 
 /** All datapoint ids a menu element reads. */
 export function menuItemIds(i: MenuItem): string[] {
-    return [i.stateId, i.visibleId, i.actualId, i.heatingId, i.modeId, i.remainingId, i.progressId, i.programId, ...(i.kind === 'player' ? playerReadIds(i.playerId) : [])].filter((id): id is string => !!id);
+    return [i.stateId, i.visibleId, i.actualId, i.heatingId, i.modeId, i.remainingId, i.progressId, i.programId, ...(i.kind === 'player' ? playerReadIds(i.playerId) : []), ...(i.kind === 'weather' ? weatherItemIds(i) : [])].filter((id): id is string => !!id);
 }
 
 /**

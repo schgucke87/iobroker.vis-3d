@@ -2,6 +2,7 @@ import { HealthTile } from './Health';
 import { MenuEditButton } from './MenuEdit';
 import type { MenuTarget } from '../model/menuTarget';
 import { ApplianceTile } from './ApplianceTile';
+import { WeatherTile } from './WeatherStation';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CameraTile } from './CameraView';
 import { create } from 'zustand';
@@ -257,6 +258,8 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
             return <PlayerTile item={i} live={live} />;
         case 'appliance':
             return <ApplianceTile item={i} />;
+        case 'weather':
+            return <WeatherTile item={i} live={live} />;
         case 'health':
             return <HealthTile label={i.label} live={live} rows={i.h} />;
         case 'text':

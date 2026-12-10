@@ -5,6 +5,7 @@ import { freeMenuCell, itemVisible } from '../model/behaviors';
 import { APPLIANCE_TYPES, applianceView, formatEnd, formatRemaining, PHASE_TEXT, type ApplianceType, type RemainingUnit } from '../model/appliance';
 import { uid } from '../model/ops';
 import { StateIdField } from './Datapoints';
+import { WeatherItemProps } from './WeatherSettings';
 import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
 import { blockedAsMixedContent, DEFAULT_CAMERA_INSTANCE } from './CameraView';
 import { useConnection, useStateValue } from '../iobroker/connect';
@@ -26,6 +27,7 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     player: { label: 'Musik', icon: '🎵', w: 3, h: 2 },
     health: { label: 'Systemstatus', icon: '🩺', w: 3, h: 2 },
     appliance: { label: 'Haushaltsgerät', icon: '🫧', w: 2, h: 1 },
+    weather: { label: 'Wetterstation', icon: '🌦️', w: 3, h: 2 },
 };
 
 type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
@@ -114,6 +116,7 @@ export function MenuDesigner({
             ...(kind === 'thermostat' ? { label: 'Heizung', min: 5, max: 30, step: 0.5, unit: '°C', decimals: 1 } : {}),
             ...(kind === 'player' ? { label: 'Musik', icon: '🎵', presets: 0 } : {}),
             ...(kind === 'appliance' ? { label: 'Waschmaschine', appliance: 'washer' as const } : {}),
+            ...(kind === 'weather' ? { label: 'Wetter' } : {}),
             ...(kind === 'robot' ? { robotId: robotObjects(useEditor.getState().project)[0]?.id } : {}),
             ...(kind === 'camera' ? { camSource: 'cameras' as const, camInstance: DEFAULT_CAMERA_INSTANCE, camInterval: 2 } : {}),
         };
@@ -472,13 +475,14 @@ export function ItemProps({
             {i.kind === 'robot' && <RobotItemProps item={i} onChange={onChange} />}
             {i.kind === 'player' && <PlayerItemProps item={i} onChange={onChange} />}
             {i.kind === 'appliance' && <ApplianceItemProps item={i} onChange={onChange} />}
+            {i.kind === 'weather' && <WeatherItemProps item={i} onChange={onChange} />}
             {i.kind === 'health' && (
                 <div className="hint-small">
                     Zeigt, ob es technische Probleme gibt (Adapter gestoppt, Geräte offline, Batterien schwach, Gerätefehler). Tippen öffnet die
                     Liste. Einstellungen unter Stil → Systemstatus.
                 </div>
             )}
-            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && i.kind !== 'appliance' && (
+            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && i.kind !== 'appliance' && i.kind !== 'weather' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}

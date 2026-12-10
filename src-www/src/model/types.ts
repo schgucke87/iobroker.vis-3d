@@ -267,7 +267,7 @@ export interface MenuDef {
     items: MenuItem[];
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -325,6 +325,12 @@ export interface MenuItem {
     programId?: string;
     /** appliance: a numeric status (power in W) above this counts as running (default 5). */
     runThreshold?: number;
+    /** weather: the folder of the forecast script (default 0_userdata.0.wetter.), own sensor datapoints ("-" = none) and the history instance. */
+    weatherBase?: string;
+    weatherIds?: Partial<Record<'temp' | 'dewpoint' | 'humidity' | 'pressure' | 'wind' | 'rain' | 'pm25' | 'illumination', string>>;
+    historyInstance?: string;
+    /** weather: the tile's background follows the current weather. */
+    weatherBackground?: boolean;
     /** robot: the object with the robot vacuum behaviour it controls. */
     robotId?: string;
     /** player: the squeezeboxrpc player (squeezeboxrpc.0.Players.<Name>) and how many preset buttons it shows. */

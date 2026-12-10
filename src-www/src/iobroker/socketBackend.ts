@@ -1,5 +1,5 @@
 import { Connection } from '@iobroker/socket-client';
-import type { Backend, DatapointInfo, EnumInfo, FileStore, InstanceInfo, StateInfo, StateValue } from './backend';
+import type { Backend, DatapointInfo, EnumInfo, FileStore, HistoryOptions, InstanceInfo, StateInfo, StateValue } from './backend';
 import { objectName } from './backend';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
@@ -87,7 +87,7 @@ export class SocketBackend implements Backend {
         return this.defaultHistory;
     }
 
-    async getHistory(id: string, opts: { start: number; end: number; step: number; instance?: string }) {
+    async getHistory(id: string, opts: HistoryOptions) {
         const instance = opts.instance?.trim() || (await this.historyInstance());
         try {
             const res = await this.conn.getHistory(id, {
@@ -95,7 +95,7 @@ export class SocketBackend implements Backend {
                 start: opts.start,
                 end: opts.end,
                 step: opts.step,
-                aggregate: 'max',
+                aggregate: opts.aggregate ?? 'max',
                 ignoreNull: true,
             });
             return (res ?? []).map(r => ({ ts: r.ts, val: r.val }));

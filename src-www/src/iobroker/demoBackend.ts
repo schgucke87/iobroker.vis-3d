@@ -1,5 +1,6 @@
 import { DEMO_METERS, demoMeterHistory } from './demoMeters';
-import type { Backend, DatapointInfo, EnumInfo, InstanceInfo, StateInfo, StateValue } from './backend';
+import { DEMO_WEATHER_BASE, DEMO_WEATHER_SENSORS, demoWeatherHistory, demoWeatherScript, demoWeatherValue, isDemoWeather } from './demoWeather';
+import type { Backend, DatapointInfo, EnumInfo, HistoryOptions, InstanceInfo, StateInfo, StateValue } from './backend';
 import { DemoRobot, demoRobotStates } from './demoRobot';
 import { DemoPlayer, demoLmsQuery, demoPlayerStates } from './demoPlayer';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
@@ -144,6 +145,13 @@ const POINTS: DemoPoint[] = [
     P('energie.zaehler_waermepumpe', 'Zählerstand Wärmepumpe', 'value.energy.consumed', 'number', 0, '', 'Energie', { unit: 'Wh', write: false }),
     // the current hour of the daswetter adapter (weather simulation); writable here to try out weather
     ...weatherHour('daswetter.0.location_1.ForecastHourly.Current'),
+    // a local weather station and the folder of its forecast script (see demoWeather)
+    P('wetterstation.temperatur', 'Wetterstation Temperatur', 'value.temperature', 'number', 10, '', 'Wetter', { unit: '°C', write: false }),
+    P('wetterstation.luftfeuchte', 'Wetterstation Luftfeuchte', 'value.humidity', 'number', 70, '', 'Wetter', { unit: '%', write: false }),
+    P('wetterstation.wind', 'Wetterstation Windgeschwindigkeit', 'value.speed.wind', 'number', 8, '', 'Wetter', { unit: 'km/h', write: false }),
+    ...Object.entries(demoWeatherScript()).map(([k, v]) =>
+        P(`wetter.${k}`, k.replace(/_/g, ' '), typeof v === 'boolean' ? 'indicator.alarm' : typeof v === 'number' ? 'value' : 'text', typeof v as DemoPoint['type'], v, '', '', { write: false }),
+    ),
     // a robot vacuum shaped like the Dreame adapter's (see demoRobot)
     ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write, ...(r.states ? { states: r.states } : {}) })),
     ...demoPlayerStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write })),
@@ -211,6 +219,7 @@ export class DemoBackend implements Backend {
             this.states.set(p.id, { val: p.val, ack: true, ts, lc: ts });
         }
         this.meters();
+        this.weather();
         setInterval(() => this.drift(), 4000);
         this.robot = new DemoRobot(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
         this.player = new DemoPlayer(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
@@ -248,6 +257,13 @@ export class DemoBackend implements Backend {
         this.set('demo.0.energie.batterie_soc', soc);
         this.set('demo.0.energie.netz', house + battery - pv);
         this.meters();
+        this.weather();
+    }
+
+    private weather() {
+        const now = Date.now();
+        for (const [k, id] of Object.entries(DEMO_WEATHER_SENSORS)) this.set(id, demoWeatherValue(k as keyof typeof DEMO_WEATHER_SENSORS, now));
+        for (const [k, v] of Object.entries(demoWeatherScript(now))) if (this.states.get(DEMO_WEATHER_BASE + k)?.val !== v) this.set(DEMO_WEATHER_BASE + k, v);
     }
 
     private meters() {
@@ -258,7 +274,8 @@ export class DemoBackend implements Backend {
         }
     }
 
-    async getHistory(id: string, opts: { start: number; end: number; step: number }) {
+    async getHistory(id: string, opts: HistoryOptions) {
+        if (isDemoWeather(id)) return demoWeatherHistory(id, opts.start, opts.end, opts.step, opts.aggregate);
         return demoMeterHistory(id, opts.start, opts.end, opts.step);
     }
 

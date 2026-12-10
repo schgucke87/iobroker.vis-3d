@@ -135,6 +135,14 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Pause, Hauptwäsche, Fertig …), als An/Aus oder als Leistung einer Mess-Steckdose (über Schwellwert = läuft).
     Restlaufzeit in Sekunden, Minuten, Stunden, „1:25“, [h, m], ISO-Dauer oder als Endzeitpunkt; der Designer zeigt,
     was erkannt wird. 1×1 nur Symbol + Restzeit, ab 2 Spalten mit Endzeit und Programm, ab 2 Zeilen mit Ring.
+  - *Wetterstation* im Menü und in den Favoriten: liest die Werte eines lokalen Wetterskripts (Standard-Ordner
+    `0_userdata.0.wetter.` – Ist-Wetter mit Symbol, Prognose, Temperatur- und Drucktendenz, Regen heute, Warnungen wie
+    Frost/Sturm/Starkregen) und die Sensoren der Station (Temperatur, Feuchte, Wind, optional Regenzähler, Luftdruck,
+    Taupunkt, Feinstaub, Helligkeit). Ein Tipp öffnet den **Verlauf aus dem History-Adapter** für Tag/Woche/Monat/Jahr –
+    ein Diagramm je Messgröße (Temperatur mit Taupunkt und Tiefst-/Höchstwert-Fläche, Regen als Menge je
+    Stunde/Tag/Monat aus dem Zähler), mit gemeinsamem Fadenkreuz, min/Ø/max und Blättern. Optional passt sich der
+    **Hintergrund dem Wetter** an (sonnig, heiter, bewölkt, Regen, Gewitter, Schnee, Nebel, Nacht).
+    3×2 zeigt alles, 2×2 das Wichtigste, 1×1 Symbol und Temperatur.
   - *Menüs direkt in der Ansicht bearbeiten*: Objekt-, Raum- und Tür-Menüs (eigene Elemente) sowie die Favoriten haben
     in der Ansicht einen **✎**, der den Menü-Designer öffnet. „Fertig“ speichert ins Projekt – dabei wird der neueste
     gespeicherte Stand gelesen, damit Änderungen aus dem Editor auf einem anderen Gerät erhalten bleiben. Abschaltbar
