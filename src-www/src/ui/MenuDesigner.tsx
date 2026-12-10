@@ -7,6 +7,8 @@ import { uid } from '../model/ops';
 import { StateIdField } from './Datapoints';
 import { WeatherItemProps } from './WeatherSettings';
 import { FloorsItemProps } from './HomeScreen';
+import { GroupItemProps } from './MenuGroups';
+import { settleItems } from '../model/menuGroups';
 import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
 import { blockedAsMixedContent, DEFAULT_CAMERA_INSTANCE } from './CameraView';
 import { useConnection, useStateValue } from '../iobroker/connect';
@@ -30,6 +32,9 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     appliance: { label: 'Haushaltsgerät', icon: '🫧', w: 2, h: 1 },
     weather: { label: 'Wetterstation', icon: '🌦️', w: 3, h: 2 },
     floors: { label: 'Stockwerke', icon: '🏢', w: 2, h: 2 },
+    group: { label: 'Gruppe', icon: '🗂️', w: 3, h: 2 },
+    folder: { label: 'Ordner', icon: '📁', w: 1, h: 1 },
+    heading: { label: 'Überschrift', icon: '🔤', w: 99, h: 1 },
 };
 
 type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
@@ -105,7 +110,8 @@ export function MenuDesigner({
     }, [onClose]);
 
     const items = menu.items;
-    const setItems = (next: MenuItem[]) => onChange({ items: next });
+    // groups follow their widgets in height; what a grown group covers moves aside
+    const setItems = (next: MenuItem[]) => onChange({ items: settleItems(next, menu.cols) });
     const updateItem = (id: string, patch: Partial<MenuItem>) => setItems(items.map(i => (i.id === id ? { ...i, ...patch } : i)));
     const add = (kind: MenuItemKind) => {
         const k = MENU_KINDS[kind];
@@ -126,6 +132,8 @@ export function MenuDesigner({
             ...(kind === 'appliance' ? { label: 'Waschmaschine', appliance: 'washer' as const } : {}),
             ...(kind === 'weather' ? { label: 'Wetter' } : {}),
             ...(kind === 'floors' ? { label: 'Stockwerke', icon: '🏢' } : {}),
+            ...(kind === 'group' ? { label: 'Gruppe', children: [] } : {}),
+            ...(kind === 'folder' ? { label: 'Ordner', icon: '📁', children: [], childCols: 3 } : {}),
             ...(kind === 'robot' ? { robotId: robotObjects(useEditor.getState().project)[0]?.id } : {}),
             ...(kind === 'camera' ? { camSource: 'cameras' as const, camInstance: DEFAULT_CAMERA_INSTANCE, camInterval: 2 } : {}),
         };
@@ -256,6 +264,9 @@ export function MenuDesigner({
                             <ItemProps
                                 item={current}
                                 onChange={patch => updateItem(current.id, patch)}
+                                siblings={items}
+                                cols={menu.cols}
+                                onItems={setItems}
                                 onDelete={() => {
                                     setItems(items.filter(i => i.id !== current.id));
                                     setSel(null);
@@ -432,9 +443,16 @@ export function ItemProps({
     onDelete,
     onDuplicate,
     onFavorite,
+    siblings,
+    cols,
+    onItems,
 }: {
     item: MenuItem;
     onChange: (p: Partial<MenuItem>) => void;
+    /** The menu's items (groups take widgets out of it). */
+    siblings?: MenuItem[];
+    cols?: number;
+    onItems?: (items: MenuItem[]) => void;
     onDelete: () => void;
     onDuplicate: () => void;
     onFavorite?: () => void;
@@ -487,13 +505,15 @@ export function ItemProps({
             {i.kind === 'appliance' && <ApplianceItemProps item={i} onChange={onChange} />}
             {i.kind === 'weather' && <WeatherItemProps item={i} onChange={onChange} />}
             {i.kind === 'floors' && <FloorsItemProps item={i} onChange={onChange} />}
+            {(i.kind === 'group' || i.kind === 'folder') && siblings && onItems && <GroupItemProps item={i} onChange={onChange} siblings={siblings} cols={cols ?? 3} onItems={onItems} />}
+            {i.kind === 'heading' && <div className="hint-small">Eine Überschrift über die Widgets darunter – am besten über die ganze Breite.</div>}
             {i.kind === 'health' && (
                 <div className="hint-small">
                     Zeigt, ob es technische Probleme gibt (Adapter gestoppt, Geräte offline, Batterien schwach, Gerätefehler). Tippen öffnet die
                     Liste. Einstellungen unter Stil → Systemstatus.
                 </div>
             )}
-            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && i.kind !== 'appliance' && i.kind !== 'weather' && i.kind !== 'floors' && (
+            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && i.kind !== 'appliance' && i.kind !== 'weather' && i.kind !== 'floors' && i.kind !== 'group' && i.kind !== 'folder' && i.kind !== 'heading' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}
@@ -538,10 +558,12 @@ export function ItemProps({
                     <Num label="Schritt" value={i.step} fallback={1} step={0.1} onChange={step => onChange({ step: step > 0 ? step : 1 })} />
                 </>
             )}
-            <label className="field compact">
-                <span>Farbe</span>
-                <input type="color" value={i.color ?? '#3d7be0'} onChange={e => onChange({ color: e.target.value })} />
-            </label>
+            {i.kind !== 'group' && i.kind !== 'heading' && (
+                <label className="field compact">
+                    <span>Farbe</span>
+                    <input type="color" value={i.color ?? '#3d7be0'} onChange={e => onChange({ color: e.target.value })} />
+                </label>
+            )}
             <VisibilityProps item={i} onChange={onChange} />
             <div className="row">
                 {onFavorite && (

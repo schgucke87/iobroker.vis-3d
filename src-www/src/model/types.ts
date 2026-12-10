@@ -269,7 +269,7 @@ export interface MenuDef {
     autoCols?: boolean;
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors' | 'group' | 'folder' | 'heading';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -342,6 +342,14 @@ export interface MenuItem {
     playerId?: string;
     /** player: choose the player in the tile (generic widget); `playerId` is then only the start player. */
     playerPick?: boolean;
+    /** group / folder: the widgets inside (a group's grid is as wide as the group, a folder's popup `childCols` wide). */
+    children?: MenuItem[];
+    /** folder: columns of its popup (default 3). */
+    childCols?: number;
+    /** group / folder: false hides the summary ("2 von 5 an", "Ø 21,4 °C"). */
+    groupSummary?: boolean;
+    /** group / folder: a button that switches off all switches inside. */
+    groupAllOff?: boolean;
     presets?: number;
     /** camera: source and its settings. */
     camSource?: CameraSource;

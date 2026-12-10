@@ -6,6 +6,7 @@ import { DemoBackend } from './demoBackend';
 import type { Project } from '../model/types';
 import { behaviorStateIds, menuItemIds } from '../model/behaviors';
 import { weatherIds } from '../model/weather';
+import { homePages } from '../model/menuTarget';
 
 /**
  * Chooses the data source at startup:
@@ -230,5 +231,7 @@ export function projectStateIds(p: Project): Set<string> {
     energyStateIds(p.style?.energy).forEach(id => ids.add(id));
     // the favourites menu is always on screen: its buttons show the current state
     for (const i of p.style?.favorites?.items ?? []) menuItemIds(i).forEach(id => ids.add(id));
+    // the widget start page (all registers, so switching between them shows current values at once)
+    if (p.style?.home?.mode === 'widgets') for (const pg of homePages(p.style.home)) for (const i of pg.menu.items) menuItemIds(i).forEach(id => ids.add(id));
     return ids;
 }

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.63.0",
+    "version": "0.64.0",
     "news": {
+      "0.64.0": {
+        "en": "Grouping widgets: group (frame with summary and 'all off'), folder (tile → popup) and heading; start page widgets are now subscribed even when not in the favourites",
+        "de": "Widgets gruppieren: Gruppe (Rahmen mit Zusammenfassung und „Alle aus“), Ordner (Kachel → Popup) und Überschrift; Startseiten-Widgets werden jetzt auch ohne Favoriten live abonniert"
+      },
       "0.63.0": {
         "en": "Start page with registers: several widget pages as tabs (also by swiping), managed in Gestaltung and right in the view",
         "de": "Startseite mit Registern: mehrere Widget-Seiten als Reiter (auch per Wischen), verwaltbar unter Gestaltung und direkt in der Ansicht"
@@ -78,10 +82,6 @@
       "0.51.2": {
         "en": "System plan: clearer suggestion with columns per adapter category and right-angled lines",
         "de": "Systemplan: übersichtlicherer Vorschlag mit Spalten nach Adapter-Art und rechtwinkligen Linien"
-      },
-      "0.51.1": {
-        "en": "System plan: no more flicker when the scroll bar appears",
-        "de": "Systemplan: kein Flackern mehr, wenn die Scrollleiste erscheint"
       }
     },
     "titleLang": {

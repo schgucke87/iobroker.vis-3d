@@ -12,6 +12,7 @@ import { formatMeasurement, itemVisible, MODE_INFO, menuButtonValue, nextThermos
 import { numberOf } from '../model/roomSensors';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { normalizeValue } from '../iobroker/backend';
+import { FolderTile, GroupTile, HeadingTile } from './MenuGroups';
 import { useEditor } from '../model/store';
 import { PlayerTile } from './PlayerTile';
 import { RobotMenuExtras, RobotTile, robotMenu, useRobotPick } from '../view3d/RobotControl';
@@ -207,7 +208,7 @@ export function useItemVisible(i: MenuItem | undefined): boolean {
 }
 
 /** One grid cell; an element hidden by its datapoint leaves its place empty, so the others do not move. */
-function MenuCell({ item: i, live }: { item: MenuItem; live: boolean }) {
+export function MenuCell({ item: i, live }: { item: MenuItem; live: boolean }) {
     if (!useItemVisible(i)) return null;
     return (
         <div style={itemStyle(i)} className="menu-cell">
@@ -263,6 +264,12 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
             return <WeatherTile item={i} live={live} />;
         case 'floors':
             return <FloorsTile item={i} live={live} />;
+        case 'group':
+            return <GroupTile item={i} live={live} />;
+        case 'folder':
+            return <FolderTile item={i} live={live} />;
+        case 'heading':
+            return <HeadingTile item={i} />;
         case 'health':
             return <HealthTile label={i.label} live={live} rows={i.h} />;
         case 'text':

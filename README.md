@@ -237,6 +237,16 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Ansicht: „＋“ neben den Reitern legt ein Register an, ✎ bearbeitet das gezeigte (dort auch „Register löschen“). Die
   bisherige einzelne Seite wird beim zweiten Register zur „Übersicht“. Kommt die App (installierte Web-App oder Tab) nach mindestens einer Minute im
   Hintergrund wieder nach vorn, öffnet sie wie bei einem Neustart wieder die Startseite – nicht die zuletzt gezeigte 3D-Ansicht.
+- **Widgets gruppieren** (in allen Menüs, den Favoriten und auf der Startseite):
+  - **Gruppe**: ein Rahmen mit Symbol, Überschrift und Zusammenfassung („2 von 5 an“, „Ø 21,4 °C“ aus den Messwerten in °C
+    und Thermostaten), optional mit Taste **„Alle aus“** für die Schalter darin. Die Höhe richtet sich nach dem Inhalt;
+    auf schmalen Geräten bleibt die Gruppe zusammen, ihre Widgets rücken innerhalb nach
+  - **Ordner**: eine Kachel mit Symbol, Name und Zusammenfassung (blau, solange etwas an ist); antippen öffnet die
+    Widgets als Popup – spart Platz, gut fürs Handy. Ab 2 Spalten Breite optional mit ⏻ „Alle aus“
+  - **Überschrift**: eine Zeile mit Symbol und Titel über die Widgets darunter
+  - Im Designer: „✎ Inhalt gestalten“ öffnet einen eigenen Designer für die Widgets der Gruppe bzw. des Ordners;
+    „Widgets aus diesem Menü hineinlegen …“ verschiebt vorhandene Widgets hinein (Anordnung bleibt), „auflösen“ holt sie
+    zurück. Gruppe und Ordner lassen sich ineinander umwandeln (Darstellung)
 - **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
   Ansicht immer oben links unter den Schnellschaltern steht (im Editor unten links) und sich einklappen lässt
 - **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei

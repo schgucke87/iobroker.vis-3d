@@ -5,6 +5,7 @@
 import type { MenuDef, MenuItem } from './types';
 import { freeMenuCell } from './behaviors';
 import { uid } from './ops';
+import { fitGroup } from './menuGroups';
 
 /** The same widget (kind, label and datapoint), so it is not copied twice. */
 export const sameWidget = (a: MenuItem, b: MenuItem) => a.kind === b.kind && a.label === b.label && (a.stateId ?? '') === (b.stateId ?? '') && (a.playerId ?? '') === (b.playerId ?? '');
@@ -30,7 +31,9 @@ export function reflowItems(items: MenuItem[], cols: number): MenuItem[] {
     const placed: MenuItem[] = [];
     for (const it of [...items].sort((a, b) => a.y - b.y || a.x - b.x)) {
         const w = it.w * 2 > cols ? cols : it.w;
-        placed.push({ ...it, w, ...freeMenuCell(placed, cols, w, it.h) });
+        // a group narrower than designed: its widgets re-packed inside, its height following them
+        const sized = it.kind === 'group' && w !== it.w ? fitGroup(it, w) : { ...it, w };
+        placed.push({ ...sized, ...freeMenuCell(placed, cols, w, sized.h) });
     }
     return placed;
 }
