@@ -426,6 +426,8 @@ const OPENING_EXPLODE_DELAY = 1600;
 
 function ViewerApp() {
     useHomeOnResume();
+    // the widget start page open: the 3D view's panels step aside (only the building shows through it)
+    const homeOpen = useHomeScreen(st => st.visible);
     // on opening, as the project wants it (default: the whole building first, as after "Gebäude",
     // then the storeys move apart – unless the user picked something in the meantime)
     useEffect(() => {
@@ -456,7 +458,7 @@ function ViewerApp() {
         return () => clearTimeout(t);
     }, []);
     return (
-        <div className="viewer">
+        <div className={`viewer${homeOpen ? ' home-open' : ''}`}>
             <Scene3D editable={false} />
             <FloorNav />
             {/* top left: the quick switches, the favourites below them */}

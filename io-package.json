@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.66.0",
+    "version": "0.67.0",
     "news": {
+      "0.67.0": {
+        "en": "Start page: adjustable background transparency (3D building shows through, optionally blurred)",
+        "de": "Startseite: Transparenz des Hintergrunds einstellbar (3D-Gebäude scheint durch, optional weichgezeichnet)"
+      },
       "0.66.0": {
         "en": "System status: hide problems for good (🚫, also in the system plan), filter 'hidden' with 'show again'",
         "de": "Systemstatus: Meldungen für immer ausblenden (🚫, auch im Systemplan), Filter „Ausgeblendet“ mit „Wieder anzeigen“"
@@ -78,10 +82,6 @@
       "0.54.0": {
         "en": "System status: optionally report only problems covered by the system plan; per-node 'report in system status' option",
         "de": "Systemstatus: optional nur Probleme melden, die im Systemplan eingerichtet sind; Haken „Im Systemstatus melden“ je Knoten"
-      },
-      "0.53.0": {
-        "en": "New appliance widget (washing machine, dryer, dishwasher) with remaining time, end time, progress and program",
-        "de": "Neues Widget Haushaltsgerät (Waschmaschine, Trockner, Spülmaschine) mit Restlaufzeit, Endzeit, Fortschritt und Programm"
       }
     },
     "titleLang": {

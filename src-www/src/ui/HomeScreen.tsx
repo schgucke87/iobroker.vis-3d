@@ -113,6 +113,15 @@ function addRegisterInView() {
     openMenuEditor({ kind: 'home', page: id });
 }
 
+/** The page's background: opacity (the 3D view shows through) and blur, as CSS variables. */
+export function homeBackground(home: { bgOpacity?: number; bgBlur?: boolean } | undefined): CSSProperties | undefined {
+    const a = Math.max(0, Math.min(100, home?.bgOpacity ?? 100));
+    if (a >= 100) return undefined;
+    // blurred more the more of the 3D view shows (none when fully covered)
+    const blur = home?.bgBlur === false ? 0 : Math.round(4 + (100 - a) / 10);
+    return { '--home-bg-a': `${a}%`, '--home-blur': `${blur}px` } as CSSProperties;
+}
+
 /** The register shown: the chosen one while it exists, else the first. */
 function useHomePage() {
     const home = useEditor(s => s.project.style?.home);
@@ -160,7 +169,7 @@ export function HomeDashboard() {
         if (next) show(next.id);
     };
     return (
-        <div className={`home-dash${visible ? ' visible' : ''}`} aria-hidden={!visible} inert={!visible}>
+        <div className={`home-dash${visible ? ' visible' : ''}`} style={homeBackground(home)} aria-hidden={!visible} inert={!visible}>
             <div className="home-dash-inner" {...swipeHandlers(go)}>
                 <header className="home-dash-head">
                     <div className="home-dash-title">
@@ -372,6 +381,24 @@ export function HomeSettings() {
                 <span>Überschrift</span>
                 <input value={homeTitle(home)} onChange={e => useEditor.getState().updateStyle({ home: { ...withHomePages(home, pages), title: e.target.value } })} />
             </label>
+            <label className="field compact home-bg-field" title="Wie stark der Hintergrund der Startseite deckt – darunter scheint die 3D-Ansicht durch">
+                <span>Hintergrund</span>
+                <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    step={5}
+                    value={home?.bgOpacity ?? 100}
+                    onChange={e => set({ bgOpacity: Number(e.target.value) >= 100 ? undefined : Number(e.target.value) })}
+                />
+                <span className="home-bg-value">{home?.bgOpacity ?? 100} %</span>
+            </label>
+            {(home?.bgOpacity ?? 100) < 100 && (
+                <label className="field check">
+                    <input type="checkbox" checked={home?.bgBlur !== false} onChange={e => set({ bgBlur: e.target.checked ? undefined : false })} />
+                    <span>3D dahinter weichzeichnen</span>
+                </label>
+            )}
             <div className="home-pages">
                 <span className="hint-small">Register{pages.length > 1 ? ` (${pages.length})` : ' – mit einem zweiten erscheinen oben Reiter'}</span>
                 {pages.map((x, k) => (

@@ -1580,7 +1580,9 @@ body.robot-picking canvas { cursor: crosshair !important; }
 /* widget start page (Gestaltung → Startbildschirm: 2D) over the 3D view */
 .home-dash {
     position: absolute; inset: 0; z-index: 20; overflow: auto;
-    background: radial-gradient(120% 80% at 50% 0%, var(--surface) 0%, var(--bg) 70%);
+    --home-bg-a: 100%; --home-blur: 0px;
+    background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--surface) var(--home-bg-a), transparent) 0%, color-mix(in srgb, var(--bg) var(--home-bg-a), transparent) 70%);
+    -webkit-backdrop-filter: blur(var(--home-blur)); backdrop-filter: blur(var(--home-blur));
     opacity: 0; visibility: hidden; transform: scale(1.03); pointer-events: none;
     transition: opacity 0.45s ease, transform 0.45s ease, visibility 0s linear 0.45s;
 }
@@ -1705,3 +1707,9 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .health-item .health-detail, .health-item .health-source { padding-right: 40px; }
 .health-item.hidden { border-left-color: var(--border); }
 .health-item.hidden .health-title { color: var(--muted); }
+
+/* Start page background setting (Gestaltung) */
+.home-bg-field input[type='range'] { flex: 1; width: auto; min-width: 0; }
+.home-bg-field .home-bg-value { flex: none; width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+/* behind a see-through start page only the building shows, not the 3D view's panels */
+.viewer.home-open .viewer-left, .viewer.home-open .floor-nav { visibility: hidden; }

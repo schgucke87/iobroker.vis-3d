@@ -567,6 +567,10 @@ export interface HomeScreen {
     mode?: '3d' | 'widgets';
     /** Heading of the widget start page (default: "Zuhause"). */
     title?: string;
+    /** Opacity of the widget page's background in % (default 100); below it the 3D view shows through. */
+    bgOpacity?: number;
+    /** false: the 3D view behind a see-through background is not blurred. */
+    bgBlur?: boolean;
     /** The registers (tabs) of the widget start page; the menu's title and icon name the tab. */
     pages?: HomePage[];
     /** Before registers: the only widget page (read as the first register). */

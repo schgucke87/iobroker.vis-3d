@@ -237,6 +237,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Ansicht: „＋“ neben den Reitern legt ein Register an, ✎ bearbeitet das gezeigte (dort auch „Register löschen“). Die
   bisherige einzelne Seite wird beim zweiten Register zur „Übersicht“. Kommt die App (installierte Web-App oder Tab) nach mindestens einer Minute im
   Hintergrund wieder nach vorn, öffnet sie wie bei einem Neustart wieder die Startseite – nicht die zuletzt gezeigte 3D-Ansicht.
+  **Hintergrund**: ein Regler (0–100 %) stellt ein, wie stark der Hintergrund der Startseite deckt – darunter scheint das
+  3D-Gebäude durch (die Bedienleisten der 3D-Ansicht treten dabei zurück). Wahlweise wird das Gebäude dahinter
+  weichgezeichnet, damit die Widgets gut lesbar bleiben.
 - **Widgets gruppieren** (in allen Menüs, den Favoriten und auf der Startseite):
   - **Gruppe**: ein Rahmen mit Symbol, Überschrift und Zusammenfassung („2 von 5 an“, „Ø 21,4 °C“ aus den Messwerten in °C
     und Thermostaten), optional mit Taste **„Alle aus“** für die Schalter darin. Die Höhe richtet sich nach dem Inhalt;
