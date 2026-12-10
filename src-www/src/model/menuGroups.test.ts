@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MenuItem } from './types';
-import { dissolveGroup, fitGroup, groupStats, groupSummary, moveIntoGroup, settleItems } from './menuGroups';
+import { dissolveGroup, dropCell, dropContainer, fitGroup, groupStats, groupSummary, moveIntoGroup, sendOutOfGroup, settleItems } from './menuGroups';
 import { reflowItems } from './menuLayout';
 import { menuItemIds } from './behaviors';
 
@@ -47,5 +47,25 @@ describe('widget groups', () => {
         const flowed = reflowItems([fitGroup(group([it_('a', 0, 0), it_('b', 2, 0)], { w: 3 })), it_('x', 3, 0)], 2);
         expect(flowed[0]).toMatchObject({ w: 2, h: 2 });
         expect(flowed[0].children!.map(c => c.x)).toEqual([0, 1]);
+    });
+    it('drag and drop: the container under the middle, a free place inside, and back out', () => {
+        const g = fitGroup(group([it_('a', 0, 0)], { x: 0, y: 1 }));
+        const f: MenuItem = { id: 'f', kind: 'folder', label: 'Ordner', x: 3, y: 0, w: 1, h: 1, children: [] };
+        const x = it_('x', 0, 4);
+        const items = [g, f, x];
+        expect(dropContainer(items, { ...x, x: 3, y: 0 })?.id).toBe('f');
+        expect(dropContainer(items, { ...x, x: 1, y: 2 })?.id).toBe('g');
+        expect(dropContainer(items, { ...x, x: 5, y: 5 })).toBeNull();
+        expect(dropContainer(items, { ...f, x: 0, y: 1 })).toBeNull(); // containers do not go into containers
+        // dropped next to "a" in the group's widget row (row 2 of the menu = row 0 inside)
+        const cell = dropCell(g, { ...x, x: 1, y: 2 });
+        expect(cell).toEqual({ x: 1, y: 0 });
+        expect(dropCell(g, { ...x, x: 0, y: 2 })).toBeNull(); // taken by "a"
+        const moved = moveIntoGroup(items, 'g', ['x'], 4, cell);
+        expect(moved.find(i => i.id === 'g')!.children!.map(c => [c.id, c.x, c.y])).toEqual([['a', 0, 0], ['x', 1, 0]]);
+        expect(moved.some(i => i.id === 'x')).toBe(false);
+        const back = sendOutOfGroup(moved, 'g', 'x', 4);
+        expect(back.find(i => i.id === 'g')!.children!.map(c => c.id)).toEqual(['a']);
+        expect(back.find(i => i.id === 'x')).toBeTruthy();
     });
 });

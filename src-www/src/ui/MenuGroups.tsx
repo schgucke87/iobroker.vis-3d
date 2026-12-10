@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import type { MenuItem } from '../model/types';
 import { setStateValue, useConnection } from '../iobroker/connect';
-import { childRows, dissolveGroup, fitGroup, groupStats, groupSummary, groupSwitches, isContainer, moveIntoGroup } from '../model/menuGroups';
+import { childRows, dissolveGroup, fitGroup, groupStats, groupSummary, groupSwitches, isContainer, moveIntoGroup, sendOutOfGroup } from '../model/menuGroups';
 import { normalizeValue } from '../iobroker/backend';
 import { MenuCell, useObjectMenu } from './ObjectMenu';
 import { MenuDesigner } from './MenuDesigner';
@@ -188,8 +188,8 @@ export function GroupItemProps({
             </div>
             <div className="hint-small">
                 {folder
-                    ? 'Der Ordner zeigt nur eine Kachel mit Zusammenfassung; antippen öffnet seine Widgets als Popup – spart Platz, gut fürs Handy.'
-                    : 'Die Gruppe ist so breit wie ihr Rahmen; ihre Höhe richtet sich nach den Widgets darin (plus eine Zeile für die Überschrift). Auf schmalen Geräten rücken die Widgets innerhalb der Gruppe nach.'}
+                    ? 'Der Ordner zeigt nur eine Kachel mit Zusammenfassung; antippen öffnet seine Widgets als Popup – spart Platz, gut fürs Handy. Widgets lassen sich auch direkt auf den Ordner ziehen.'
+                    : 'Die Gruppe ist so breit wie ihr Rahmen; ihre Höhe richtet sich nach den Widgets darin (plus eine Zeile für die Überschrift). Auf schmalen Geräten rücken die Widgets innerhalb der Gruppe nach. Widgets lassen sich auch direkt in die Gruppe ziehen.'}
             </div>
             {design && (
                 <MenuDesigner
@@ -208,6 +208,8 @@ export function GroupItemProps({
                         onChange(folder ? patch : fitGroup({ ...i, ...patch }));
                     }}
                     onClose={() => setDesign(false)}
+                    onSendOut={c => onItems(sendOutOfGroup(siblings, i.id, c.id, cols))}
+                    sendOutLabel="Zurück ins Menü"
                 />
             )}
         </>

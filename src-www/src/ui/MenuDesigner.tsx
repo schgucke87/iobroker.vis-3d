@@ -8,7 +8,7 @@ import { StateIdField } from './Datapoints';
 import { WeatherItemProps } from './WeatherSettings';
 import { FloorsItemProps } from './HomeScreen';
 import { GroupItemProps } from './MenuGroups';
-import { settleItems } from '../model/menuGroups';
+import { dropCell, dropContainer, moveIntoGroup, settleItems } from '../model/menuGroups';
 import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
 import { blockedAsMixedContent, DEFAULT_CAMERA_INSTANCE } from './CameraView';
 import { useConnection, useStateValue } from '../iobroker/connect';
@@ -84,6 +84,8 @@ export function MenuDesigner({
     intro,
     maxCols = 6,
     tools,
+    onSendOut,
+    sendOutLabel = 'Zurück ins Menü',
 }: {
     menu: MenuDef;
     onChange: (m: Partial<MenuDef>) => void;
@@ -97,6 +99,9 @@ export function MenuDesigner({
     maxCols?: number;
     /** Extra controls below the heading (e.g. the start page's). */
     tools?: ReactNode;
+    /** Designing a group's / folder's widgets: sends one back into the menu around it. */
+    onSendOut?: (item: MenuItem) => void;
+    sendOutLabel?: string;
 }) {
     const [sel, setSel] = useState<string | null>(menu.items[0]?.id ?? null);
     const [drag, setDrag] = useState<Drag | null>(null);
@@ -162,6 +167,13 @@ export function MenuDesigner({
         const d = dragRef.current;
         if (!d) return;
         setDrag(null);
+        // dropped onto a group or folder: into it
+        const into = d.mode === 'move' ? dropContainer(items, d.cur) : null;
+        if (into) {
+            setItems(moveIntoGroup(items, into.id, [d.id], menu.cols, dropCell(into, d.cur)));
+            setSel(into.id);
+            return;
+        }
         // dropped onto another element: back to where it was
         if (!overlaps(d.cur, items) && (d.cur.x !== d.start.x || d.cur.y !== d.start.y || d.cur.w !== d.start.w || d.cur.h !== d.start.h)) updateItem(d.id, d.cur);
     };
@@ -174,6 +186,7 @@ export function MenuDesigner({
     };
 
     const current = items.find(i => i.id === sel) ?? null;
+    const dropTarget = drag?.mode === 'move' ? dropContainer(items, drag.cur) : null;
     return (
         <div className="modal-backdrop" onPointerDown={e => e.target === e.currentTarget && onClose()}>
             <div className="menu-designer">
@@ -242,7 +255,7 @@ export function MenuDesigner({
                                 {shown.map(i => (
                                     <div
                                         key={i.id}
-                                        className={`md-item ${sel === i.id ? 'selected' : ''} ${drag?.id === i.id && overlaps(i, items) ? 'blocked' : ''}`}
+                                        className={`md-item ${sel === i.id ? 'selected' : ''} ${drag?.id === i.id && overlaps(i, items) && !dropTarget ? 'blocked' : ''} ${dropTarget?.id === i.id ? 'drop-target' : ''} ${drag?.id === i.id && dropTarget ? 'dropping' : ''}`}
                                         style={{ left: i.x * stepX, top: i.y * stepY, width: i.w * stepX - MENU_CELL.gap, height: i.h * stepY - MENU_CELL.gap }}
                                         onPointerDown={e => begin(e, i, 'move')}
                                     >
@@ -272,6 +285,15 @@ export function MenuDesigner({
                                     setSel(null);
                                 }}
                                 onFavorite={favorites ? undefined : () => addToFavorites(current)}
+                                onSendOut={
+                                    onSendOut
+                                        ? () => {
+                                              onSendOut(current);
+                                              setSel(null);
+                                          }
+                                        : undefined
+                                }
+                                sendOutLabel={sendOutLabel}
                                 onDuplicate={() => {
                                     const cell = freeMenuCell(items, menu.cols, current.w, current.h);
                                     const copy = { ...current, id: uid('mi'), ...cell };
@@ -446,8 +468,12 @@ export function ItemProps({
     siblings,
     cols,
     onItems,
+    onSendOut,
+    sendOutLabel,
 }: {
     item: MenuItem;
+    onSendOut?: () => void;
+    sendOutLabel?: string;
     onChange: (p: Partial<MenuItem>) => void;
     /** The menu's items (groups take widgets out of it). */
     siblings?: MenuItem[];
@@ -578,6 +604,11 @@ export function ItemProps({
                     </button>
                 )}
                 <button onClick={onDuplicate}>Duplizieren</button>
+                {onSendOut && (
+                    <button onClick={onSendOut} title="Das Widget aus der Gruppe bzw. dem Ordner nehmen und ins Menü drumherum legen">
+                        ↩ {sendOutLabel}
+                    </button>
+                )}
                 <button className="danger" onClick={onDelete}>
                     Löschen
                 </button>

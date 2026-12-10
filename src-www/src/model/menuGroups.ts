@@ -48,8 +48,37 @@ export function settleItems(items: MenuItem[], cols: number): MenuItem[] {
     return items.map(i => out.find(o => o.id === i.id)!);
 }
 
-/** Widgets moved into a group (keeping their arrangement), taken out of the menu. */
-export function moveIntoGroup(items: MenuItem[], groupId: string, ids: string[], cols: number): MenuItem[] {
+/** The container a widget dragged to `cur` is dropped into: the group or folder under its middle (never itself or another container). */
+export function dropContainer(items: MenuItem[], cur: MenuItem): MenuItem | null {
+    if (isContainer(cur)) return null;
+    const cx = cur.x + cur.w / 2;
+    const cy = cur.y + cur.h / 2;
+    return items.find(c => c.id !== cur.id && isContainer(c) && cx > c.x && cx < c.x + c.w && cy > c.y && cy < c.y + c.h) ?? null;
+}
+
+/** Where a widget dropped at `cur` sits inside group `g` (below its heading row), if that place is free. */
+export function dropCell(g: MenuItem, cur: MenuItem): { x: number; y: number } | null {
+    if (g.kind !== 'group') return null;
+    const w = Math.min(cur.w, g.w);
+    const x = Math.min(Math.max(0, cur.x - g.x), g.w - w);
+    const y = Math.max(0, cur.y - g.y - 1);
+    const hit = (g.children ?? []).some(c => x < c.x + c.w && x + w > c.x && y < c.y + c.h && y + cur.h > c.y);
+    return hit ? null : { x, y };
+}
+
+/** A widget of a group / folder sent back into the menu (at the first free place). */
+export function sendOutOfGroup(items: MenuItem[], groupId: string, childId: string, cols: number): MenuItem[] {
+    const g = items.find(i => i.id === groupId);
+    const c = g?.children?.find(x => x.id === childId);
+    if (!g || !c) return items;
+    const children = g.children!.filter(x => x.id !== childId);
+    const rest = items.map(i => (i.id === groupId ? (g.kind === 'group' ? fitGroup({ ...g, children }) : { ...g, children }) : i));
+    const w = Math.min(c.w, cols);
+    return [...rest, { ...c, w, ...freeMenuCell(rest, cols, w, c.h) }];
+}
+
+/** Widgets moved into a group (keeping their arrangement), taken out of the menu; a single one dropped `at` a free place lands there. */
+export function moveIntoGroup(items: MenuItem[], groupId: string, ids: string[], cols: number, at?: { x: number; y: number } | null): MenuItem[] {
     const g = items.find(i => i.id === groupId);
     const moving = items.filter(i => ids.includes(i.id) && i.id !== groupId && !isContainer(i));
     if (!g || !isContainer(g) || !moving.length) return items;
@@ -58,6 +87,13 @@ export function moveIntoGroup(items: MenuItem[], groupId: string, ids: string[],
     const inner = g.kind === 'group' ? g.w : (g.childCols ?? 3);
     const base = g.children ?? [];
     const below = base.length ? childRows(base) : 0;
+    if (at && moving.length === 1 && g.kind === 'group') {
+        const one = { ...moving[0], w: Math.min(moving[0].w, g.w), ...at };
+        return settleItems(
+            items.filter(i => i !== moving[0]).map(i => (i.id === groupId ? { ...g, children: [...base, one] } : i)),
+            cols,
+        );
+    }
     let added = moving.map(i => ({ ...i, x: i.x - x0, y: i.y - y0 + below }));
     // a group widens to its widgets where the menu has room
     const need = Math.max(...added.map(i => i.x + i.w));

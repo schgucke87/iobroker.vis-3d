@@ -246,7 +246,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   - **Überschrift**: eine Zeile mit Symbol und Titel über die Widgets darunter
   - Im Designer: „✎ Inhalt gestalten“ öffnet einen eigenen Designer für die Widgets der Gruppe bzw. des Ordners;
     „Widgets aus diesem Menü hineinlegen …“ verschiebt vorhandene Widgets hinein (Anordnung bleibt), „auflösen“ holt sie
-    zurück. Gruppe und Ordner lassen sich ineinander umwandeln (Darstellung)
+    zurück. Per **Drag & Drop**: ein Widget auf eine Gruppe oder einen Ordner ziehen (das Ziel leuchtet gestrichelt auf) legt
+    es hinein – in einer Gruppe an die Stelle, wo man es loslässt, wenn dort frei ist. Im Designer des Inhalts schickt
+    **„↩ Zurück ins Menü“** ein Widget wieder hinaus (auf den ersten freien Platz). Gruppe und Ordner lassen sich ineinander umwandeln (Darstellung)
 - **Favoriten** (Gestaltung → Favoriten): ein eigenes Menü mit Schaltern, Tastern, Reglern und Messwerten, das in der
   Ansicht immer oben links unter den Schnellschaltern steht (im Editor unten links) und sich einklappen lässt
 - **Labels filtern**: „🏷 Labels“ neben den Stockwerken blendet Labels nach Kategorie aus (Kategorie am Label frei

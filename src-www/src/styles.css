@@ -1694,3 +1694,8 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .md-group-pick { margin: 6px 0; }
 .md-group-pick summary { cursor: pointer; font-size: 13px; }
 .md-group-pick button { margin-top: 4px; }
+
+/* Designer: a widget dragged onto a group / folder goes into it */
+.md-item.drop-target { outline: 3px dashed var(--accent); outline-offset: 3px; }
+.md-item.drop-target > .menu-item { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.md-item.dropping { opacity: 0.75; transform: scale(0.92); transition: transform 0.12s ease; z-index: 3; }
