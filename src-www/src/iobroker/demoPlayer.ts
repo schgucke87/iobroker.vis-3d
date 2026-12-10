@@ -8,6 +8,12 @@
 import { playerIds } from '../model/player';
 
 export const DEMO_PLAYER = 'squeezeboxrpc.0.Players.Wohnzimmer';
+/** The demo's players: where they start (album, track, playing, power). */
+export const DEMO_PLAYERS: { base: string; album: number; track: number; state: number; power: number; volume: number }[] = [
+    { base: DEMO_PLAYER, album: 1, track: 0, state: 1, power: 1, volume: 35 },
+    { base: 'squeezeboxrpc.0.Players.Kueche', album: 3, track: 1, state: 0, power: 1, volume: 20 },
+    { base: 'squeezeboxrpc.0.Players.Bad', album: 7, track: 0, state: 2, power: 0, volume: 25 },
+];
 const FAV = 'squeezeboxrpc.0.Favorites';
 
 type Track = { id: number; title: string; artist: string; album: string; albumId: number; tracknum: number; duration: number; colors: [string, string]; radio?: string };
@@ -53,19 +59,25 @@ const trackCover = (t: Track) => cover(t.colors, t.radio ?? t.album);
 
 type DemoState = { id: string; name: string; role: string; type: 'string' | 'number' | 'boolean'; val: string | number | boolean | null; write?: boolean };
 
+const startQueue = (d: (typeof DEMO_PLAYERS)[number]) => TRACKS.filter(t => t.albumId === d.album);
+
 export function demoPlayerStates(): DemoState[] {
-    const p = playerIds(DEMO_PLAYER);
-    const t = TRACKS[0];
+    return [...DEMO_PLAYERS.flatMap(playerStates), ...favoriteStates()];
+}
+
+function playerStates(d: (typeof DEMO_PLAYERS)[number]): DemoState[] {
+    const p = playerIds(d.base);
+    const t = startQueue(d)[d.track] ?? TRACKS[0];
     return [
-        { id: p.state, name: 'state', role: 'media.state', type: 'number', val: 1, write: true },
+        { id: p.state, name: 'state', role: 'media.state', type: 'number', val: d.state, write: true },
         { id: p.title, name: 'Title', role: 'media.title', type: 'string', val: t.title },
         { id: p.artist, name: 'Artist', role: 'media.artist', type: 'string', val: t.artist },
         { id: p.album, name: 'Album', role: 'media.album', type: 'string', val: t.album },
         { id: p.radio, name: 'RadioName', role: 'text', type: 'string', val: '' },
         { id: p.artwork, name: 'ArtworkUrl', role: 'media.cover', type: 'string', val: trackCover(t) },
-        { id: p.volume, name: 'Volume', role: 'level.volume', type: 'number', val: 35, write: true },
-        { id: p.power, name: 'Power', role: 'switch.power', type: 'number', val: 1, write: true },
-        { id: p.time, name: 'Time', role: 'media.elapsed', type: 'number', val: 42 },
+        { id: p.volume, name: 'Volume', role: 'level.volume', type: 'number', val: d.volume, write: true },
+        { id: p.power, name: 'Power', role: 'switch.power', type: 'number', val: d.power, write: true },
+        { id: p.time, name: 'Time', role: 'media.elapsed', type: 'number', val: d.base === DEMO_PLAYER ? 42 : 0 },
         { id: p.duration, name: 'Duration', role: 'media.duration', type: 'number', val: t.duration },
         { id: p.connected, name: 'Connected', role: 'indicator.reachable', type: 'number', val: 1 },
         { id: p.shuffle, name: 'PlaylistShuffle', role: 'media.mode.shuffle', type: 'number', val: 0, write: true },
@@ -75,6 +87,11 @@ export function demoPlayerStates(): DemoState[] {
         { id: p.cmdGeneral, name: 'cmdGeneral', role: 'text', type: 'string', val: ' ', write: true },
         { id: p.playFavorite, name: 'cmdPlayFavorite', role: 'text', type: 'string', val: ' ', write: true },
         ...[1, 2, 3].map(n => ({ id: p.preset(n), name: `btnPreset_${n}`, role: 'button', type: 'boolean' as const, val: null, write: true })),
+    ];
+}
+
+function favoriteStates(): DemoState[] {
+    return [
         ...FAVORITES.flatMap(f => {
             const folder = `${FAV}.${f.id.replace(/\./g, '-')}`;
             return [
@@ -136,15 +153,22 @@ export function demoLmsQuery(cmd: (string | number)[]): Record<string, unknown> 
 }
 
 export class DemoPlayer {
-    private p = playerIds(DEMO_PLAYER);
-    private queue: Track[] = TRACKS.filter(t => t.albumId === 1);
-    private index = 0;
-    private elapsed = 42;
+    private p: ReturnType<typeof playerIds>;
+    private base: string;
+    private queue: Track[];
+    private index: number;
+    private elapsed: number;
 
     constructor(
+        d: (typeof DEMO_PLAYERS)[number],
         private get: (id: string) => unknown,
         private set: (id: string, val: string | number | boolean) => void,
     ) {
+        this.base = d.base;
+        this.p = playerIds(d.base);
+        this.queue = startQueue(d);
+        this.index = d.track;
+        this.elapsed = d.base === DEMO_PLAYER ? 42 : 0;
         // the adapter reports the time every few seconds
         setInterval(() => this.tick(5), 5000);
     }
@@ -197,11 +221,11 @@ export class DemoPlayer {
     /** A value written to the demo backend; ignores ids that are not the player's. */
     command(id: string, val: unknown) {
         const p = this.p;
-        if (!id.startsWith(`${DEMO_PLAYER}.`)) return;
+        if (!id.startsWith(`${this.base}.`)) return;
         const later = (f: () => void) => setTimeout(f, 400); // after the demo backend acknowledged the write
         if (id === p.next && val) later(() => this.skip(1));
         else if (id === p.prev && val) later(() => this.skip(-1));
-        else if (id.startsWith(`${DEMO_PLAYER}.btnPreset_`) && val) {
+        else if (id.startsWith(`${this.base}.btnPreset_`) && val) {
             const n = Number(id.slice(id.lastIndexOf('_') + 1)) - 1;
             later(() => this.play(n < RADIOS.length ? [RADIOS[n]] : TRACKS.filter(t => t.albumId === 1)));
         } else if (id === p.power && !Number(val)) later(() => this.set(p.state, 0));

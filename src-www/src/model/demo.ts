@@ -329,7 +329,7 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
                       h: 3,
                   },
                   { id: 'fav5', kind: 'robot' as const, label: 'Saugroboter', icon: '🤖', x: 0, y: 5, w: 3, h: 2 },
-                  { id: 'fav6', kind: 'player' as const, label: 'Wohnzimmer', icon: '🎵', playerId: 'squeezeboxrpc.0.Players.Wohnzimmer', presets: 3, x: 0, y: 7, w: 3, h: 3 },
+                  { id: 'fav6', kind: 'player' as const, label: 'Wohnzimmer', icon: '🎵', playerId: 'squeezeboxrpc.0.Players.Wohnzimmer', playerPick: true, presets: 3, x: 0, y: 7, w: 3, h: 3 },
                   { id: 'fav7', kind: 'health' as const, label: 'Systemstatus', icon: '🩺', x: 0, y: 10, w: 3, h: 2 },
               ],
           }

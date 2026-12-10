@@ -3,11 +3,98 @@
  * (also blurred as the background), title, progress, play/pause/skip,
  * shuffle/repeat, power, volume and – when tall enough – the presets.
  */
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useState, type CSSProperties } from 'react';
 import type { MenuItem } from '../model/types';
-import { setStateValue, useConnection, useStateValue } from '../iobroker/connect';
+import type { Backend } from '../iobroker/backend';
+import { setExtraSubscriptions, setStateValue, useConnection, useStateValue } from '../iobroker/connect';
 import { MusicBrowser, type MusicTab } from './MusicBrowser';
-import { formatTrackTime, nextCycle, num, playerIds, playMode } from '../model/player';
+import { findPlayers, formatTrackTime, nextCycle, num, playerIds, playerReadIds, playMode } from '../model/player';
+
+type Player = { base: string; name: string };
+
+/** The players of the squeezeboxrpc adapter, looked up once per connection. */
+let playerList: { backend: Backend; list: Promise<Player[]> } | null = null;
+export function usePlayers(enabled = true): Player[] | null {
+    const backend = useConnection(s => s.backend);
+    const [players, setPlayers] = useState<Player[] | null>(null);
+    useEffect(() => {
+        if (!enabled || !backend) return;
+        if (playerList?.backend !== backend) {
+            playerList = {
+                backend,
+                list: backend
+                    .listDatapoints()
+                    .then(l => findPlayers(l.map(d => d.id)))
+                    .catch(() => []),
+            };
+        }
+        let alive = true;
+        playerList.list.then(l => alive && setPlayers(l));
+        return () => {
+            alive = false;
+        };
+    }, [backend, enabled]);
+    return players;
+}
+
+const PICK_KEY = 'vis3d.player.';
+function storedPick(itemId: string): string | null {
+    try {
+        return localStorage.getItem(PICK_KEY + itemId);
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * The player a tile shows: the configured one, or – for a generic tile
+ * (`playerPick`) – the one chosen on this device (kept per widget), else the
+ * configured start player, else the first one found. A chosen player is
+ * subscribed here, as the project's subscriptions only know `playerId`.
+ */
+function useTilePlayer(i: MenuItem) {
+    const players = usePlayers(!!i.playerPick);
+    const [picked, setPicked] = useState<string | null>(() => (i.playerPick ? storedPick(i.id) : null));
+    const key = useId();
+    let base = i.playerId ?? '';
+    if (i.playerPick && players) {
+        const valid = (b: string | null | undefined) => !!b && players.some(p => p.base === b);
+        base = valid(picked) ? picked! : valid(i.playerId) ? i.playerId! : (players[0]?.base ?? base);
+    }
+    const subscribe = i.playerPick && base !== i.playerId ? base : '';
+    useEffect(() => {
+        if (!subscribe) return;
+        setExtraSubscriptions(playerReadIds(subscribe), `player:${key}`);
+        return () => setExtraSubscriptions([], `player:${key}`);
+    }, [subscribe, key]);
+    const pick = (b: string) => {
+        setPicked(b);
+        try {
+            localStorage.setItem(PICK_KEY + i.id, b);
+        } catch {
+            /* private mode: only for this session */
+        }
+    };
+    const name = players?.find(p => p.base === base)?.name;
+    return { base, players: i.playerPick ? players : null, pick, name };
+}
+
+/** The player's name as a native select (works well on touch screens). */
+function PlayerPicker({ players, base, label, onPick, compact }: { players: Player[]; base: string; label: string; onPick: (b: string) => void; compact?: boolean }) {
+    return (
+        <label className={`mp-pick ${compact ? 'compact' : ''}`} title="Player wählen" onClick={e => e.stopPropagation()}>
+            {!compact && <span>{label}</span>}
+            <span className="mp-pick-caret">▾</span>
+            <select value={base} onChange={e => onPick(e.target.value)} aria-label="Player wählen">
+                {players.map(p => (
+                    <option key={p.base} value={p.base}>
+                        {p.name}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+}
 
 /** Elapsed seconds, counted on between the adapter's reports while playing. */
 function useElapsed(id: string, stateId: string, playing: boolean, duration: number): number {
@@ -27,7 +114,9 @@ function useElapsed(id: string, stateId: string, playing: boolean, duration: num
 }
 
 export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean }) {
-    const base = i.playerId ?? '';
+    const { base, players, pick, name } = useTilePlayer(i);
+    const label = (i.playerPick && name) || i.label;
+    const picker = players && players.length > 1 ? players : null;
     const p = playerIds(base || 'x');
     const mode = playMode(useStateValue(base ? p.state : undefined));
     const title = useStateValue(base ? p.title : undefined);
@@ -63,7 +152,7 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
         return (
             <div className="menu-item mi-player empty">
                 <span className="mi-label">🎵 {i.label}</span>
-                <span className="mi-state">Player im Designer wählen</span>
+                <span className="mi-state">{i.playerPick ? (players === null ? 'suche Player …' : 'kein Player gefunden') : 'Player im Designer wählen'}</span>
             </div>
         );
     }
@@ -71,6 +160,7 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
     const coverImg = (
         <div className="mp-cover">
             {showCover ? <img src={cover} alt="" onError={() => setCoverOk(false)} draggable={false} /> : <span>🎵</span>}
+            {small && picker && <PlayerPicker players={picker} base={base} label={label} onPick={pick} compact />}
         </div>
     );
     const playButton = (
@@ -91,7 +181,7 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                 <div className="mp-row">
                     {coverImg}
                     <div className="mp-text">
-                        <b>{typeof title === 'string' && title ? title : i.label}</b>
+                        <b>{typeof title === 'string' && title ? title : label}</b>
                         {line2 && <span>{line2}</span>}
                     </div>
                     {playButton}
@@ -103,7 +193,7 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                         {coverImg}
                         <div className="mp-text">
                             <span className="mp-name">
-                                {i.icon ?? '🎵'} {i.label}
+                                {i.icon ?? '🎵'} {picker ? <PlayerPicker players={picker} base={base} label={label} onPick={pick} /> : label}
                                 {offline ? ' · getrennt' : off ? ' · aus' : ''}
                             </span>
                             <b>{typeof title === 'string' && title ? title : mode === 'stop' ? 'Gestoppt' : '–'}</b>
@@ -171,7 +261,7 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                     )}
                 </>
             )}
-            {browse && <MusicBrowser playerBase={base} playerName={i.label || base.slice(base.lastIndexOf('.') + 1)} artwork={artwork} live={live} startTab={browse} onClose={() => setBrowse(null)} />}
+            {browse && <MusicBrowser playerBase={base} playerName={label || base.slice(base.lastIndexOf('.') + 1)} artwork={artwork} live={live} startTab={browse} onClose={() => setBrowse(null)} />}
         </div>
     );
 }

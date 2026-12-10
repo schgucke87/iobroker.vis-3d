@@ -2,7 +2,7 @@ import { DEMO_METERS, demoMeterHistory } from './demoMeters';
 import { DEMO_WEATHER_BASE, DEMO_WEATHER_SENSORS, demoWeatherHistory, demoWeatherScript, demoWeatherValue, isDemoWeather } from './demoWeather';
 import type { Backend, DatapointInfo, EnumInfo, HistoryOptions, InstanceInfo, StateInfo, StateValue } from './backend';
 import { DemoRobot, demoRobotStates } from './demoRobot';
-import { DemoPlayer, demoLmsQuery, demoPlayerStates } from './demoPlayer';
+import { DEMO_PLAYERS, DemoPlayer, demoLmsQuery, demoPlayerStates } from './demoPlayer';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
 /**
@@ -200,7 +200,7 @@ export class DemoBackend implements Backend {
     files = null;
     private states = new Map<string, StateInfo>();
     private robot: DemoRobot;
-    private player: DemoPlayer;
+    private players: DemoPlayer[];
     private subs = new Set<{ ids: Set<string>; cb: (id: string, s: StateInfo | null) => void }>();
 
     constructor() {
@@ -222,7 +222,7 @@ export class DemoBackend implements Backend {
         this.weather();
         setInterval(() => this.drift(), 4000);
         this.robot = new DemoRobot(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
-        this.player = new DemoPlayer(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
+        this.players = DEMO_PLAYERS.map(d => new DemoPlayer(d, id => this.states.get(id)?.val, (id, val) => this.set(id, val)));
     }
 
     /** Stores a value; lc (last change) stays when the value is the same. */
@@ -394,7 +394,7 @@ export class DemoBackend implements Backend {
         this.put(id, val, false);
         this.emit(id);
         this.robot.command(id, val);
-        this.player.command(id, val);
+        for (const pl of this.players) pl.command(id, val);
         // the "device" confirms shortly after
         setTimeout(() => {
             this.put(id, val, true);

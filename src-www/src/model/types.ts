@@ -340,6 +340,8 @@ export interface MenuItem {
     robotId?: string;
     /** player: the squeezeboxrpc player (squeezeboxrpc.0.Players.<Name>) and how many preset buttons it shows. */
     playerId?: string;
+    /** player: choose the player in the tile (generic widget); `playerId` is then only the start player. */
+    playerPick?: boolean;
     presets?: number;
     /** camera: source and its settings. */
     camSource?: CameraSource;

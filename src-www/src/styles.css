@@ -1617,3 +1617,12 @@ body.robot-picking canvas { cursor: crosshair !important; }
 /* menu designer: extra controls (start page) */
 .md-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--border); }
 .md-tools .field.check { margin: 0; }
+
+/* Music widget: player chosen in the tile (generic widget) */
+.mp-pick { position: relative; display: inline-flex; align-items: center; gap: 3px; max-width: 100%; cursor: pointer; vertical-align: bottom; border-radius: 6px; padding: 0 4px 0 2px; background: rgba(255, 255, 255, 0.14); }
+.mp-pick > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-pick .mp-pick-caret { font-size: 9px; opacity: 0.9; }
+.mp-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
+.mp-cover { position: relative; }
+.mp-pick.compact { position: absolute; inset: 0; padding: 0; border-radius: 0; background: none; align-items: flex-end; justify-content: flex-end; }
+.mp-pick.compact .mp-pick-caret { padding: 0 3px; border-radius: 6px 0 0 0; background: rgba(0, 0, 0, 0.6); color: #fff; }

@@ -11,7 +11,7 @@ import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
 import { blockedAsMixedContent, DEFAULT_CAMERA_INSTANCE } from './CameraView';
 import { useConnection, useStateValue } from '../iobroker/connect';
 import { robotObjects } from '../view3d/RobotControl';
-import { findPlayers } from '../model/player';
+import { usePlayers } from './PlayerTile';
 import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_MODE_VALUES } from '../model/behaviors';
 import type { CameraSource } from '../model/types';
@@ -727,23 +727,12 @@ function RobotItemProps({ item: i, onChange }: { item: MenuItem; onChange: (p: P
 
 /** Menu element "Musik": which player of the squeezeboxrpc adapter. */
 function PlayerItemProps({ item: i, onChange }: { item: MenuItem; onChange: (p: Partial<MenuItem>) => void }) {
-    const backend = useConnection(s => s.backend);
-    const [players, setPlayers] = useState<{ base: string; name: string }[] | null>(null);
-    useEffect(() => {
-        let alive = true;
-        backend
-            ?.listDatapoints()
-            .then(list => alive && setPlayers(findPlayers(list.map(d => d.id))))
-            .catch(() => alive && setPlayers([]));
-        return () => {
-            alive = false;
-        };
-    }, [backend]);
+    const players = usePlayers();
     const known = players?.some(p => p.base === i.playerId);
     return (
         <>
             <label className="field compact">
-                <span>Player</span>
+                <span>{i.playerPick ? 'Start-Player' : 'Player'}</span>
                 <select
                     value={known || !i.playerId ? (i.playerId ?? '') : '__manual'}
                     onChange={e => {
@@ -766,6 +755,11 @@ function PlayerItemProps({ item: i, onChange }: { item: MenuItem; onChange: (p: 
                 <span>Pfad</span>
                 <input value={i.playerId ?? ''} placeholder="squeezeboxrpc.0.Players.Kueche" onChange={e => onChange({ playerId: e.target.value.trim() || undefined })} />
             </label>
+            <label className="field check">
+                <input type="checkbox" checked={!!i.playerPick} onChange={e => onChange({ playerPick: e.target.checked || undefined })} />
+                Player im Widget wählbar (allgemeines Widget)
+            </label>
+            {i.playerPick && <div className="hint-small">Der Player oben ist dann nur der Start-Player. In der Ansicht wählt man über den Namen im Widget; die Wahl merkt sich jedes Gerät. Gut für den Startbildschirm.</div>}
             <Num label="Preset-Tasten (0–6)" value={i.presets} fallback={0} step={1} onChange={v => onChange({ presets: Math.max(0, Math.min(6, Math.round(v))) || undefined })} />
             <div className="hint-small">
                 Für Player des Adapters squeezeboxrpc (Lyrion / Logitech Media Server, Squeezebox, piCorePlayer …). Zeigt Cover, Titel, Fortschritt

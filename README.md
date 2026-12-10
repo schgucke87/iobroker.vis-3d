@@ -198,6 +198,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   eintragen. Cover (auch unscharf als Hintergrund), Titel, Interpret · Album bzw. Sender, Fortschritt (läuft zwischen den
   Meldungen des Adapters weiter), ⏮ ⏯ ⏭, Zufall und Wiederholen (reihum aus → Playlist/Titel → Alben/Playlist), Ein/Aus,
   Lautstärke; ab drei Zeilen Höhe bis zu 6 Preset-Tasten (`btnPreset_N`), bei einer Zeile kompakt mit ⏯ und ⏭
+  - **Allgemeines Widget**: mit „Player im Widget wählbar“ wählt man den Player in der Ansicht – über den Namen im Widget
+    (▾, bei einer Zeile über das Cover). Alle gefundenen Player stehen zur Wahl; der im Designer gewählte ist nur der
+    Start-Player (sonst der erste gefundene). Jedes Gerät merkt sich seine Wahl – ideal für den Startbildschirm
   - **⭐ Favoriten** des Servers (die der Adapter unter `squeezeboxrpc.N.Favorites` anlegt, mit Ordnern; im Adapter
     „Favoriten verwenden“ einschalten): ▶ spielt über `cmdPlayFavorite`, ＋ hängt an (`favorites playlist add`)
   - **📚 Bibliothek**: Interpreten → Alben → Titel, alle Alben, Playlists und Suche. Abgefragt wird mit den Befehlen der
