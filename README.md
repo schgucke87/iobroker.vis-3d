@@ -142,7 +142,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     ein Diagramm je Messgröße (Temperatur mit Taupunkt und Tiefst-/Höchstwert-Fläche, Regen als Menge je
     Stunde/Tag/Monat aus dem Zähler), mit gemeinsamem Fadenkreuz, min/Ø/max und Blättern. Optional passt sich der
     **Hintergrund dem Wetter** an (sonnig, heiter, bewölkt, Regen, Gewitter, Schnee, Nebel, Nacht).
-    3×2 zeigt alles, 2×2 das Wichtigste, 1×1 Symbol und Temperatur.
+    Die **Prognosen** des Skripts (allgemein mit Regen-/Gewitterwahrscheinlichkeit, Abend, Nacht mit Tiefstwert und
+    Nebelwahrscheinlichkeit, Temperaturtrend) stehen in der Kachel ab 3 Zeilen Höhe und oben im Verlaufsfenster.
+    3×3 zeigt alles, 3×2 alles außer den Prognosezeilen, 2×2 das Wichtigste, 1×1 Symbol und Temperatur.
   - *Menüs direkt in der Ansicht bearbeiten*: Objekt-, Raum- und Tür-Menüs (eigene Elemente) sowie die Favoriten haben
     in der Ansicht einen **✎**, der den Menü-Designer öffnet. „Fertig“ speichert ins Projekt – dabei wird der neueste
     gespeicherte Stand gelesen, damit Änderungen aus dem Editor auf einem anderen Gerät erhalten bleiben. Abschaltbar

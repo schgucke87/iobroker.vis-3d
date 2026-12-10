@@ -22,6 +22,8 @@ import {
     weatherFieldId,
     weatherSensorId,
     weatherCondition,
+    weatherForecasts,
+    type WeatherForecast,
     WEATHER_CHARTS,
     WEATHER_SENSORS,
     type Point,
@@ -66,6 +68,7 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
     const fcIcon = text(field('forecast_icon'));
     const rainProb = numberValue(field('rain_probability'));
     const warnings = activeWarnings(field);
+    const forecasts = weatherForecasts(field);
     const tempTrend = text(field('temp_trend_icon'));
     const pTrend = text(field('pressure_trend_symbol'));
     const nightMin = numberValue(field('night_min_temp'));
@@ -75,6 +78,7 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
     const cond = i.weatherBackground ? weatherCondition(field('current_weather_icon'), desc) : undefined;
     const size = i.w >= 3 && i.h >= 2 ? 'large' : i.h >= 2 ? 'medium' : i.w >= 2 ? 'wide' : 'small';
     const canOpen = live && !!getBackend()?.getHistory;
+    const tall = i.h >= 3 && size !== 'small';
 
     const facts = [
         hum !== undefined && { k: 'hum', icon: '💧', text: formatWeather(hum, 'humidity'), title: 'Luftfeuchte' },
@@ -86,7 +90,7 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
             text: `${formatWeather(rainToday, 'rain')} heute${rainRate ? ` · ${rainRate.toLocaleString('de-DE')} mm/h` : ''}`,
             title: 'Regen heute',
         },
-        size === 'large' && nightMin !== undefined && { k: 'night', icon: '🌙', text: `Nacht min. ${formatWeather(nightMin, 'temp')}`, title: 'Tiefstwert der Nacht' },
+        size === 'large' && !(tall && forecasts.some(f => f.key === 'night')) && nightMin !== undefined && { k: 'night', icon: '🌙', text: `Nacht min. ${formatWeather(nightMin, 'temp')}`, title: 'Tiefstwert der Nacht' },
         size === 'large' && air && { k: 'air', icon: airIcon || '🍃', text: `Luft ${air}`, title: 'Luftqualität' },
     ].filter((f): f is { k: string; icon: string; text: string; title: string } => !!f);
 
@@ -117,9 +121,10 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
                     ))}
                 </div>
             )}
-            {size !== 'small' && ((fcText && (size === 'large' || i.h >= 3)) || warnings.length > 0) && (
+            {tall && forecasts.length > 0 && <ForecastList list={forecasts} compact={i.w < 3} />}
+            {size !== 'small' && ((fcText && size === 'large' && !tall) || warnings.length > 0) && (
                 <div className="mi-wx-foot">
-                    {(size === 'large' || i.h >= 3) && fcText && (
+                    {size === 'large' && !tall && fcText && (
                         <span className="mi-wx-forecast" title="Prognose (Luftdrucktendenz)">
                             <span aria-hidden>{fcIcon}</span> {fcText}
                             {rainProb !== undefined && rainProb > 0 && <span className="mi-wx-prob"> · 🌧 {rainProb} %</span>}
@@ -154,6 +159,24 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
             </div>
             {open && createPortal(<WeatherChartsDialog item={i} onClose={() => setOpen(false)} />, document.body)}
         </>
+    );
+}
+
+/** The script's forecasts side by side (tile, history window). */
+function ForecastList({ list, compact = false, wide = false }: { list: WeatherForecast[]; compact?: boolean; wide?: boolean }) {
+    return (
+        <div className={`wx-fc${compact ? ' compact' : ''}${wide ? ' wide' : ''}`}>
+            {(compact ? list.filter(f => f.key !== 'temp') : list).map(f => (
+                <div key={f.key} className="wx-fc-item" title={`${f.label}: ${f.text}${f.details.length ? ` · ${f.details.join(' · ')}` : ''}`}>
+                    <span className="wx-fc-label">{f.label}</span>
+                    <span className="wx-fc-icon" aria-hidden>
+                        {f.icon}
+                    </span>
+                    <span className="wx-fc-text">{f.text}</span>
+                    {f.details.length > 0 && <span className="wx-fc-detail">{f.details.join(' · ')}</span>}
+                </div>
+            ))}
+        </div>
     );
 }
 
@@ -238,6 +261,11 @@ export function WeatherChartsDialog({ item: i, onClose }: { item: MenuItem; onCl
     }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const loading = data?.key !== key;
+    const live = useConnection(st => st.values);
+    const forecasts = weatherForecasts(f => {
+        const id = weatherFieldId(i, f);
+        return id ? live[id]?.val : undefined;
+    });
 
     return (
         <div className="modal-backdrop" onPointerDown={e => e.target === e.currentTarget && onClose()}>
@@ -248,6 +276,7 @@ export function WeatherChartsDialog({ item: i, onClose }: { item: MenuItem; onCl
                         ×
                     </button>
                 </header>
+                {forecasts.length > 0 && <ForecastList list={forecasts} wide />}
                 <div className="ec-controls">
                     <div className="ec-seg" role="tablist">
                         {RANGES.map(r => (

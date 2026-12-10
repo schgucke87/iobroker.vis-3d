@@ -99,6 +99,9 @@ export const WEATHER_FIELDS = [
     'rain_rate',
     'rain_intensity_text',
     'night_min_temp',
+    'temp_forecast_text',
+    'thunderstorm_probability',
+    'fog_probability',
     'air_quality_text',
     'air_quality_icon',
     'evening_forecast_text',
@@ -271,4 +274,54 @@ export function weatherCondition(icon: unknown, text: unknown): WeatherCondition
     if (/☁/.test(i) || /bedeckt|bewölkt/.test(t)) return 'cloudy';
     if (/☀|🌞/.test(i) || /sonnig/.test(t)) return 'sunny';
     return undefined;
+}
+
+// ---------------------------------------------------------------- forecasts
+
+export interface WeatherForecast {
+    key: 'next' | 'evening' | 'night' | 'temp';
+    /** "Prognose", "Abend", "Nacht", "Trend" (temperature). */
+    label: string;
+    icon: string;
+    text: string;
+    /** Probabilities, night minimum … */
+    details: string[];
+}
+
+const pct = (v: unknown) => {
+    const n = num(v as never);
+    return n === undefined ? undefined : Math.round(n);
+};
+
+/** The script's forecasts that have a text: the next hours, evening, night, temperature. */
+export function weatherForecasts(get: (f: WeatherField) => unknown): WeatherForecast[] {
+    const t = (f: WeatherField) => (get(f) === undefined || get(f) === null ? '' : String(get(f)).trim());
+    const out: WeatherForecast[] = [];
+    const rain = pct(get('rain_probability'));
+    const thunder = pct(get('thunderstorm_probability'));
+    const fog = pct(get('fog_probability'));
+    if (t('forecast_text'))
+        out.push({
+            key: 'next',
+            label: 'Prognose',
+            icon: t('forecast_icon') || '🔮',
+            text: t('forecast_text'),
+            details: [
+                rain !== undefined ? `🌧 ${rain} %` : '',
+                thunder ? `⛈ ${thunder} %` : '',
+            ].filter(Boolean),
+        });
+    if (t('evening_forecast_text')) out.push({ key: 'evening', label: 'Abend', icon: t('evening_forecast_icon') || '🌆', text: t('evening_forecast_text'), details: [] });
+    if (t('night_forecast_text')) {
+        const min = num(get('night_min_temp') as never);
+        out.push({
+            key: 'night',
+            label: 'Nacht',
+            icon: t('night_forecast_icon') || '🌙',
+            text: t('night_forecast_text'),
+            details: [min !== undefined ? `min. ${formatWeather(min, 'temp')}` : '', fog ? `🌫 ${fog} %` : ''].filter(Boolean),
+        });
+    }
+    if (t('temp_forecast_text')) out.push({ key: 'temp', label: 'Trend', icon: t('temp_trend_icon') || '🌡️', text: t('temp_forecast_text'), details: [] });
+    return out;
 }

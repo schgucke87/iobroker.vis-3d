@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeWarnings, chartSensors, formatWeather, nearestPoint, pointStats, segments, toPoints, valueAxis, weatherCondition, weatherBase, weatherItemIds, weatherSensorId } from './weatherStation';
+import { activeWarnings, chartSensors, formatWeather, nearestPoint, pointStats, segments, toPoints, valueAxis, weatherCondition, weatherForecasts, weatherBase, weatherItemIds, weatherSensorId } from './weatherStation';
 import type { MenuItem } from './types';
 
 const item = (p: Partial<MenuItem> = {}): MenuItem => ({ id: 'w', kind: 'weather', label: 'Wetter', x: 0, y: 0, w: 3, h: 2, ...p });
@@ -76,5 +76,25 @@ describe('weather station', () => {
         expect(weatherCondition('⛈️', 'Gewittrig')).toBe('thunder');
         expect(weatherCondition('🌫️', 'Neblig')).toBe('fog');
         expect(weatherCondition('', '')).toBeUndefined();
+    });
+
+    it('collects the forecasts with their details', () => {
+        const v: Record<string, unknown> = {
+            forecast_text: 'Regenwahrscheinlichkeit steigt',
+            forecast_icon: '🌧️',
+            rain_probability: 60,
+            thunderstorm_probability: 0,
+            evening_forecast_text: 'Trocken',
+            night_forecast_text: 'Klar und kalt',
+            night_min_temp: -2.36,
+            fog_probability: 30,
+            temp_forecast_text: '',
+        };
+        const f = weatherForecasts(k => v[k]);
+        expect(f.map(x => x.key)).toEqual(['next', 'evening', 'night']);
+        expect(f[0].details).toEqual(['🌧 60 %']);
+        expect(f[1].icon).toBe('🌆');
+        expect(f[2].details).toEqual(['min. -2,4 °C', '🌫 30 %']);
+        expect(weatherForecasts(() => undefined)).toEqual([]);
     });
 });

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.57.0",
+    "version": "0.58.0",
     "news": {
+      "0.58.0": {
+        "en": "Weather station: forecasts (next hours, evening, night, temperature trend with probabilities) in the tile from 3 rows high and at the top of the history window",
+        "de": "Wetterstation: Prognosen (allgemein, Abend, Nacht, Temperaturtrend mit Regen-, Gewitter- und Nebelwahrscheinlichkeit) in der Kachel ab 3 Zeilen Höhe und oben im Verlaufsfenster"
+      },
       "0.57.0": {
         "en": "Weather station widget: values of the local forecast script, history charts from the history adapter, optional background matching the weather",
         "de": "Wetterstation-Widget: Werte des lokalen Wetterskripts, Verlauf aus dem History-Adapter (Temperatur, Regen, Feuchte, Druck, Wind, Feinstaub), optional Hintergrund passend zum Wetter"
@@ -78,10 +82,6 @@
       "0.49.1": {
         "en": "AI generator: up to 4 photos/sketches at once",
         "de": "KI-Generator: bis zu 4 Fotos/Skizzen auf einmal"
-      },
-      "0.49.0": {
-        "en": "Light stays in its own room (not through inner walls either), ceiling colour, door threshold without flicker, room labels stacked by default",
-        "de": "Licht bleibt im eigenen Raum (auch nicht durch Innenwände), Deckenfarbe einstellbar, Türschwelle ohne Flimmern, Raum-Labels standardmäßig untereinander"
       }
     },
     "titleLang": {
