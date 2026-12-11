@@ -239,8 +239,10 @@ export function FloorsTile({ item: i, live }: { item: MenuItem; live: boolean })
     const list = widgetFloors(floors, i);
     const building = i.showBuilding !== false;
     const count = list.length + (building ? 1 : 0);
-    // one column when narrow, otherwise as many as fit
-    const cols = i.w >= 3 && count > 3 ? 2 : 1;
+    // one column when narrow, two when wide with many buttons – or from 2 cells on when chosen
+    const cols = (i.floorTwoCols && i.w >= 2 && count > 1) || (i.w >= 3 && count > 3) ? 2 : 1;
+    // an odd number of buttons: "Gebäude" takes the whole first row
+    const wideBuilding = cols === 2 && count % 2 === 1;
     return (
         <div className="menu-item mi-floors">
             {i.h > 1 && (
@@ -249,15 +251,15 @@ export function FloorsTile({ item: i, live }: { item: MenuItem; live: boolean })
                     {i.label}
                 </span>
             )}
-            <div className="mi-floors-list" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+            <div className={`mi-floors-list${cols === 2 && i.w < 3 ? ' narrow' : ''}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                 {building && (
-                    <button className={!dash && focus === null ? 'active' : ''} onClick={() => live && enter3D(null)}>
-                        <span aria-hidden>🏘️</span> Gebäude
+                    <button className={!dash && focus === null ? 'active' : ''} style={wideBuilding ? { gridColumn: '1 / -1' } : undefined} onClick={() => live && enter3D(null)}>
+                        <span aria-hidden>🏘️</span> <span className="mi-floor-name">Gebäude</span>
                     </button>
                 )}
                 {list.map(f => (
                     <button key={f.id} className={!dash && focus === f.id ? 'active' : ''} onClick={() => live && enter3D(f.id)}>
-                        <span aria-hidden>{FLOOR_ICON[f.kind ?? 'normal']}</span> {f.name}
+                        <span aria-hidden>{FLOOR_ICON[f.kind ?? 'normal']}</span> <span className="mi-floor-name">{f.name}</span>
                     </button>
                 ))}
             </div>
@@ -277,6 +279,10 @@ export function FloorsItemProps({ item: i, onChange }: { item: MenuItem; onChang
             <label className="field check">
                 <input type="checkbox" checked={i.showBuilding !== false} onChange={e => onChange({ showBuilding: e.target.checked ? undefined : false })} />
                 <span>Button „Gebäude“ (ganzes Haus in 3D)</span>
+            </label>
+            <label className="field check" title="Ab 2 Zellen Breite stehen die Buttons in zwei Spalten nebeneinander">
+                <input type="checkbox" checked={!!i.floorTwoCols} onChange={e => onChange({ floorTwoCols: e.target.checked || undefined })} />
+                <span>Zweispaltig (ab 2 Zellen Breite)</span>
             </label>
             {floors
                 .slice()

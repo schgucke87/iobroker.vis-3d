@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.68.2",
+    "version": "0.68.3",
     "news": {
+      "0.68.3": {
+        "en": "Floors widget: optional two columns from 2 cells width",
+        "de": "Stockwerke-Widget: optional zweispaltig ab 2 Zellen Breite"
+      },
       "0.68.2": {
         "en": "Appliances: running animation also with reduced motion (Windows: animation effects off) – calmer instead of none",
         "de": "Haushaltsgeräte: Laufanimation auch bei „weniger Bewegung“ (Windows: Animationseffekte aus) – ruhiger statt gar nicht"
@@ -78,10 +82,6 @@
       "0.54.4": {
         "en": "Status chip shows 'System ok' instead of the number of acknowledged problems",
         "de": "Statusknopf zeigt bei nur quittierten Meldungen „✓ System ok“ statt der Anzahl"
-      },
-      "0.54.3": {
-        "en": "System status: no notice about problems outside the system plan (with plan-only reporting); the tile just shows 'System ok'",
-        "de": "Systemstatus: kein Hinweis mehr auf Probleme außerhalb des Systemplans (bei „Nur melden, was im Plan ist“); die Kachel zeigt nur noch „System ok“"
       }
     },
     "titleLang": {

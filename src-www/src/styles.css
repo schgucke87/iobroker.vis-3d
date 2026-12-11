@@ -1767,3 +1767,12 @@ body.robot-picking canvas { cursor: crosshair !important; }
 
 /* robot error (e.g. water tank empty) */
 .robot-menu-status.fault, .mi-state.mi-robot-fault { color: #c0392b; font-weight: 600; }
+
+/* floors widget: names shortened with "…"; two narrow columns: tighter buttons */
+.mi-floor-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mi-floors-list.narrow button { flex-direction: column; justify-content: center; gap: 1px; padding: 2px 4px; font-size: 11.5px; text-align: center; line-height: 1.15; }
+.mi-floors-list.narrow button > span[aria-hidden] { font-size: 15px; }
+.mi-floors-list.narrow .mi-floor-name {
+    max-width: 100%; white-space: normal; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+}

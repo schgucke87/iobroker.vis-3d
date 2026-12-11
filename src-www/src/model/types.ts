@@ -336,6 +336,8 @@ export interface MenuItem {
     /** floors: the storeys offered (unset: all) and whether a button shows the whole building in 3D (default on). */
     floorIds?: string[];
     showBuilding?: boolean;
+    /** floors: two columns of buttons from 2 cells width on (default: two only from 3 cells and more than 3 buttons). */
+    floorTwoCols?: boolean;
     /** weather: the folder of the forecast script (default 0_userdata.0.wetter.), own sensor datapoints ("-" = none) and the history instance. */
     weatherBase?: string;
     weatherIds?: Partial<Record<'temp' | 'dewpoint' | 'humidity' | 'pressure' | 'wind' | 'rain' | 'pm25' | 'illumination', string>>;
