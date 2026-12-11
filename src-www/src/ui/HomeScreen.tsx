@@ -78,6 +78,20 @@ export function enter3D(floorId: string | null) {
 }
 
 const FLOOR_ICON: Record<NonNullable<Floor['kind']>, string> = { normal: '🏠', basement: '⬇️', outdoor: '🌳' };
+const BUILDING_ICON = '🏘️';
+/** Quick picks for the floor buttons' symbols. */
+const FLOOR_PICKS = ['🏠', '🏘️', '🏡', '⬆️', '⬇️', '🔼', '🔽', '🛋️', '🛏️', '🍳', '🧺', '🚗', '🌳', '🪴', '🏚️', '1️⃣', '2️⃣', '3️⃣', '0️⃣'];
+
+/** Stored for a floor button without a symbol. */
+const NO_ICON = 'none';
+
+/** The symbol of a floor button in the floors widget (null: none). */
+export function floorButtonIcon(i: Pick<MenuItem, 'floorIcons' | 'floorNoIcons'>, key: string, fallback: string): string | null {
+    if (i.floorNoIcons) return null;
+    const own = i.floorIcons?.[key]?.trim();
+    if (own === NO_ICON) return null;
+    return own || fallback;
+}
 
 /** The storeys a widget offers, top storey first. */
 export function widgetFloors(floors: Floor[], i: Pick<MenuItem, 'floorIds'>): Floor[] {
@@ -243,6 +257,7 @@ export function FloorsTile({ item: i, live }: { item: MenuItem; live: boolean })
     const cols = (i.floorTwoCols && i.w >= 2 && count > 1) || (i.w >= 3 && count > 3) ? 2 : 1;
     // an odd number of buttons: "Gebäude" takes the whole first row
     const wideBuilding = cols === 2 && count % 2 === 1;
+    const buildingIcon = floorButtonIcon(i, 'building', BUILDING_ICON);
     return (
         <div className="menu-item mi-floors">
             {i.h > 1 && (
@@ -254,12 +269,13 @@ export function FloorsTile({ item: i, live }: { item: MenuItem; live: boolean })
             <div className={`mi-floors-list${cols === 2 && i.w < 3 ? ' narrow' : ''}`} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
                 {building && (
                     <button className={!dash && focus === null ? 'active' : ''} style={wideBuilding ? { gridColumn: '1 / -1' } : undefined} onClick={() => live && enter3D(null)}>
-                        <span aria-hidden>🏘️</span> <span className="mi-floor-name">Gebäude</span>
+                        {buildingIcon && <span aria-hidden>{buildingIcon}</span>} <span className="mi-floor-name">Gebäude</span>
                     </button>
                 )}
                 {list.map(f => (
                     <button key={f.id} className={!dash && focus === f.id ? 'active' : ''} onClick={() => live && enter3D(f.id)}>
-                        <span aria-hidden>{FLOOR_ICON[f.kind ?? 'normal']}</span> <span className="mi-floor-name">{f.name}</span>
+                        {floorButtonIcon(i, f.id, FLOOR_ICON[f.kind ?? 'normal']) && <span aria-hidden>{floorButtonIcon(i, f.id, FLOOR_ICON[f.kind ?? 'normal'])}</span>}{' '}
+                        <span className="mi-floor-name">{f.name}</span>
                     </button>
                 ))}
             </div>
@@ -274,6 +290,12 @@ export function FloorsItemProps({ item: i, onChange }: { item: MenuItem; onChang
         const next = floors.map(f => f.id).filter(x => (x === id ? on : chosen.includes(x)));
         onChange({ floorIds: next.length === floors.length ? undefined : next });
     };
+    const setIcon = (key: string, v: string | undefined) => {
+        const next = { ...i.floorIcons };
+        if (v) next[key] = v;
+        else delete next[key];
+        onChange({ floorIcons: Object.keys(next).length ? next : undefined });
+    };
     return (
         <>
             <label className="field check">
@@ -284,15 +306,29 @@ export function FloorsItemProps({ item: i, onChange }: { item: MenuItem; onChang
                 <input type="checkbox" checked={!!i.floorTwoCols} onChange={e => onChange({ floorTwoCols: e.target.checked || undefined })} />
                 <span>Zweispaltig (ab 2 Zellen Breite)</span>
             </label>
+            <label className="field check">
+                <input type="checkbox" checked={!i.floorNoIcons} onChange={e => onChange({ floorNoIcons: e.target.checked ? undefined : true })} />
+                <span>Symbole auf den Buttons</span>
+            </label>
+            {!i.floorNoIcons && i.showBuilding !== false && (
+                <div className="floor-icon-row">
+                    <span className="floor-icon-name">Gebäude</span>
+                    <FloorIconInput value={i.floorIcons?.building} fallback={BUILDING_ICON} onChange={v => setIcon('building', v)} />
+                </div>
+            )}
             {floors
                 .slice()
                 .reverse()
                 .map(f => (
-                    <label key={f.id} className="field check">
-                        <input type="checkbox" checked={chosen.includes(f.id)} onChange={e => toggle(f.id, e.target.checked)} />
-                        <span>{f.name}</span>
-                    </label>
+                    <div key={f.id} className="floor-icon-row">
+                        <label className="field check">
+                            <input type="checkbox" checked={chosen.includes(f.id)} onChange={e => toggle(f.id, e.target.checked)} />
+                            <span>{f.name}</span>
+                        </label>
+                        {!i.floorNoIcons && <FloorIconInput value={i.floorIcons?.[f.id]} fallback={FLOOR_ICON[f.kind ?? 'normal']} onChange={v => setIcon(f.id, v)} />}
+                    </div>
                 ))}
+
             <div className="hint-small">
                 Ein Tipp auf ein Stockwerk blendet die Widget-Startseite aus und fliegt in der 3D-Ansicht zu diesem Stockwerk. Der Home-Button unten bringt die
                 Startseite zurück.
@@ -454,5 +490,40 @@ export function HomeSettings() {
                 />
             )}
         </>
+    );
+}
+
+/** A floor button's symbol: free text (an emoji) or a quick pick, "∅" for none; empty: the default. */
+function FloorIconInput({ value, fallback, onChange }: { value: string | undefined; fallback: string; onChange: (v: string | undefined) => void }) {
+    const [open, setOpen] = useState(false);
+    const none = value === NO_ICON;
+    return (
+        <span className="floor-icon-edit">
+            <input
+                className="floor-icon-input"
+                value={none ? '∅' : (value ?? '')}
+                placeholder={fallback}
+                maxLength={8}
+                title="Eigenes Symbol (Emoji); leer = Standard"
+                onFocus={() => setOpen(true)}
+                onBlur={() => setOpen(false)}
+                onChange={e => {
+                    const v = e.target.value.trim();
+                    onChange(v === '∅' ? NO_ICON : v || undefined);
+                }}
+            />
+            {open && (
+                <span className="floor-icon-picks" onMouseDown={e => e.preventDefault()}>
+                    {FLOOR_PICKS.map(p => (
+                        <button key={p} type="button" className={(value || fallback) === p ? 'active' : ''} onClick={() => onChange(p === fallback ? undefined : p)}>
+                            {p}
+                        </button>
+                    ))}
+                    <button type="button" className={none ? 'active' : ''} title="Kein Symbol" onClick={() => onChange(NO_ICON)}>
+                        ∅
+                    </button>
+                </span>
+            )}
+        </span>
     );
 }

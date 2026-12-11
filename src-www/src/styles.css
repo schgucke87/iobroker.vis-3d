@@ -1776,3 +1776,17 @@ body.robot-picking canvas { cursor: crosshair !important; }
     max-width: 100%; white-space: normal; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto;
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
 }
+
+/* floors widget designer: a symbol per floor */
+.floor-icon-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.floor-icon-row > .field { flex: 1; min-width: 0; }
+.floor-icon-row .floor-icon-name { flex: 1; min-width: 0; font-size: 12.5px; padding-left: 22px; }
+.floor-icon-edit { position: relative; flex: none; }
+.floor-icon-input { width: 52px; text-align: center; }
+.floor-icon-picks {
+    position: absolute; right: 0; top: calc(100% + 3px); z-index: 30; width: 212px;
+    display: flex; flex-wrap: wrap; gap: 3px; padding: 5px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.floor-icon-picks button { width: 28px; height: 26px; padding: 0; font-size: 14px; min-width: 0; }
+.floor-icon-picks button.active { outline: 2px solid var(--accent); }

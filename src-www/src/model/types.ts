@@ -338,6 +338,10 @@ export interface MenuItem {
     showBuilding?: boolean;
     /** floors: two columns of buttons from 2 cells width on (default: two only from 3 cells and more than 3 buttons). */
     floorTwoCols?: boolean;
+    /** floors: own symbols per floor id ("building" for the "Gebäude" button); unset: the default by the floor's kind. */
+    floorIcons?: Record<string, string>;
+    /** floors: buttons without symbols. */
+    floorNoIcons?: boolean;
     /** weather: the folder of the forecast script (default 0_userdata.0.wetter.), own sensor datapoints ("-" = none) and the history instance. */
     weatherBase?: string;
     weatherIds?: Partial<Record<'temp' | 'dewpoint' | 'humidity' | 'pressure' | 'wind' | 'rain' | 'pm25' | 'illumination', string>>;

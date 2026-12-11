@@ -241,7 +241,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Kopf mit Titel, Datum/Uhrzeit, ✎ zum Bearbeiten direkt in der Ansicht und „🧊 3D“). Das Widget **Stockwerke** (auch in
   Menüs und Favoriten nutzbar) zeigt je Stockwerk einen Button (und optional „Gebäude“): antippen blendet die Startseite
   aus und die Kamera fliegt wie gewohnt auf das Stockwerk. Optional **zweispaltig** schon ab 2 Zellen Breite (Symbol über
-  dem Namen, lange Namen mit Silbentrennung; bei ungerader Anzahl nimmt „Gebäude“ die ganze erste Zeile). Der **Home-Button** unten bringt die Startseite zurück.
+  dem Namen, lange Namen mit Silbentrennung; bei ungerader Anzahl nimmt „Gebäude“ die ganze erste Zeile). **Symbole**
+  je Button (Gebäude und jedes Stockwerk) frei wählbar – Emoji eintippen oder aus der Schnellauswahl, „∅“ für keins,
+  leer = Standard – oder alle aus mit „Symbole auf den Buttons“. Der **Home-Button** unten bringt die Startseite zurück.
   Im Designer der Startseite: **„⭐→🏠 Favoriten übernehmen“** kopiert die Favoriten-Widgets auf freie Plätze,
   **„🏠→⭐ Widgets in die Favoriten“** umgekehrt (doppelte werden übersprungen). **„Spalten an das Gerät anpassen“**:
   auf schmalen Bildschirmen weniger Spalten (Zellen mind. ~76 px), die Widgets rücken in Lesereihenfolge nach, breite
