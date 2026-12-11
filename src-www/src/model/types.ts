@@ -229,6 +229,10 @@ export type Behavior =
           /** Status (number or text; numbers are named by common.states or the Dreame list) and battery (%), shown above the robot. */
           statusId?: string;
           batteryId?: string;
+          /** Error code or text (0 / "no error" = fine; Dreame: status.error, found from the status datapoint when unset). */
+          errorId?: string;
+          /** Task status: a task left unfinished shows as "Reinigung unterbrochen" (Dreame: status.task-status). */
+          taskId?: string;
           /** Buttons the menu offers (written with true). */
           commands?: { start?: string; pause?: string; stop?: string; dock?: string; locate?: string };
           /** Drive to a point: x and y in robot map coordinates, then start. */

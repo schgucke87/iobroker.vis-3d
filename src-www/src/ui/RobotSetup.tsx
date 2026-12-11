@@ -292,6 +292,8 @@ function RobotControlFields({ b, update, device }: { b: RobotB; update: (p: Part
             update({
                 statusId: c.statusId,
                 batteryId: c.batteryId,
+                errorId: c.errorId,
+                taskId: c.taskId,
                 commands: c.commands,
                 gotoXId: c.gotoXId,
                 gotoYId: c.gotoYId,
@@ -330,6 +332,13 @@ function RobotControlFields({ b, update, device }: { b: RobotB; update: (p: Part
             {note && <div className="hint-small">{note}</div>}
             <StateIdField label="Status" value={b.statusId ?? ''} onChange={statusId => update({ statusId: statusId || undefined })} />
             <StateIdField label="Akku (%)" value={b.batteryId ?? ''} onChange={batteryId => update({ batteryId: batteryId || undefined })} />
+            <StateIdField label="Fehler" value={b.errorId ?? ''} onChange={errorId => update({ errorId: errorId || undefined })} />
+            <StateIdField label="Aufgabe" value={b.taskId ?? ''} onChange={taskId => update({ taskId: taskId || undefined })} />
+            <div className="hint-small">
+                Fehler: Code oder Text (0 / „kein Fehler“ = alles gut) – erscheint rot am Roboter, in der Kachel und im Systemstatus. Aufgabe: eine
+                unterbrochene Reinigung zeigt „Reinigung unterbrochen“ statt „Standby“. Beim Dreame-Adapter werden status.error und status.task-status
+                auch ohne Eintrag verwendet.
+            </div>
             <div className="hint-small">Befehle (werden mit true ausgelöst):</div>
             {COMMAND_FIELDS.map(c => (
                 <StateIdField key={c.key} label={c.label} value={commands[c.key] ?? ''} onChange={id => update({ commands: { ...commands, [c.key]: id || undefined } })} />

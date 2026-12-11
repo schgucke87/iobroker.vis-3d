@@ -193,6 +193,11 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Die Zonen bleiben (blau umrandet) im Plan stehen, bis der Roboter fertig ist: sobald er nach der Zonenreinigung wieder
     „Bereit“ oder „Lädt“ meldet (auch über ein Neuladen der Seite hinweg; startet er nicht binnen 2 Minuten, verschwinden sie)
   - Menüelement **Saugroboter** (Menü-Designer, Favoriten): Status, ▶ ⏸ 🏠 ⏹ und ab zwei Zeilen Höhe Hinfahren/Räume/Zone
+  - **Fehler und unterbrochene Aufgaben**: meldet der Roboter einen Fehler (Datenpunkt „Fehler“ in der Einrichtung; beim
+    Dreame-Adapter automatisch `status.error`, Texte aus der Werteliste bzw. den deutschen Texten des Adapters), zeigen
+    Label, Kachel und Menü rot „⚠ Frischwassertank leer“ statt des Status, und er erscheint im Systemstatus. Eine
+    unterbrochene Reinigung (Dreame `status.task-status` 6–9, „… pausiert“) heißt „Reinigung unterbrochen“ statt „Standby“.
+    Saugt er wieder, gilt ein im Datenpunkt stehengebliebener Fehler als erledigt
 - **Musik (Squeezebox)**: Menüelement **Musik** für Player des Adapters `squeezeboxrpc` (Lyrion / Logitech Media Server,
   Squeezebox, piCorePlayer …) – Player im Menü-Designer wählen (gefunden unter `squeezeboxrpc.N.Players.<Name>`) oder den Pfad
   eintragen. Cover (auch unscharf als Hintergrund), Titel, Interpret · Album bzw. Sender, Fortschritt (läuft zwischen den
@@ -419,7 +424,8 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   (`indicator.unreach`, `indicator.maintenance.unreach`, `UNREACH`, `indicator.reachable`/`indicator.connected` = false;
   Homematic `STICKY_UNREACH` zählt nicht, es bleibt bis zum Quittieren gesetzt),
   schwache Batterien (`indicator.lowbat`, `LOWBAT` oder `value.battery` unter einer einstellbaren Schwelle, Standard 20 %)
-  und Saugroboter, die einen Fehler melden. Ist der **Device-Watcher**-Adapter installiert, werden dessen Listen
+  und Saugroboter, die einen Fehler melden – über den Status und den eigenen Fehler-Datenpunkt (Dreame: `status.error`,
+  z. B. „Frischwassertank leer“, auch wenn der Status nur „Standby“ sagt). Ist der **Device-Watcher**-Adapter installiert, werden dessen Listen
   (`offlineList`, `lowBatteryList`) verwendet.
   Anzeige: Chip oben rechts („✓ System ok“ / „⚠ 3 Probleme“) mit gruppierter Liste (Gerät, Raum, seit wann, auslösender Datenpunkt), ⚠ an
   betroffenen Objekten und Raum-Labels in 3D sowie das Menüelement **Systemstatus** für Favoriten und Menüs.

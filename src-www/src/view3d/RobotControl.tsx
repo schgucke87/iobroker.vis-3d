@@ -11,7 +11,7 @@ import { useEditor } from '../model/store';
 import { getBackend, setStateValue, useConnection, useStateValue } from '../iobroker/connect';
 import { detectRooms } from '../geometry/rooms';
 import { pointInPolygon } from '../geometry/vec';
-import { zoneTask, DREAME_SETTINGS, dreameDevice, dreameZoneCommand, fitRobotTransform, modeHides, robotStatusText, settingLabel, zoneBox, type RobotSetting, type RobotZone } from '../model/robot';
+import { zoneTask, DREAME_SETTINGS, dreameDevice, robotErrorId, robotFaultText, robotStatusLine, robotTaskId, robotTaskPaused, dreameZoneCommand, fitRobotTransform, modeHides, robotStatusText, settingLabel, zoneBox, type RobotSetting, type RobotZone } from '../model/robot';
 import type { RobotBehavior } from './RobotView';
 
 type Mode = 'goto' | 'rooms' | 'zone';
@@ -115,17 +115,25 @@ function useStates(id: string | undefined): Record<string, string> | null {
     return states;
 }
 
-/** "Saugt · 🔋 72 %" (null when the robot reports neither). */
-export function useRobotStatus(b: RobotBehavior | undefined): string | null {
+/** The robot's status line ("Saugt · 🔋 72 %", "⚠ Frischwassertank leer · 🔋 80 %") and its error (null when fine). */
+export function useRobotState(b: RobotBehavior | undefined): { text: string | null; fault: string | null } {
     const v = useStateValue(b?.statusId || undefined);
     const bat = useStateValue(b?.batteryId || undefined);
     const states = useStates(b?.statusId || undefined);
-    if (!b) return null;
-    const status = robotStatusText(v, states, !!dreameDevice(b.statusId ?? ''));
+    const errorId = b ? robotErrorId(b) : undefined;
+    const taskId = b ? robotTaskId(b) : undefined;
+    const err = useStateValue(errorId);
+    const errStates = useStates(errorId);
+    const task = useStateValue(taskId);
+    const taskStates = useStates(taskId);
+    if (!b) return { text: null, fault: null };
+    const dreame = !!dreameDevice(b.statusId ?? '') || !!dreameDevice(errorId ?? '');
+    const fault = robotFaultText(err, errStates, dreame, v);
+    const status = robotStatusLine({ status: robotStatusText(v, states, dreame), statusValue: v, fault, paused: robotTaskPaused(task, taskStates), dreame });
     const n = typeof bat === 'number' ? bat : Number(bat);
     const battery = bat !== undefined && bat !== null && bat !== '' && Number.isFinite(n) ? `🔋 ${Math.round(n)} %` : null;
     const text = [status, battery].filter(Boolean).join(' · ');
-    return text || null;
+    return { text: text || null, fault };
 }
 
 // ---------- cleaning settings ----------
@@ -203,10 +211,10 @@ const numberOf = (id: string | undefined) => {
 
 /** Below the buttons: status, settings, "drive there", "clean rooms" and "clean a zone". */
 export function RobotMenuExtras({ b, objectId, close }: { b: RobotBehavior; objectId: string; close: () => void }) {
-    const status = useRobotStatus(b);
+    const { text: status, fault } = useRobotState(b);
     return (
         <div className="robot-menu">
-            {status && <div className="robot-menu-status">{status}</div>}
+            {status && <div className={`robot-menu-status${fault ? ' fault' : ''}`}>{status}</div>}
             <RobotSettings b={b} />
             {b.gotoXId && b.gotoYId && (
                 <button
@@ -559,7 +567,7 @@ export function RobotTile({ item: i, live }: { item: MenuItem; live: boolean }) 
         return b?.type === 'robot' ? b : null;
     });
     const found = robot && objectId && floorId ? { b: robot, objectId, floorId } : null;
-    const status = useRobotStatus(found?.b);
+    const { text: status, fault } = useRobotState(found?.b);
     const icon = i.icon ?? '🤖';
     if (!found) {
         return (
@@ -586,7 +594,7 @@ export function RobotTile({ item: i, live }: { item: MenuItem; live: boolean }) 
             <span className="mi-label">
                 {icon} {i.label}
             </span>
-            {status && <span className="mi-state">{status}</span>}
+            {status && <span className={`mi-state${fault ? ' mi-robot-fault' : ''}`}>{status}</span>}
             <div className="mi-robot-buttons">
                 {c.start && (
                     <button title="Start" onClick={() => press(c.start)}>

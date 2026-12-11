@@ -111,6 +111,19 @@ describe('helpers', () => {
         expect(robotError('Error: stuck')).toBeTruthy();
     });
 
+    it('reports the robot error datapoint while the status says standby', () => {
+        const src = healthSources([], [], { robots: [{ statusId: 'dreame.0.x.status.status', errorId: 'dreame.0.x.status.error', title: 'Sauger', dreame: true }] });
+        const at = (val: number | string, status = 17) => ({
+            'dreame.0.x.status.error': { val, ack: true, ts: 0, lc: 0 },
+            'dreame.0.x.status.status': { val: status, ack: true, ts: 0, lc: 0 },
+        });
+        const p = healthProblems(src, at(107), {}, 10 * 60000);
+        expect(p.map(x => x.detail)).toEqual(['Frischwassertank leer']);
+        expect(healthProblems(src, at(0), {}, 10 * 60000)).toEqual([]);
+        // status "Fehler" too: still one problem, with the error's text
+        expect(healthProblems(src, at(107, 12), {}, 10 * 60000).map(x => x.detail)).toEqual(['Frischwassertank leer']);
+    });
+
     it('matches datapoints of the same device', () => {
         const m = problemMatcher(
             [{ key: 'offline:zigbee.0.abc', kind: 'offline', title: 'x', detail: '', deviceId: 'zigbee.0.abc', sourceId: 'zigbee.0.abc.available' }],

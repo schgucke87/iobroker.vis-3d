@@ -18,7 +18,7 @@ import {
 import { useEditor } from '../model/store';
 import { planCovers, REPORTING_KINDS } from '../model/systemPlan';
 import { usePlan, usePlanLoader } from './planStore';
-import { dreameDevice } from '../model/robot';
+import { dreameDevice, robotErrorId } from '../model/robot';
 import type { HealthSettings, Project } from '../model/types';
 import { saveProjectChange } from '../storage/projectEdit';
 
@@ -154,14 +154,14 @@ export const healthEnabled = (p: Project) => healthSettings(p).enabled !== false
 
 /** Robots and batteries of the project that are not device batteries. */
 function projectOptions(p: Project) {
-    const robots: { statusId: string; title: string; dreame?: boolean }[] = [];
+    const robots: { statusId: string; errorId?: string; title: string; dreame?: boolean }[] = [];
     const exclude: string[] = [];
     if (p.style?.energy?.batterySoc) exclude.push(p.style.energy.batterySoc);
     for (const f of p.floors)
         for (const o of Object.values(f.objects))
             for (const b of o.behaviors ?? []) {
                 if (b.type !== 'robot') continue;
-                if (b.statusId) robots.push({ statusId: b.statusId, title: o.name || 'Saugroboter', dreame: !!dreameDevice(b.statusId) });
+                if (b.statusId) robots.push({ statusId: b.statusId, errorId: robotErrorId(b), title: o.name || 'Saugroboter', dreame: !!dreameDevice(b.statusId) });
                 if (b.batteryId) exclude.push(b.batteryId);
             }
     return { robots, exclude };

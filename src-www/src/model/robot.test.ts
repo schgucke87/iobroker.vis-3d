@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { zoneTask, dreameControl, dreameDevice, dreameZoneCommand, modeHides, settingLabel, zoneBox, dreameRooms, dreameRoomSwitches, dreameRoomTypes, fitRobotTransform, matchRooms, parseRobotPosition, robotStatusText, roomNameScore } from './robot';
+import { zoneTask, dreameControl, dreameDevice, dreameZoneCommand, modeHides, settingLabel, zoneBox, dreameRooms, dreameRoomSwitches, dreameRoomTypes, fitRobotTransform, matchRooms, parseRobotPosition, robotStatusText, roomNameScore, robotErrorId, robotTaskId, robotFaultText, robotTaskPaused, robotStatusLine } from './robot';
 import { DEMO_ROBOT, demoRobotMap, demoRobotStates } from '../iobroker/demoRobot';
 import type { Vec2 } from './types';
 
@@ -220,5 +220,32 @@ describe('zoneTask', () => {
     });
     it('gives up when the robot never starts', () => {
         expect(zoneTask(6, { since: t0, running: false }, t0 + 121_000)).toBe('done');
+    });
+});
+
+describe('robot errors and interrupted tasks', () => {
+    it('derives the Dreame error and task datapoints from the status datapoint', () => {
+        expect(robotErrorId({ statusId: 'dreame.0.123.status.status' })).toBe('dreame.0.123.status.error');
+        expect(robotTaskId({ statusId: 'dreame.0.123.status.status' })).toBe('dreame.0.123.status.task-status');
+        expect(robotErrorId({ statusId: 'x.0.status', errorId: 'x.0.err' })).toBe('x.0.err');
+        expect(robotErrorId({ statusId: 'x.0.status' })).toBeUndefined();
+    });
+    it('names errors by the value list, the Dreame list or the text', () => {
+        expect(robotFaultText(107, null, true, 17)).toBe('Frischwassertank leer');
+        expect(robotFaultText(107, { 107: 'Fresh water tank empty' }, true)).toBe('Fresh water tank empty');
+        expect(robotFaultText(0, null, true)).toBeNull();
+        expect(robotFaultText('Kein Fehler', null, false)).toBeNull();
+        expect(robotFaultText(0, { 0: 'No error' }, true)).toBeNull();
+        expect(robotFaultText('Bürste blockiert', null, false)).toBe('Bürste blockiert');
+        // cleaning again: the error left in the datapoint is over
+        expect(robotFaultText(107, null, true, 18)).toBeNull();
+    });
+    it('shows an unfinished task instead of standby, an error before all', () => {
+        expect(robotTaskPaused(8)).toBe(true);
+        expect(robotTaskPaused(0)).toBe(false);
+        expect(robotTaskPaused(3, { 3: 'Segment cleaning' })).toBe(false);
+        expect(robotStatusLine({ status: 'Standby', statusValue: 17, fault: null, paused: true, dreame: true })).toBe('Reinigung unterbrochen');
+        expect(robotStatusLine({ status: 'Pausiert', statusValue: 1, fault: null, paused: true, dreame: true })).toBe('Pausiert');
+        expect(robotStatusLine({ status: 'Standby', statusValue: 17, fault: 'Frischwassertank leer', paused: true, dreame: true })).toBe('⚠ Frischwassertank leer');
     });
 });

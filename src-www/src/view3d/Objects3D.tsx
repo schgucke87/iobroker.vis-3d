@@ -11,7 +11,7 @@ import { isTruthy, normalizeValue, type StateValue } from '../iobroker/backend';
 import { actionValue, behaviorStateIds, formatMeasurement, lightColor, lightLevel } from '../model/behaviors';
 import { openHealth, problemTooltip, useProblemFor } from '../ui/Health';
 import { openObjectMenu, useObjectMenu } from '../ui/ObjectMenu';
-import { RobotPicker, robotHasMenu, useRobotStatus } from './RobotControl';
+import { RobotPicker, robotHasMenu, useRobotState } from './RobotControl';
 import { INDOOR_DECAY, OUTDOOR_DECAY } from './LightCulling';
 import { LampLight } from './LightPool';
 import { useLabelFilter } from '../ui/Favorites';
@@ -190,8 +190,8 @@ export function ObjectInstance({ obj, asset, selected, ghost, interactive, light
     const robot = behaviors.find((b): b is RobotBehavior => b.type === 'robot');
     const { target: robotAt } = useRobotTarget(robot);
     const driving = !!robot && !!interactive && !!robotAt;
-    const robotStatus = useRobotStatus(robot);
-    if (robotStatus && !ghost) labels.push({ id: 'robot-status', name: '', text: robotStatus, offset: 0.15 });
+    const { text: robotStatus, fault: robotFault } = useRobotState(robot);
+    if (robotStatus && !ghost) labels.push({ id: 'robot-status', name: '', text: robotStatus, color: robotFault ? '#c0392b' : undefined, offset: 0.15 });
     const robotMenu = interactive && obj.id && robot && !menu && robotHasMenu(robot) ? robot : null;
     const ownGroup = useRef<THREE.Group | null>(null);
     const setGroup = useCallback(

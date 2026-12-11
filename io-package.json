@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.68.0",
+    "version": "0.68.1",
     "news": {
+      "0.68.1": {
+        "en": "Robot vacuum: errors from status.error (e.g. fresh water tank empty) shown in red on the label, tile/menu and in the system status; interrupted cleaning instead of standby",
+        "de": "Saugroboter: Fehler aus status.error (z. B. Frischwassertank leer) rot am Label, in Kachel/Menü und im Systemstatus; unterbrochene Reinigung statt Standby"
+      },
       "0.68.0": {
         "en": "New widgets: energy flow and PV system (power, share of kWp, house/battery/grid split, today's yield, autarky)",
         "de": "Neue Widgets: Energiefluss und PV-Anlage (Leistung, Anteil an kWp, Aufteilung Haus/Akku/Netz, Ertrag heute, Autarkie)"
@@ -78,10 +82,6 @@
       "0.54.2": {
         "en": "System status: MQTT broker (list of connected clients in info.connection) was wrongly reported as not connected",
         "de": "Systemstatus: MQTT-Broker (Liste verbundener Clients in info.connection) wurde fälschlich als „Keine Verbindung“ gemeldet"
-      },
-      "0.54.1": {
-        "en": "System plan: notice for problems without a node (add as nodes); 'all adapters' names instances that are not running and is no longer green then",
-        "de": "Systemplan: Hinweis auf Probleme ohne Knoten (mit „Als Knoten hinzufügen“); „Alle Adapter“ nennt nicht laufende Instanzen und ist dann nicht mehr grün"
       }
     },
     "titleLang": {

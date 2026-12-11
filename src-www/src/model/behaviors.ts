@@ -3,6 +3,7 @@ import { weatherItemIds } from './weatherStation';
 import { normalizeValue, type StateValue } from '../iobroker/backend';
 import { playerReadIds } from './player';
 import { uid } from './ops';
+import { robotErrorId, robotTaskId } from './robot';
 
 export const BEHAVIOR_LABELS: Record<BehaviorType, string> = {
     light: 'Leuchten',
@@ -343,7 +344,7 @@ export function nextThermostatMode(i: MenuItem, cur: ThermostatMode | undefined)
 export function behaviorStateIds(b: Behavior): string[] {
     const ids = [b.stateId];
     if (b.type === 'menu') ids.push(...b.items.flatMap(menuItemIds));
-    if (b.type === 'robot') ids.push(b.yId ?? '', b.statusId ?? '', b.batteryId ?? '', b.modeId ?? '', b.suctionId ?? '', b.waterId ?? '');
+    if (b.type === 'robot') ids.push(b.yId ?? '', b.statusId ?? '', b.batteryId ?? '', robotErrorId(b) ?? '', robotTaskId(b) ?? '', b.modeId ?? '', b.suctionId ?? '', b.waterId ?? '');
     if (b.type === 'light') {
         if (b.onId) ids.push(b.onId);
         ids.push(...(b.colorIds ?? []));

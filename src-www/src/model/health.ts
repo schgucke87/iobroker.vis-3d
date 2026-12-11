@@ -1,6 +1,6 @@
 import type { DatapointInfo, InstanceInfo, StateInfo, StateValue } from '../iobroker/backend';
 import { isTruthy } from '../iobroker/backend';
-import { robotStatusText } from './robot';
+import { robotFaultText, robotStatusText } from './robot';
 import type { HealthSettings } from './types';
 
 /**
@@ -11,7 +11,7 @@ import type { HealthSettings } from './types';
  * drops out for a moment does not raise an alarm.
  */
 
-export type HealthSourceKind = 'alive' | 'connection' | 'unreach' | 'reachable' | 'lowbat' | 'battery' | 'robot' | 'dwOffline' | 'dwBattery';
+export type HealthSourceKind = 'alive' | 'connection' | 'unreach' | 'reachable' | 'lowbat' | 'battery' | 'robot' | 'robotError' | 'dwOffline' | 'dwBattery';
 
 export interface HealthSource {
     /** Datapoint whose value tells about the problem. */
@@ -25,6 +25,8 @@ export interface HealthSource {
     instance?: string;
     /** robot: Dreame status numbers. */
     dreame?: boolean;
+    /** robotError: the robot's status datapoint (an error left in the datapoint is over while it cleans again). */
+    statusId?: string;
 }
 
 export type ProblemKind = 'adapter' | 'offline' | 'battery' | 'error';
@@ -126,7 +128,7 @@ export interface SourceOptions {
     /** Battery datapoints that are no device batteries (house battery, the robot's own display). */
     exclude?: Iterable<string>;
     /** Robots of the project: status datapoint, name, Dreame numbering. */
-    robots?: { statusId: string; title: string; room?: string; dreame?: boolean }[];
+    robots?: { statusId: string; errorId?: string; title: string; room?: string; dreame?: boolean }[];
 }
 
 /**
@@ -166,7 +168,11 @@ export function healthSources(datapoints: DatapointInfo[], instances: InstanceIn
         if (dwBattery && (kind === 'lowbat' || kind === 'battery')) continue;
         out.push({ id: dp.id, kind, title: titleOf(dp), room: dp.rooms[0], deviceId: dp.deviceId });
     }
-    for (const r of opts.robots ?? []) out.push({ id: r.statusId, kind: 'robot', title: r.title, room: r.room, dreame: r.dreame });
+    for (const r of opts.robots ?? []) {
+        // the error datapoint first: its text beats the status's plain "Fehler"
+        if (r.errorId) out.push({ id: r.errorId, kind: 'robotError', title: r.title, room: r.room, dreame: r.dreame, statusId: r.statusId });
+        out.push({ id: r.statusId, kind: 'robot', title: r.title, room: r.room, dreame: r.dreame });
+    }
     return out;
 }
 
@@ -181,6 +187,7 @@ export const SOURCE_PROBLEM: Record<HealthSourceKind, ProblemKind> = {
     battery: 'battery',
     dwBattery: 'battery',
     robot: 'error',
+    robotError: 'error',
 };
 
 /** Whether a problem kind is reported with these settings. */
@@ -241,6 +248,12 @@ export function healthProblems(
             case 'robot': {
                 const text = robotError(v, src.dreame);
                 if (text) add({ ...base, key: `error:${src.id}`, kind: 'error', detail: text }, s);
+                break;
+            }
+            case 'robotError': {
+                const text = robotFaultText(v, null, src.dreame, src.statusId ? values[src.statusId]?.val : undefined);
+                // keyed by the robot (its status datapoint): one problem per robot
+                if (text) add({ ...base, key: `error:${src.statusId ?? src.id}`, kind: 'error', detail: text }, s);
                 break;
             }
             case 'dwOffline':

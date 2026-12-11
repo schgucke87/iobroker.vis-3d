@@ -362,6 +362,161 @@ export function robotStatusText(v: StateValue | undefined, states?: Record<strin
     return String(v);
 }
 
+/** Dreame error codes (status.error, MIoT 2-2) with the Dreame adapter's German texts – for datapoints without a value list. */
+export const DREAME_ERRORS: Record<number, string> = {
+    1: 'Absturzsensor',
+    2: 'Absturzkante erkannt',
+    3: 'Stoßsensor',
+    4: 'Gestensensor',
+    5: 'Stoßsensor klemmt',
+    6: 'Absturzsensor klemmt',
+    7: 'Optischer Flusssensor',
+    8: 'Staubbehälter',
+    9: 'Wassertank / Staubbehälter',
+    10: 'Wassertank leer',
+    11: 'Staubbehälter voll',
+    12: 'Hauptbürste',
+    13: 'Seitenbürste',
+    14: 'Lüfter',
+    15: 'Motor linkes Rad',
+    16: 'Motor rechtes Rad',
+    17: 'Beim Drehen blockiert',
+    18: 'Beim Fahren blockiert',
+    19: 'Ladestation nicht gefunden',
+    20: 'Akku schwach',
+    21: 'Ladefehler',
+    22: 'Fehler Akkustand',
+    23: 'Interner Heartbeat-Fehler',
+    24: 'Kamera verdeckt',
+    25: 'Roboter wurde bewegt',
+    26: 'Optischer Flusssensor verdeckt',
+    27: 'Infrarotsensor verdeckt',
+    28: 'Keine Stromversorgung an der Station',
+    29: 'Akkufehler',
+    30: 'Fehler Lüfterdrehzahl',
+    31: 'Drehzahl linkes Rad',
+    32: 'Drehzahl rechtes Rad',
+    33: 'BMI055-Beschleunigungssensor',
+    34: 'BMI055-Gyroskop',
+    35: 'XV7001-Gyroskop',
+    36: 'Magnetsensor links',
+    37: 'Magnetsensor rechts',
+    38: 'Fehler optischer Fluss',
+    39: 'Fehler Infrarotsensor',
+    40: 'Kamerafehler',
+    41: 'Starkes Magnetfeld',
+    42: 'Wasserpumpe',
+    43: 'RTC-Uhrenfehler',
+    44: 'Taste klemmt',
+    45: 'Fehler Spannungsschiene P3V3',
+    46: 'Kamera inaktiv',
+    47: 'Roboter steckt fest',
+    48: 'Fehler LDS-Lasersensor',
+    49: 'LDS-Stoßsensor',
+    50: 'Wasserpumpe (2)',
+    51: 'Filter verstopft',
+    54: 'Kantensensor',
+    55: 'Teppicherkennung',
+    56: 'Lasersensor',
+    57: 'Kantensensor (2)',
+    58: 'Ultraschallsensor',
+    59: 'Sperrzone erreicht',
+    61: 'Weg blockiert',
+    62: 'Weg blockiert (2)',
+    63: 'Roboter steckt fest (2)',
+    64: 'Roboter steckt fest (3)',
+    65: 'Sperrbereich',
+    66: 'Sperrbereich (2)',
+    67: 'Sperrbereich (3)',
+    68: 'Wischpad entfernen',
+    69: 'Wischpad entfernt',
+    70: 'Wischpad entfernt (2)',
+    71: 'Wischpad dreht nicht',
+    72: 'Wischpad dreht nicht (2)',
+    74: 'Wischpad-Montage fehlgeschlagen',
+    75: 'Abgeschaltet: Akku leer',
+    76: 'Schmutzwassertank nicht eingesetzt',
+    78: 'Roboter in ausgeblendetem Raum',
+    101: 'Staubbeutel voll',
+    102: 'Staubbehälterklappe offen',
+    103: 'Staubbehälterklappe offen (2)',
+    104: 'Staubbeutel voll (2)',
+    105: 'Frischwassertank',
+    106: 'Schmutzwassertank',
+    107: 'Frischwassertank leer',
+    108: 'Schmutzwassertank (2)',
+    109: 'Schmutzwassertank verstopft',
+    110: 'Schmutzwasserpumpe',
+    111: 'Wischpad',
+    112: 'Wischpad nass',
+    114: 'Wischpad reinigen',
+    116: 'Frischwasserstand niedrig',
+    117: 'Station getrennt',
+    118: 'Schmutzwassertank voll',
+    119: 'Wasserstand Waschbrett',
+    120: 'Kein Wischpad in der Station',
+    121: 'Staubbeutel voll',
+    122: 'Unbekannte Warnung (2)',
+    123: 'Selbsttest fehlgeschlagen',
+    124: 'Waschbrett funktioniert nicht',
+    1000: 'Rückkehr zur Ladestation fehlgeschlagen',
+};
+
+/** Dreame status numbers while the robot is actively cleaning (an error left in the error datapoint is over then). */
+const DREAME_CLEANING = new Set([2, 4, 5, 18, 19, 20, 22, 23, 24, 25]);
+
+const NO_ERROR = /^(0|-1|no[\s_-]?error|noerror|kein(e)? fehler|none|ok|false|null)$/i;
+
+/** A robot's error datapoint: the one set, else the Dreame adapter's status.error next to a Dreame status datapoint. */
+export function robotErrorId(b: { statusId?: string; errorId?: string }): string | undefined {
+    if (b.errorId) return b.errorId;
+    const d = b.statusId ? dreameDevice(b.statusId) : null;
+    return d ? `${d}.status.error` : undefined;
+}
+
+/** A robot's task status datapoint: the one set, else the Dreame adapter's status.task-status. */
+export function robotTaskId(b: { statusId?: string; taskId?: string }): string | undefined {
+    if (b.taskId) return b.taskId;
+    const d = b.statusId ? dreameDevice(b.statusId) : null;
+    return d ? `${d}.status.task-status` : undefined;
+}
+
+/**
+ * The robot's error as text, or null when there is none (0, "no error" …).
+ * The value list (common.states) names codes first, then the Dreame list; a text value is taken as it is.
+ * While the status says it is cleaning again, an error left in the datapoint is over.
+ */
+export function robotFaultText(v: StateValue | undefined, states?: Record<string, string> | null, dreame = false, status?: StateValue): string | null {
+    if (v === undefined || v === null || v === '' || v === false) return null;
+    const s = String(v).trim();
+    if (!s || NO_ERROR.test(s)) return null;
+    if (dreame && DREAME_CLEANING.has(Number(status))) return null;
+    const named = states?.[s];
+    if (named) return NO_ERROR.test(named.trim()) ? null : named;
+    const n = Number(s);
+    if (Number.isFinite(n)) return dreame ? (DREAME_ERRORS[n] ?? `Fehler ${n}`) : `Fehler ${n}`;
+    return s;
+}
+
+/** Whether the task status tells of a task left unfinished (Dreame 6–9: auto/zone/room/spot paused, or such a text). */
+export function robotTaskPaused(v: StateValue | undefined, states?: Record<string, string> | null): boolean {
+    if (v === undefined || v === null || v === '') return false;
+    const n = typeof v === 'number' ? v : Number(v);
+    const text = states?.[String(v)] ?? (typeof v === 'string' && !Number.isFinite(n) ? v : '');
+    if (text) return /paus|unterbroch|interrupt|angehalten|inne/i.test(text);
+    return Number.isFinite(n) && n >= 6 && n <= 9;
+}
+
+/** The status line: an error first, a task left unfinished instead of "Standby", else the status. */
+export function robotStatusLine(o: { status: string | null; statusValue?: StateValue; fault: string | null; paused: boolean; dreame?: boolean }): string | null {
+    if (o.fault) return `⚠ ${o.fault}`;
+    const n = Number(o.statusValue);
+    const pausedStatus = o.dreame && n === 1;
+    const cleaning = o.dreame && DREAME_CLEANING.has(n);
+    if (o.paused && !pausedStatus && !cleaning) return n === 6 && o.dreame ? `${o.status} · Reinigung unterbrochen` : 'Reinigung unterbrochen';
+    return o.status;
+}
+
 /** Room switch names of the Dreame adapter (custom-room-cleaning) for rooms without their own name, by room type. */
 const DREAME_TYPE_SLUGS: Record<string, number> = {
     'living-room': 1,
@@ -399,6 +554,8 @@ export function dreameControl(device: string, ids: string[]) {
     return {
         statusId: pick('status.status', 'status.state'),
         batteryId: pick('status.battery-level'),
+        errorId: pick('status.error'),
+        taskId: pick('status.task-status'),
         commands: Object.fromEntries(Object.entries(commands).filter(([, v]) => v)) as Partial<typeof commands>,
         gotoXId: pick('remote.go-to-point.x'),
         gotoYId: pick('remote.go-to-point.y'),

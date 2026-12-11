@@ -1758,3 +1758,6 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .mi-pv-split-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: -0.5px; }
 .mi-pv-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 11.5px; color: var(--muted); margin-top: auto; }
 .mi-pv-facts b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* robot error (e.g. water tank empty) */
+.robot-menu-status.fault, .mi-state.mi-robot-fault { color: #c0392b; font-weight: 600; }
