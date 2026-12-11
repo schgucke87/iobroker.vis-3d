@@ -1,3 +1,4 @@
+import { EmojiInput } from './EmojiPicker';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { setExtraSubscriptions, useConnection } from '../iobroker/connect';
 import { deleteNode, setPlan, updateNode, updatePage, usePlan, usePlanLoader, type Selection } from './planStore';
@@ -608,7 +609,7 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
             </label>
             <label className="field compact">
                 <span>Symbol</span>
-                <input value={n.icon ?? ''} placeholder="z. B. 🖥 📡 🔌" onChange={e => set({ icon: e.target.value || undefined })} />
+                <EmojiInput value={n.icon} suggest={['🖥️', '💻', '📡', '🛜', '🔌', '📶', '🗄️', '☁️', '🏠', '💡', '📷', '🔊', '🤖', '⚙️']} onChange={icon => set({ icon })} />
             </label>
             {n.kind === 'host' && (
                 <>

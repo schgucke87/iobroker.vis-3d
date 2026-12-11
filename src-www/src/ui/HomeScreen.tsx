@@ -4,6 +4,7 @@
  * (flying to that storey); the home button brings the widget page back.
  */
 import { useEffect, useState, type CSSProperties } from 'react';
+import { EmojiInput } from './EmojiPicker';
 import { create } from 'zustand';
 import { useEditor } from '../model/store';
 import { homePages, homeTitle, newHomeMenu, withHomePages } from '../model/menuTarget';
@@ -79,7 +80,9 @@ export function enter3D(floorId: string | null) {
 
 const FLOOR_ICON: Record<NonNullable<Floor['kind']>, string> = { normal: '🏠', basement: '⬇️', outdoor: '🌳' };
 const BUILDING_ICON = '🏘️';
-/** Quick picks for the floor buttons' symbols. */
+/** Symbols offered first for registers. */
+const PAGE_PICKS = ['🏠', '💡', '🎵', '🌡️', '🔥', '⚡', '☀️', '🪟', '🔒', '📷', '🤖', '🌳', '🛋️', '🛏️', '🍳', '🚗', '⭐', '⚙️'];
+/** Symbols offered first for the floor buttons. */
 const FLOOR_PICKS = ['🏠', '🏘️', '🏡', '⬆️', '⬇️', '🔼', '🔽', '🛋️', '🛏️', '🍳', '🧺', '🚗', '🌳', '🪴', '🏚️', '1️⃣', '2️⃣', '3️⃣', '0️⃣'];
 
 /** Stored for a floor button without a symbol. */
@@ -445,7 +448,7 @@ export function HomeSettings() {
                 <span className="hint-small">Register{pages.length > 1 ? ` (${pages.length})` : ' – mit einem zweiten erscheinen oben Reiter'}</span>
                 {pages.map((x, k) => (
                     <div key={x.id} className="home-page-row">
-                        <input className="home-page-icon" value={x.menu.icon ?? ''} placeholder="🏠" title="Symbol" onChange={e => patchPage(x.id, { icon: e.target.value.trim() || undefined })} />
+                        <EmojiInput className="home-page-icon" value={x.menu.icon} placeholder="🏠" suggest={PAGE_PICKS} onChange={icon => patchPage(x.id, { icon })} />
                         <input className="home-page-title" value={x.menu.title} placeholder="Name" title="Name des Registers" onChange={e => patchPage(x.id, { title: e.target.value })} />
                         <span className="home-page-actions">
                         <button className={mode === 'widgets' ? 'primary' : ''} onClick={() => setDesign(x.id)} title={`Widgets dieses Registers gestalten (${x.menu.items.length} Widgets)`}>
@@ -493,37 +496,7 @@ export function HomeSettings() {
     );
 }
 
-/** A floor button's symbol: free text (an emoji) or a quick pick, "∅" for none; empty: the default. */
+/** A floor button's symbol: free text (an emoji) or from the picker, "∅" for none; empty: the default. */
 function FloorIconInput({ value, fallback, onChange }: { value: string | undefined; fallback: string; onChange: (v: string | undefined) => void }) {
-    const [open, setOpen] = useState(false);
-    const none = value === NO_ICON;
-    return (
-        <span className="floor-icon-edit">
-            <input
-                className="floor-icon-input"
-                value={none ? '∅' : (value ?? '')}
-                placeholder={fallback}
-                maxLength={8}
-                title="Eigenes Symbol (Emoji); leer = Standard"
-                onFocus={() => setOpen(true)}
-                onBlur={() => setOpen(false)}
-                onChange={e => {
-                    const v = e.target.value.trim();
-                    onChange(v === '∅' ? NO_ICON : v || undefined);
-                }}
-            />
-            {open && (
-                <span className="floor-icon-picks" onMouseDown={e => e.preventDefault()}>
-                    {FLOOR_PICKS.map(p => (
-                        <button key={p} type="button" className={(value || fallback) === p ? 'active' : ''} onClick={() => onChange(p === fallback ? undefined : p)}>
-                            {p}
-                        </button>
-                    ))}
-                    <button type="button" className={none ? 'active' : ''} title="Kein Symbol" onClick={() => onChange(NO_ICON)}>
-                        ∅
-                    </button>
-                </span>
-            )}
-        </span>
-    );
+    return <EmojiInput className="floor-icon-input" value={value} placeholder={fallback} suggest={FLOOR_PICKS} noneValue={NO_ICON} onChange={onChange} />;
 }

@@ -7,6 +7,7 @@ import { uid } from '../model/ops';
 import { StateIdField } from './Datapoints';
 import { WeatherItemProps } from './WeatherSettings';
 import { PvItemProps } from './EnergyTiles';
+import { EmojiInput } from './EmojiPicker';
 import { FloorsItemProps } from './HomeScreen';
 import { GroupItemProps } from './MenuGroups';
 import { dropCell, dropContainer, moveIntoGroup, settleItems } from '../model/menuGroups';
@@ -49,6 +50,8 @@ const overlaps = (a: MenuItem, items: MenuItem[]) => items.some(b => b.id !== a.
  * move, drag the corner to resize); the panel on the right edits the selected one.
  */
 /** Copies a menu item into the favourites (at the first free place). */
+/** Symbols offered first for widgets. */
+const ITEM_PICKS = ['💡', '⏻', '🔌', '🌡️', '🔥', '❄️', '💧', '🪟', '🚪', '🔒', '🎵', '📺', '📷', '🤖', '☀️', '⚡', '🔔', '⭐'];
 const ICON_PICKS = ['☰', '💡', '🌡', '🔌', '🎵', '📷', '🪟', '🔥', '❄️', '💧', '🔒', '🚪', '⚙️', '⭐', '🤖', '📺'];
 
 /** The symbol of a menu's label in the view: free text (an emoji) or one of the quick picks. */
@@ -56,16 +59,7 @@ export function MenuIconField({ value, onChange }: { value: string | undefined; 
     return (
         <label className="field compact menu-icon-field">
             <span>Symbol</span>
-            <span>
-                <input value={value ?? ''} placeholder="☰" maxLength={8} style={{ width: 60 }} onChange={e => onChange(e.target.value.trim() || undefined)} />
-                <span className="menu-icon-picks">
-                    {ICON_PICKS.map(ic => (
-                        <button key={ic} type="button" className={(value || '☰') === ic ? 'active' : ''} onClick={() => onChange(ic === '☰' ? undefined : ic)}>
-                            {ic}
-                        </button>
-                    ))}
-                </span>
-            </span>
+            <EmojiInput value={value} placeholder="☰" suggest={ICON_PICKS} onChange={onChange} />
         </label>
     );
 }
@@ -503,7 +497,10 @@ export function ItemProps({
                 </select>
             </label>
             <Text label="Beschriftung" value={i.label} onChange={label => onChange({ label })} />
-            <Text label="Symbol" value={i.icon} placeholder="z. B. 💡 ⏻ 🔥" onChange={icon => onChange({ icon: icon || undefined })} />
+            <label className="field compact">
+                <span>Symbol</span>
+                <EmojiInput value={i.icon} placeholder={MENU_KINDS[i.kind].icon} suggest={ITEM_PICKS} onChange={icon => onChange({ icon })} />
+            </label>
             {i.kind === 'camera' && <CameraProps item={i} onChange={onChange} />}
             {i.kind === 'thermostat' && (
                 <>

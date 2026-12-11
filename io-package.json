@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.68.4",
+    "version": "0.69.0",
     "news": {
+      "0.69.0": {
+        "en": "Emoji picker in all symbol fields (categories, search, recently used)",
+        "de": "Emoji-Wähler in allen Symbol-Feldern (Kategorien, Suche, zuletzt verwendet)"
+      },
       "0.68.4": {
         "en": "Floors widget: own symbol per floor or no symbols",
         "de": "Stockwerke-Widget: eigene Symbole je Stockwerk oder ohne Symbole"
@@ -78,10 +82,6 @@
       "0.56.0": {
         "en": "3D models are stored on the device and only downloaded again from ioBroker when they changed (faster start)",
         "de": "3D-Modelle werden im Gerät gespeichert und nur bei Änderung neu aus ioBroker geladen (schnellerer Start)"
-      },
-      "0.55.0": {
-        "en": "Menus (objects, rooms, doors) and favourites can be edited right in the view (pencil, can be turned off)",
-        "de": "Menüs (Objekte, Räume, Türen) und Favoriten lassen sich direkt in der Ansicht bearbeiten (✎, abschaltbar)"
       }
     },
     "titleLang": {

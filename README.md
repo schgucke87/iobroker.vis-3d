@@ -232,6 +232,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Abschließen/Aufschließen und Türöffner (Taster); über der Tür zeigt 🔒/🔓 den Schlosszustand (im Label-Filter ausblendbar); **eigene Elemente** im Tür-Menü (Kamera, Klingel, Licht … – „☰ Eigene Elemente gestalten“ unter Schloss & Türöffner)
   erscheinen unter Schloss und Türöffner, das Menü öffnet auch das Schloss-Symbol; ein kleines Zeichen am Schloss zeigt, dass es mehr gibt
 - **Eigenes Symbol für Menüs**: statt ☰ am Raum-Label, am Objekt oder an der Tür ein eigenes Zeichen (Emoji), mit Schnellauswahl
+- **Emoji-Wähler** in allen Symbol-Feldern (Menü-Symbol, Widgets, Register der Startseite, Stockwerk-Buttons, Systemplan):
+  😀 neben dem Feld öffnet ihn – Kategorien (Haus & Räume, Geräte, Licht & Energie, Wetter, Sicherheit, Personen & Tiere,
+  Symbole), Suche mit deutschen Begriffen („licht“, „tür“, „wasser“ …), oben die zuletzt verwendeten und passende
+  Vorschläge; „↺ Standard“ entfernt das eigene Symbol. Auf dem Handy als Leiste von unten. Eintippen geht weiterhin
 - **Gestaltung**-Reiter in aufklappbaren Bereichen (Himmel & Sonne, Wetter & Schnee, Favoriten, Energiefluss, Zählerstände,
   Haus & Grundstück), jeweils mit dem aktuellen Stand in der Kopfzeile; welche offen sind, merkt sich der Browser
 - **Eigenschaften-Leiste** ebenso gegliedert: oben was ausgewählt ist (Wand, Fenster, Raum, Objekt, Stockwerk …), darunter
