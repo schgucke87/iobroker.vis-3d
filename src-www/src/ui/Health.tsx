@@ -549,13 +549,13 @@ function groupCount(ps: Problem[]): string {
 }
 
 /** Favourites / menu tile: the summary and the first problems; a tap opens the list. */
-export function HealthTile({ label, live, rows = 2 }: { label: string; live: boolean; rows?: number }) {
+export function HealthTile({ label, live, rows = 2, cols = 3 }: { label: string; live: boolean; rows?: number; cols?: number }) {
     const enabled = useEditor(s => healthEnabled(s.project));
     const loaded = useHealth(s => s.datapoints !== null);
     const n = useHealth(s => openProblems(s.problems).length);
     return (
         <div
-            className={`menu-item mi-health${n && enabled ? ' warn' : ''}`}
+            className={`menu-item mi-health${n && enabled ? ' warn' : ''}${rows === 1 && cols === 1 ? ' small' : ''}`}
             role="button"
             tabIndex={0}
             onClick={() => live && openHealth()}
@@ -566,7 +566,8 @@ export function HealthTile({ label, live, rows = 2 }: { label: string; live: boo
                 <span>🩺 {label || 'Systemstatus'}</span>
                 <b>{!enabled ? 'aus' : !loaded ? '…' : n ? `⚠ ${n}` : '✓ ok'}</b>
             </span>
-            {enabled && loaded && live && <HealthList limit={Math.max(1, rows * 2 - 1)} />}
+            {/* 1×1: only the count */}
+            {enabled && loaded && live && (rows > 1 || cols > 1) && <HealthList limit={Math.max(1, rows * 2 - 1)} />}
         </div>
     );
 }

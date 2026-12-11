@@ -1,6 +1,6 @@
 import type { DatapointInfo, InstanceInfo, StateInfo, StateValue } from '../iobroker/backend';
 import { isTruthy } from '../iobroker/backend';
-import { robotFaultText, robotStatusText } from './robot';
+import { dreameDevice, robotFaultText, robotStatusText } from './robot';
 import type { HealthSettings } from './types';
 
 /**
@@ -247,13 +247,12 @@ export function healthProblems(
             }
             case 'robot': {
                 const text = robotError(v, src.dreame);
-                if (text) add({ ...base, key: `error:${src.id}`, kind: 'error', detail: text }, s);
+                if (text) add({ ...base, key: robotKey(src.id), kind: 'error', detail: text }, s);
                 break;
             }
             case 'robotError': {
                 const text = robotFaultText(v, null, src.dreame, src.statusId ? values[src.statusId]?.val : undefined);
-                // keyed by the robot (its status datapoint): one problem per robot
-                if (text) add({ ...base, key: `error:${src.statusId ?? src.id}`, kind: 'error', detail: text }, s);
+                if (text) add({ ...base, key: robotKey(src.statusId ?? src.id), kind: 'error', detail: text }, s);
                 break;
             }
             case 'dwOffline':
@@ -266,6 +265,9 @@ export function healthProblems(
     }
     return [...found.values()].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.title.localeCompare(b.title, 'de'));
 }
+
+/** One problem per robot: keyed by the Dreame device (several objects may show the same robot), else by its status datapoint. */
+const robotKey = (statusId: string) => `error:${dreameDevice(statusId) ?? statusId}`;
 
 /** The robot's status as an error text, or null when it is fine. */
 export function robotError(v: StateValue | undefined, dreame?: boolean): string | null {

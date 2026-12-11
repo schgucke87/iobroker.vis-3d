@@ -1308,9 +1308,19 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .mi-health.warn .mi-health-head b { color: #b8860b; }
 .mi-health .health-list { padding: 0; gap: 3px; min-height: 0; overflow: hidden; }
 .mi-health .health-list section { display: contents; }
-.mi-health .health-item { flex-direction: row; align-items: baseline; gap: 5px; padding: 2px 4px; margin: 0; background: none; border-left: none; font-size: 11px; min-width: 0; }
-.mi-health .health-title { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
-.mi-health .health-detail { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1 1 0; min-width: 0; }
+/* tile: symbol, the name and below it what is wrong – each line shortened with "…" */
+.mi-health .health-item {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 5px; row-gap: 0; align-items: center;
+    padding: 1px 4px; margin: 0; background: none; border-left: none; font-size: 11px; min-width: 0; line-height: 1.25;
+}
+.mi-health .health-icon { grid-row: span 2; font-size: 13px; }
+.mi-health-head > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 1×1: symbol and label above, the count below */
+.mi-health.small { align-items: center; justify-content: center; text-align: center; }
+.mi-health.small .mi-health-head { flex-direction: column; gap: 2px; font-size: 11px; max-width: 100%; }
+.mi-health.small .mi-health-head b { font-size: 15px; }
+.mi-health .health-title { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mi-health .health-detail { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .mi-health .health-ok { padding: 2px; font-size: 11px; }
 .mi-health .health-ok-mark { font-size: 18px; }
 .mi-health .health-note { margin-top: 2px; font-size: 10px; }
@@ -1342,6 +1352,8 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .health-ack-all { font-size: 12px; }
 .health-item { position: relative; }
 .health-item .health-title { padding-right: 96px; }
+/* the tile has no buttons beside the title */
+.mi-health .health-item .health-title { padding-right: 0; }
 .health-ack { position: absolute; top: 6px; right: 6px; font-size: 11.5px; padding: 2px 8px; white-space: nowrap; }
 .health-item.acked { border-left-color: var(--border) !important; opacity: 0.65; }
 .health-item.acked .health-ack { color: var(--muted); }

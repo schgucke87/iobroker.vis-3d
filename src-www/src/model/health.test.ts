@@ -76,7 +76,7 @@ describe('healthProblems', () => {
             ['adapter', 'adapter:shelly.0'],
             ['offline', 'offline:zigbee.0.abc'],
             ['battery', 'battery:zigbee.0.abc'],
-            ['error', 'error:dreame.0.x.state.status'],
+            ['error', 'error:dreame.0.x'],
         ]);
         expect(p[1]).toMatchObject({ title: 'Sensor Bad', room: 'Bad', detail: 'Nicht erreichbar' });
     });
@@ -122,6 +122,18 @@ describe('helpers', () => {
         expect(healthProblems(src, at(0), {}, 10 * 60000)).toEqual([]);
         // status "Fehler" too: still one problem, with the error's text
         expect(healthProblems(src, at(107, 12), {}, 10 * 60000).map(x => x.detail)).toEqual(['Frischwassertank leer']);
+    });
+
+    it('reports a robot shown by two objects once', () => {
+        const src = healthSources([], [], {
+            robots: [
+                { statusId: 'dreame.0.x.status.status', errorId: 'dreame.0.x.status.error', title: 'Mrs. Schrubber', dreame: true },
+                { statusId: 'dreame.0.x.status.state', errorId: 'dreame.0.x.status.error', title: 'Saugroboter', dreame: true },
+            ],
+        });
+        const v = { val: 107, ack: true, ts: 0, lc: 0 };
+        const p = healthProblems(src, { 'dreame.0.x.status.error': v, 'dreame.0.x.status.status': { ...v, val: 17 }, 'dreame.0.x.status.state': { ...v, val: 12 } }, {}, 10 * 60000);
+        expect(p.map(x => `${x.title}: ${x.detail}`)).toEqual(['Mrs. Schrubber: Frischwassertank leer']);
     });
 
     it('matches datapoints of the same device', () => {

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.69.0",
+    "version": "0.69.1",
     "news": {
+      "0.69.1": {
+        "en": "System status tile: no longer cut off (name and problem on two lines, 1×1 just the count); a robot shown by several objects is reported once",
+        "de": "Systemstatus-Kachel: nicht mehr abgeschnitten (Name und Fehler zweizeilig, 1×1 nur Anzahl); ein Saugroboter in mehreren Objekten wird nur einmal gemeldet"
+      },
       "0.69.0": {
         "en": "Emoji picker in all symbol fields (categories, search, recently used)",
         "de": "Emoji-Wähler in allen Symbol-Feldern (Kategorien, Suche, zuletzt verwendet)"
@@ -78,10 +82,6 @@
       "0.57.0": {
         "en": "Weather station widget: values of the local forecast script, history charts from the history adapter, optional background matching the weather",
         "de": "Wetterstation-Widget: Werte des lokalen Wetterskripts, Verlauf aus dem History-Adapter (Temperatur, Regen, Feuchte, Druck, Wind, Feinstaub), optional Hintergrund passend zum Wetter"
-      },
-      "0.56.0": {
-        "en": "3D models are stored on the device and only downloaded again from ioBroker when they changed (faster start)",
-        "de": "3D-Modelle werden im Gerät gespeichert und nur bei Änderung neu aus ioBroker geladen (schnellerer Start)"
       }
     },
     "titleLang": {

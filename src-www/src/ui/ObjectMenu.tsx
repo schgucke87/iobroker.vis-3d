@@ -276,7 +276,7 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
         case 'heading':
             return <HeadingTile item={i} />;
         case 'health':
-            return <HealthTile label={i.label} live={live} rows={i.h} />;
+            return <HealthTile label={i.label} live={live} rows={i.h} cols={i.w} />;
         case 'text':
             return (
                 <div className="menu-item mi-text" style={accent}>
