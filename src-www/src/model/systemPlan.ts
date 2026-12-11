@@ -477,3 +477,25 @@ export function parsePlan(text: string | null | undefined): SystemPlan | null {
         return null;
     }
 }
+
+/** A menu grid cell (px): size and gap. */
+export interface MenuCellSize {
+    w: number;
+    h: number;
+    gap: number;
+}
+
+/**
+ * How many menu cells a widget node spans, so the widget shows itself as in
+ * a menu of that size (a 2×2 thermostat with its ring, a 3×2 Unraid tile …).
+ */
+export function widgetCells(n: { w: number; h: number }, cell: MenuCellSize): { w: number; h: number } {
+    const fit = (px: number, size: number) => Math.max(1, Math.round((px + cell.gap) / (size + cell.gap)));
+    return { w: fit(n.w * PLAN_CELL, cell.w), h: fit(n.h * PLAN_CELL, cell.h) };
+}
+
+/** The node size (grid cells) for a widget of `w`×`h` menu cells. */
+export function widgetNodeSize(w: number, h: number, cell: MenuCellSize): { w: number; h: number } {
+    const px = (cells: number, size: number) => cells * size + (cells - 1) * cell.gap;
+    return { w: Math.max(2, Math.round(px(w, cell.w) / PLAN_CELL)), h: Math.max(2, Math.round(px(h, cell.h) / PLAN_CELL)) };
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthSource, Problem } from './health';
-import { adminInstanceUrl, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
+import { adminInstanceUrl, widgetCells, widgetNodeSize, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
 
 const sources: HealthSource[] = [
     { id: 'zigbee.0.a.available', kind: 'reachable', title: 'A', deviceId: 'zigbee.0.a' },
@@ -185,5 +185,18 @@ describe('node links', () => {
     });
     it('builds the admin page of an instance', () => {
         expect(adminInstanceUrl('zigbee.0', { protocol: 'http:', hostname: '192.168.1.5' })).toBe('http://192.168.1.5:8081/#tab-instances/config/system.adapter.zigbee.0');
+    });
+});
+
+describe('widget nodes', () => {
+    const cell = { w: 96, h: 72, gap: 8 };
+    it('span as many menu cells as fit the node', () => {
+        expect(widgetCells({ w: 5, h: 4 }, cell)).toEqual({ w: 1, h: 1 });
+        expect(widgetCells({ w: 10, h: 8 }, cell)).toEqual({ w: 2, h: 2 });
+        expect(widgetCells({ w: 15, h: 8 }, cell)).toEqual({ w: 3, h: 2 });
+        expect(widgetCells({ w: 2, h: 2 }, cell)).toEqual({ w: 1, h: 1 });
+    });
+    it('a node for a widget size gives that size back', () => {
+        for (const [w, h] of [[1, 1], [2, 1], [2, 2], [3, 2], [4, 4]]) expect(widgetCells(widgetNodeSize(w, h, cell), cell)).toEqual({ w, h });
     });
 });

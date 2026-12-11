@@ -17,6 +17,8 @@ import {
     pageBounds,
     pageStates,
     PLAN_CELL,
+    widgetCells,
+    widgetNodeSize,
     problemDeviceId,
     uncoveredProblems,
     REPORTING_KINDS,
@@ -35,7 +37,8 @@ import { StateIdField } from './Datapoints';
 import { useEditor } from '../model/store';
 import { ackProblems, hideProblemsForGood, openProblems, useHealth } from './Health';
 import { ItemProps } from './MenuDesigner';
-import { MenuItemView, useItemVisible } from './ObjectMenu';
+import { MENU_CELL, MenuItemView, useItemVisible } from './ObjectMenu';
+import { MENU_KINDS } from './MenuDesigner';
 
 /**
  * The system plan in the system status window: pages with hosts, adapters,
@@ -404,6 +407,9 @@ function WidgetNode({
     children: ReactNode;
 }) {
     const visible = useItemVisible(n.item);
+    // the widget as large as the node: a tall node shows the thermostat's ring, a wide one more of a tile
+    const cells = widgetCells(n, MENU_CELL);
+    const item = useMemo(() => (n.item ? { ...n.item, w: cells.w, h: cells.h } : undefined), [n.item, cells.w, cells.h]);
     if (!visible && !editing) return null;
     return (
         <div
@@ -413,7 +419,7 @@ function WidgetNode({
             onPointerDown={editing ? select : e => e.stopPropagation()}
             title={visible ? undefined : 'Zurzeit ausgeblendet (Sichtbarkeits-Datenpunkt)'}
         >
-            {n.item ? <MenuItemView item={n.item} live={!editing} /> : null}
+            {item ? <MenuItemView item={item} live={!editing} /> : null}
             {editing && <div className="plan-node-cover" />}
             <NodeLink node={n} editing={editing} />
             {children}
@@ -616,10 +622,17 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
                 <header>
                     <b>Widget</b>
                 </header>
+                <div className="hint-small">
+                    Wird wie ein {widgetCells(n, MENU_CELL).w}×{widgetCells(n, MENU_CELL).h}-Widget im Menü gezeigt – die Größe folgt dem Knoten (Ecke ziehen).
+                </div>
                 <LinkField node={n} onChange={set} />
                 <ItemProps
                     item={n.item}
-                    onChange={(patch: Partial<MenuItem>) => set({ item: { ...n.item!, ...patch } })}
+                    onChange={(patch: Partial<MenuItem>) => {
+                        // another kind: the node takes that widget's usual size (as when it is added to a menu)
+                        const k = patch.kind && patch.kind !== n.item!.kind ? MENU_KINDS[patch.kind] : null;
+                        set({ item: { ...n.item!, ...patch }, ...(k ? widgetNodeSize(Math.min(k.w, 4), Math.min(k.h, 4), MENU_CELL) : {}) });
+                    }}
                     onDelete={() => deleteNode(page.id, n.id)}
                     onDuplicate={duplicate}
                 />

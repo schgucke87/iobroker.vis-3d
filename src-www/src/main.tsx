@@ -8,6 +8,7 @@ import { loadLocal, loadProject, saveProject, useFileStore } from './storage/loc
 import { demoProject } from './model/demo';
 import * as THREE from 'three';
 import { ConnectError, initBackend, projectStateIds, syncSubscriptions, useConnection } from './iobroker/connect';
+import { usePlan } from './ui/planStore';
 import { BootScreen, ConnectFailed, ConnectionLost, ModelLoading } from './ui/BootScreen';
 import { useSaveStatus } from './storage/saveStatus';
 import './styles.css';
@@ -24,7 +25,7 @@ setRecompressAssets(edit);
 
 // ?debug exposes the stores for troubleshooting in the browser console (and for UI tests)
 if (params.has('debug')) {
-    Object.assign(window, { __vis3d: { ...(window as { __vis3d?: object }).__vis3d, THREE, useEditor, useConnection } });
+    Object.assign(window, { __vis3d: { ...(window as { __vis3d?: object }).__vis3d, THREE, useEditor, useConnection, usePlan } });
 }
 
 async function start() {
