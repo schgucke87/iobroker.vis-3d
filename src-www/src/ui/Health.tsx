@@ -228,7 +228,7 @@ export function HealthMonitor() {
 
     useEffect(() => {
         const settings0 = JSON.parse(settingsKey) as HealthSettings;
-        setExtraSubscriptions(sources.filter(s => kindEnabled(settings0, SOURCE_PROBLEM[s.kind])).map(s => s.id));
+        setExtraSubscriptions(sources.filter(s => kindEnabled(settings0, SOURCE_PROBLEM[s.kind])).flatMap(s => [s.id, ...(s.extraIds ?? [])]));
         const settings = JSON.parse(settingsKey) as HealthSettings;
         const withDevice = (datapoints ?? []).filter(d => d.deviceId);
         let last = '';
@@ -576,7 +576,7 @@ const KIND_HINTS: Record<ProblemKind, string> = {
     adapter: 'Adapter gestoppt / ohne Verbindung',
     offline: 'Geräte nicht erreichbar',
     battery: 'Batterie schwach',
-    error: 'Gerätefehler (Saugroboter)',
+    error: 'Gerätefehler (Saugroboter, Unraid)',
 };
 
 /** Editor → Stil: switch, kinds, battery threshold, ignored problems. */

@@ -273,7 +273,7 @@ export interface MenuDef {
     autoCols?: boolean;
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors' | 'energy' | 'pv' | 'group' | 'folder' | 'heading';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors' | 'energy' | 'pv' | 'unraid' | 'group' | 'folder' | 'heading';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -354,6 +354,10 @@ export interface MenuItem {
     playerId?: string;
     /** player: choose the player in the tile (generic widget); `playerId` is then only the start player. */
     playerPick?: boolean;
+    /** unraid: the instance of the unraid adapter (default unraid.0). */
+    unraidInstance?: string;
+    /** unraid: hide the start/stop buttons of containers and VMs (only show). */
+    unraidReadOnly?: boolean;
     /** group / folder: the widgets inside (a group's grid is as wide as the group, a folder's popup `childCols` wide). */
     children?: MenuItem[];
     /** folder: columns of its popup (default 3). */

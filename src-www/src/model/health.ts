@@ -1,6 +1,7 @@
 import type { DatapointInfo, InstanceInfo, StateInfo, StateValue } from '../iobroker/backend';
 import { isTruthy } from '../iobroker/backend';
 import { dreameDevice, robotFaultText, robotStatusText } from './robot';
+import { unraidInstances, unraidProblems, unraidProblemSource, unraidServer } from './unraid';
 import type { HealthSettings } from './types';
 
 /**
@@ -11,7 +12,7 @@ import type { HealthSettings } from './types';
  * drops out for a moment does not raise an alarm.
  */
 
-export type HealthSourceKind = 'alive' | 'connection' | 'unreach' | 'reachable' | 'lowbat' | 'battery' | 'robot' | 'robotError' | 'dwOffline' | 'dwBattery';
+export type HealthSourceKind = 'alive' | 'connection' | 'unreach' | 'reachable' | 'lowbat' | 'battery' | 'robot' | 'robotError' | 'unraid' | 'dwOffline' | 'dwBattery';
 
 export interface HealthSource {
     /** Datapoint whose value tells about the problem. */
@@ -27,6 +28,8 @@ export interface HealthSource {
     dreame?: boolean;
     /** robotError: the robot's status datapoint (an error left in the datapoint is over while it cleans again). */
     statusId?: string;
+    /** Further datapoints the source reads (unraid: the server's disks, parity check, notifications). */
+    extraIds?: string[];
 }
 
 export type ProblemKind = 'adapter' | 'offline' | 'battery' | 'error';
@@ -168,6 +171,17 @@ export function healthSources(datapoints: DatapointInfo[], instances: InstanceIn
         if (dwBattery && (kind === 'lowbat' || kind === 'battery')) continue;
         out.push({ id: dp.id, kind, title: titleOf(dp), room: dp.rooms[0], deviceId: dp.deviceId });
     }
+    // Unraid servers (unraid adapter): disks, array, parity check and alerts
+    const allIds = datapoints.map(d => d.id);
+    for (const inst of unraidInstances(allIds)) {
+        const server = unraidServer(allIds, inst);
+        const pre = `${inst}.`;
+        const extra = [
+            ...['server.name', 'array.state', 'array.parityCheck.errors', 'notifications.unread.alert'].filter(f => server.has.has(f)).map(f => pre + f),
+            ...server.disks.flatMap(d => ['name', 'status', 'temp', 'warning', 'critical', 'numErrors'].map(f => `${d.base}.${f}`)).filter(id => ids.has(id)),
+        ];
+        if (extra.length) out.push({ id: extra[0], kind: 'unraid', title: 'Unraid', instance: inst, extraIds: extra });
+    }
     for (const r of opts.robots ?? []) {
         // the error datapoint first: its text beats the status's plain "Fehler"
         if (r.errorId) out.push({ id: r.errorId, kind: 'robotError', title: r.title, room: r.room, dreame: r.dreame, statusId: r.statusId });
@@ -188,6 +202,7 @@ export const SOURCE_PROBLEM: Record<HealthSourceKind, ProblemKind> = {
     dwBattery: 'battery',
     robot: 'error',
     robotError: 'error',
+    unraid: 'error',
 };
 
 /** Whether a problem kind is reported with these settings. */
@@ -253,6 +268,19 @@ export function healthProblems(
             case 'robotError': {
                 const text = robotFaultText(v, null, src.dreame, src.statusId ? values[src.statusId]?.val : undefined);
                 if (text) add({ ...base, key: robotKey(src.statusId ?? src.id), kind: 'error', detail: text }, s);
+                break;
+            }
+            case 'unraid': {
+                const ids = src.extraIds ?? [src.id];
+                const server = unraidServer(ids, src.instance!);
+                const vals: Record<string, StateValue | undefined> = {};
+                for (const id of ids) vals[id] = values[id]?.val;
+                const name = vals[`${src.instance}.server.name`];
+                for (const p of unraidProblems(server, vals, typeof name === 'string' ? name : undefined)) {
+                    // since when: the datapoint that tells it
+                    const at = unraidProblemSource(p.key, src.instance!);
+                    add({ key: p.key, kind: 'error', title: p.title, detail: p.detail, sourceId: at }, values[at] ?? s);
+                }
                 break;
             }
             case 'dwOffline':

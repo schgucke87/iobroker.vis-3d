@@ -1825,3 +1825,90 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .plan-view.editing .plan-node-link { cursor: inherit; pointer-events: none; }
 .plan-side-link { display: block; text-align: center; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .plan-link-suggest { font-size: 12px; align-self: flex-start; }
+
+/* ---------------------------------------------------------------- Unraid */
+.mi-unraid { cursor: pointer; justify-content: flex-start; align-items: stretch; text-align: left; gap: 5px; }
+.mi-unraid-head { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; }
+.mi-unraid-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-unraid-head .unraid-warn { color: #b8860b; white-space: nowrap; }
+.unraid-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #2f9e5b; box-shadow: 0 0 0 2px color-mix(in srgb, #2f9e5b 25%, transparent); }
+.unraid-dot.warn { background: #d49a12; box-shadow: 0 0 0 2px color-mix(in srgb, #d49a12 25%, transparent); }
+.unraid-dot.bad { background: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 25%, transparent); }
+.unraid-dot.off { background: var(--muted); box-shadow: none; }
+.mi-unraid-empty { color: var(--muted); font-size: 11px; margin: auto; text-align: center; }
+.mi-unraid.small { align-items: center; justify-content: center; text-align: center; }
+.mi-unraid.small .mi-unraid-head { font-size: 11px; max-width: 100%; }
+.mi-unraid-big { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.05; display: flex; flex-direction: column; align-items: center; }
+.mi-unraid-big small { font-size: 10px; font-weight: 500; color: var(--muted); }
+.unraid-bars { display: flex; flex-direction: column; gap: 3px; }
+.mi-unraid.flat .unraid-bars { gap: 2px; margin-top: auto; margin-bottom: auto; }
+.unraid-bar { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 6px; font-size: 10.5px; }
+.unraid-bar-label { color: var(--muted); }
+.unraid-bar-value { font-variant-numeric: tabular-nums; text-align: right; min-width: 30px; white-space: nowrap; }
+.unraid-bar-track { display: block; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
+.unraid-bar-track > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width 0.6s ease; }
+.unraid-bar.warn .unraid-bar-track > span, .unraid-bar-track.warn > span { background: #d49a12; }
+.unraid-bar.bad .unraid-bar-track > span, .unraid-bar-track.bad > span { background: var(--danger); }
+.unraid-disks { display: flex; gap: 3px; flex-wrap: wrap; }
+.unraid-disk {
+    display: flex; flex-direction: column; align-items: center; min-width: 26px; padding: 2px 3px; border-radius: 5px; line-height: 1.1;
+    background: color-mix(in srgb, var(--text) 7%, transparent); border: 1px solid transparent; font-size: 10px; font-variant-numeric: tabular-nums;
+}
+.unraid-disk.parity { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.unraid-disk.cache { background: color-mix(in srgb, #8e5bd6 16%, transparent); }
+.unraid-disk.warn { border-color: #d49a12; }
+.unraid-disk.bad { border-color: var(--danger); color: var(--danger); }
+.unraid-disk-name { font-weight: 600; font-size: 9.5px; }
+.mi-unraid-facts { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.mi-unraid-list { display: flex; flex-direction: column; gap: 2px; min-height: 0; overflow: hidden; cursor: default; }
+.unraid-guest { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 6px; background: color-mix(in srgb, var(--text) 5%, transparent); }
+.mi-unraid-list .unraid-guest { padding: 1px 4px; font-size: 11px; }
+.unraid-guest-state { width: 14px; text-align: center; font-size: 11px; color: var(--muted); flex: none; }
+.unraid-guest.running .unraid-guest-state { color: #2f9e5b; }
+.unraid-guest.paused .unraid-guest-state { color: #d49a12; font-size: 8px; }
+.unraid-guest.busy { opacity: 0.6; }
+.unraid-guest.busy .unraid-guest-state { animation: mi-app-pulse 1s ease-in-out infinite; }
+.unraid-guest-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.unraid-guest-name > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unraid-guest-name small { color: var(--muted); font-size: 11px; }
+.unraid-guest.stopped .unraid-guest-name > span { color: var(--muted); }
+.unraid-update { color: var(--accent); font-weight: 700; font-size: 12px; }
+.unraid-guest-actions { display: flex; gap: 3px; flex: none; }
+.unraid-guest-actions button, .unraid-guests-head button { min-width: 28px; height: 26px; padding: 0 6px; border-radius: 6px; font-size: 12px; }
+.mi-unraid-list .unraid-guest-actions button { min-width: 22px; height: 20px; font-size: 10px; padding: 0 4px; }
+.unraid-guest-actions button.stop { color: var(--danger); }
+.unraid-guest-actions button.armed, .unraid-guests-head button.armed { background: var(--danger); border-color: var(--danger); color: #fff; font-size: 11px; }
+.unraid-dialog { width: 520px; display: flex; flex-direction: column; }
+.unraid-dialog header { gap: 8px; }
+.unraid-dialog header .spacer { flex: 1; }
+.unraid-link { font-size: 12px; text-decoration: none; color: var(--accent); padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; white-space: nowrap; }
+.unraid-link:hover { background: var(--accent-soft); }
+.unraid-tabs { display: flex; gap: 4px; padding: 8px 14px 0; flex-wrap: wrap; }
+.unraid-tabs button { border-radius: 14px; padding: 3px 10px; font-size: 12px; }
+.unraid-body { padding: 10px 14px 14px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; }
+.unraid-bars.big { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 6px 8px; font-size: 12.5px; }
+.unraid-bars.big .unraid-bar { display: contents; font-size: 12.5px; }
+.unraid-bars.big .unraid-bar-track { height: 9px; border-radius: 5px; }
+.unraid-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+.unraid-facts dt { color: var(--muted); }
+.unraid-facts dd { margin: 0; }
+.unraid-facts .bad, .unraid-disk-title .bad { color: var(--danger); }
+.unraid-facts .warn { color: #b8860b; }
+.unraid-problems { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.unraid-problems li { padding: 6px 8px; border-radius: 6px; background: var(--warn-bg); border-left: 3px solid var(--danger); font-size: 12.5px; }
+.unraid-disk-table { display: flex; flex-direction: column; gap: 4px; }
+.unraid-disk-row { display: grid; grid-template-columns: 22px 1fr 52px 70px; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: var(--surface-2); }
+.unraid-disk-row.bad, .unraid-disk-row.warn { box-shadow: inset 3px 0 0 var(--danger); }
+.unraid-disk-row.missing { opacity: 0.55; }
+.unraid-disk-title { display: flex; flex-direction: column; min-width: 0; }
+.unraid-disk-title small { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.unraid-disk-t { text-align: right; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.unraid-disk-t.warn { color: #b8860b; font-weight: 600; }
+.unraid-disk-t.hot { color: var(--danger); font-weight: 700; }
+.unraid-guests { display: flex; flex-direction: column; gap: 4px; }
+.unraid-guests-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 2px 0 4px; }
+@media (max-width: 520px) {
+    .unraid-dialog { width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
+    .unraid-disk-row { grid-template-columns: 22px 1fr 46px 48px; }
+}
+.unraid-guest-actions button.update { color: var(--accent); font-weight: 700; }

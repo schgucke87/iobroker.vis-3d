@@ -226,6 +226,12 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   - **PV-Anlage**: aktuelle Leistung mit Anteil an der Spitzenleistung (kWp aus den aufs Dach gezeichneten Modulen oder
     im Widget eingetragen), ab 3×2 ein Balken, wohin der Strom gerade fließt (Haus / Akku / Netz), dazu Ertrag heute
     (aus den PV-Zählern) und Autarkie; nachts „keine Erzeugung“. Auch kompakt als 2×1 oder 1×1
+- **Unraid-Widget** (Adapter [unraid](https://github.com/ingel81/ioBroker.unraid), Instanz wählbar): 1×1 CPU-Last mit
+  Statuspunkt, 2×1 CPU/RAM, ab 3×2 zusätzlich Array-Belegung, Platten (Temperatur, 💤 = schläft, rot bei Fehler oder zu
+  heiß), Paritätsprüfung, laufende Container/VMs und Updates, ab 3×3 die Container mit Start/Stopp. Antippen öffnet die
+  Details (Übersicht, Platten, Docker, VMs) mit Start, Stopp, Neustart und Update (Stoppen/Neustart/Update mit
+  Rückfrage), „Alle aktualisieren“ und Link zur Weboberfläche; „Nur anzeigen“ blendet die Knöpfe aus. Platten-Fehler,
+  zu heiße Platten, ein nicht gestartetes Array, Paritätsfehler und ungelesene Alarme erscheinen im **Systemstatus**
 - **Rollläden per Fenster**: Fenster mit Rollladen-Datenpunkt antippen → Menü mit Auf, Halb (oder Stopp, wenn ein
   Stopp-Datenpunkt eingetragen ist), Zu und Positionsregler; wahlweise schaltet Antippen direkt auf/zu
 - **Türen**: Schloss- und Türöffner-Datenpunkt an der Tür; Antippen der Tür → Menü mit Türstatus, Schlosszustand,

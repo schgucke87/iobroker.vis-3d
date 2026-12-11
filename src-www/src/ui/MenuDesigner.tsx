@@ -19,6 +19,7 @@ import { usePlayers } from './PlayerTile';
 import { useShallow } from 'zustand/react/shallow';
 import { DEFAULT_MODE_VALUES } from '../model/behaviors';
 import type { CameraSource } from '../model/types';
+import { UnraidItemProps } from './UnraidTile';
 
 export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: number; h: number }> = {
     button: { label: 'Schalter', icon: '⏻', w: 1, h: 1 },
@@ -36,6 +37,7 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
     floors: { label: 'Stockwerke', icon: '🏢', w: 2, h: 2 },
     energy: { label: 'Energiefluss', icon: '⚡', w: 3, h: 3 },
     pv: { label: 'PV-Anlage', icon: '☀️', w: 3, h: 2 },
+    unraid: { label: 'Unraid', icon: '🖥️', w: 3, h: 2 },
     group: { label: 'Gruppe', icon: '🗂️', w: 3, h: 2 },
     folder: { label: 'Ordner', icon: '📁', w: 1, h: 1 },
     heading: { label: 'Überschrift', icon: '🔤', w: 99, h: 1 },
@@ -136,6 +138,7 @@ export function MenuDesigner({
             ...(kind === 'floors' ? { label: 'Stockwerke', icon: '🏢' } : {}),
             ...(kind === 'energy' ? { label: 'Energie', icon: '⚡' } : {}),
             ...(kind === 'pv' ? { label: 'PV-Anlage', icon: '☀️' } : {}),
+            ...(kind === 'unraid' ? { label: 'Unraid', icon: '🖥️' } : {}),
             ...(kind === 'group' ? { label: 'Gruppe', children: [] } : {}),
             ...(kind === 'folder' ? { label: 'Ordner', icon: '📁', children: [], childCols: 3 } : {}),
             ...(kind === 'robot' ? { robotId: robotObjects(useEditor.getState().project)[0]?.id } : {}),
@@ -534,6 +537,7 @@ export function ItemProps({
             {i.kind === 'weather' && <WeatherItemProps item={i} onChange={onChange} />}
             {i.kind === 'floors' && <FloorsItemProps item={i} onChange={onChange} />}
             {i.kind === 'pv' && <PvItemProps item={i} onChange={onChange} />}
+            {i.kind === 'unraid' && <UnraidItemProps item={i} onChange={onChange} />}
             {i.kind === 'energy' && (
                 <div className="hint-small">
                     Der Energiefluss wie in der 3D-Ansicht (PV, Netz, Haus, Akku). Ab 4 Zeilen Höhe oder 5 Spalten Breite zusätzlich die Zähler von heute; ein
@@ -548,7 +552,7 @@ export function ItemProps({
                     Liste. Einstellungen unter Stil → Systemstatus.
                 </div>
             )}
-            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && i.kind !== 'appliance' && i.kind !== 'weather' && i.kind !== 'floors' && i.kind !== 'energy' && i.kind !== 'pv' && i.kind !== 'group' && i.kind !== 'folder' && i.kind !== 'heading' && (
+            {i.kind !== 'text' && i.kind !== 'camera' && i.kind !== 'thermostat' && i.kind !== 'robot' && i.kind !== 'player' && i.kind !== 'health' && i.kind !== 'appliance' && i.kind !== 'weather' && i.kind !== 'floors' && i.kind !== 'energy' && i.kind !== 'pv' && i.kind !== 'unraid' && i.kind !== 'group' && i.kind !== 'folder' && i.kind !== 'heading' && (
                 <StateIdField
                     label="Datenpunkt"
                     value={i.stateId}

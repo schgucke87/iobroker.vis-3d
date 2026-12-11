@@ -3,6 +3,7 @@ import { DEMO_WEATHER_BASE, DEMO_WEATHER_SENSORS, demoWeatherHistory, demoWeathe
 import type { Backend, DatapointInfo, EnumInfo, HistoryOptions, InstanceInfo, StateInfo, StateValue } from './backend';
 import { DemoRobot, demoRobotStates } from './demoRobot';
 import { DEMO_PLAYERS, DemoPlayer, demoLmsQuery, demoPlayerStates } from './demoPlayer';
+import { DemoUnraid, demoUnraidStates } from './demoUnraid';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
 /**
@@ -52,6 +53,7 @@ const INSTANCES = [
     { id: 'dreame.0', name: 'Dreame', type: 'household', alive: true, connected: true },
     { id: 'squeezeboxrpc.0', name: 'Logitech Media Server', type: 'multimedia', alive: true, connected: true },
     { id: 'daswetter.0', name: 'DasWetter.com', type: 'weather', alive: true },
+    { id: 'unraid.0', name: 'Unraid', type: 'monitoring', alive: true, connected: true },
     { id: 'shelly.0', name: 'Shelly', type: 'hardware', alive: false, connected: false },
     { id: 'demo.0', name: 'Demo-Geräte', type: 'iot-systems', alive: true },
 ];
@@ -155,6 +157,8 @@ const POINTS: DemoPoint[] = [
     // a robot vacuum shaped like the Dreame adapter's (see demoRobot)
     ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write, ...(r.states ? { states: r.states } : {}) })),
     ...demoPlayerStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write })),
+    // an Unraid server shaped like the unraid adapter's (see demoUnraid)
+    ...demoUnraidStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write, ...(r.unit ? { unit: r.unit } : {}) })),
     ...INSTANCES.flatMap(i => [
         P('', `${i.name} läuft`, 'indicator.state', 'boolean', i.alive, '', '', { id: `system.adapter.${i.id}.alive`, write: false, age: i.alive ? 60 * 48 : 40 }),
         ...(i.connected === undefined
@@ -201,6 +205,7 @@ export class DemoBackend implements Backend {
     private states = new Map<string, StateInfo>();
     private robot: DemoRobot;
     private players: DemoPlayer[];
+    private unraid: DemoUnraid;
     private subs = new Set<{ ids: Set<string>; cb: (id: string, s: StateInfo | null) => void }>();
 
     constructor() {
@@ -222,6 +227,7 @@ export class DemoBackend implements Backend {
         this.weather();
         setInterval(() => this.drift(), 4000);
         this.robot = new DemoRobot(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
+        this.unraid = new DemoUnraid(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
         this.players = DEMO_PLAYERS.map(d => new DemoPlayer(d, id => this.states.get(id)?.val, (id, val) => this.set(id, val)));
     }
 
@@ -395,6 +401,7 @@ export class DemoBackend implements Backend {
         this.emit(id);
         this.robot.command(id, val);
         for (const pl of this.players) pl.command(id, val);
+        this.unraid.command(id, val);
         // the "device" confirms shortly after
         setTimeout(() => {
             this.put(id, val, true);
