@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthSource, Problem } from './health';
-import { ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
+import { adminInstanceUrl, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
 
 const sources: HealthSource[] = [
     { id: 'zigbee.0.a.available', kind: 'reachable', title: 'A', deviceId: 'zigbee.0.a' },
@@ -171,5 +171,19 @@ describe('planCovers', () => {
     it('nodeCovers matches what the node shows', () => {
         expect(nodeCovers(node('a', { kind: 'adapter', instance: 'zigbee.0' }), hueDown)).toBe(false);
         expect(nodeCovers(node('g', { kind: 'group', prefix: 'hue.0' }), hueDown)).toBe(false);
+    });
+});
+
+describe('node links', () => {
+    it('opens web addresses only', () => {
+        expect(planLinkUrl('192.168.1.20')).toBe('http://192.168.1.20/');
+        expect(planLinkUrl('fritz.box/login')).toBe('http://fritz.box/login');
+        expect(planLinkUrl('https://homematic.local:8181')).toBe('https://homematic.local:8181/');
+        expect(planLinkUrl('javascript:alert(1)')).toBeNull();
+        expect(planLinkUrl('  ')).toBeNull();
+        expect(planLinkUrl(undefined)).toBeNull();
+    });
+    it('builds the admin page of an instance', () => {
+        expect(adminInstanceUrl('zigbee.0', { protocol: 'http:', hostname: '192.168.1.5' })).toBe('http://192.168.1.5:8081/#tab-instances/config/system.adapter.zigbee.0');
     });
 });

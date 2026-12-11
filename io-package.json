@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.69.1",
+    "version": "0.70.0",
     "news": {
+      "0.70.0": {
+        "en": "System plan: a link per node (e.g. a device's web interface, an instance's admin page), opens in a new tab",
+        "de": "Systemplan: Link je Knoten (z. B. Webinterface eines Geräts, Admin-Seite einer Instanz), öffnet in neuem Tab"
+      },
       "0.69.1": {
         "en": "System status tile: no longer cut off (name and problem on two lines, 1×1 just the count); a robot shown by several objects is reported once",
         "de": "Systemstatus-Kachel: nicht mehr abgeschnitten (Name und Fehler zweizeilig, 1×1 nur Anzahl); ein Saugroboter in mehreren Objekten wird nur einmal gemeldet"
@@ -78,10 +82,6 @@
       "0.58.0": {
         "en": "Weather station: forecasts (next hours, evening, night, temperature trend with probabilities) in the tile from 3 rows high and at the top of the history window",
         "de": "Wetterstation: Prognosen (allgemein, Abend, Nacht, Temperaturtrend mit Regen-, Gewitter- und Nebelwahrscheinlichkeit) in der Kachel ab 3 Zeilen Höhe und oben im Verlaufsfenster"
-      },
-      "0.57.0": {
-        "en": "Weather station widget: values of the local forecast script, history charts from the history adapter, optional background matching the weather",
-        "de": "Wetterstation-Widget: Werte des lokalen Wetterskripts, Verlauf aus dem History-Adapter (Temperatur, Regen, Feuchte, Druck, Wind, Feinstaub), optional Hintergrund passend zum Wetter"
       }
     },
     "titleLang": {

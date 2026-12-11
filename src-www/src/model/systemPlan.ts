@@ -36,6 +36,29 @@ export interface PlanNode {
     item?: MenuItem;
     /** adapter / device / group: its problems are not reported in the system status (with "only what the plan covers"). */
     noReport?: boolean;
+    /** A link opened from the node, e.g. the device's web interface. */
+    url?: string;
+}
+
+/**
+ * A node's link as an address to open: "192.168.1.5" or "fritz.box" become http://…;
+ * only web addresses (http, https) are opened, nothing else (e.g. javascript:).
+ */
+export function planLinkUrl(raw: string | undefined): string | null {
+    const v = raw?.trim();
+    if (!v) return null;
+    const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `http://${v.replace(/^\/+/, '')}`;
+    try {
+        const u = new URL(withScheme);
+        return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null;
+    } catch {
+        return null;
+    }
+}
+
+/** The ioBroker admin's page of an adapter instance (admin on port 8081 of the host serving this page). */
+export function adminInstanceUrl(instance: string, loc: { protocol: string; hostname: string } = location): string {
+    return `${loc.protocol}//${loc.hostname}:8081/#tab-instances/config/system.adapter.${instance}`;
 }
 
 export interface PlanLink {

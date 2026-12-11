@@ -1816,3 +1816,12 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .emoji-foot { display: flex; gap: 6px; flex: none; }
 .emoji-foot button { font-size: 12px; padding: 4px 8px; }
 .emoji-foot .emoji-close { margin-left: auto; }
+
+/* system plan: a node's link */
+.plan-node-link { flex: none; margin-left: auto; font-size: 12px; line-height: 1; padding: 2px 3px; border-radius: 5px; text-decoration: none; opacity: 0.85; cursor: pointer; }
+.plan-node-link:hover { opacity: 1; background: var(--row-hover); }
+.plan-node-head .plan-node-count + .plan-node-link, .plan-node-head .plan-node-mute + .plan-node-link { margin-left: 2px; }
+.plan-node.kind-widget > .plan-node-link, .plan-node.kind-label > .plan-node-link { position: absolute; top: 3px; right: 3px; z-index: 2; background: var(--surface); }
+.plan-view.editing .plan-node-link { cursor: inherit; pointer-events: none; }
+.plan-side-link { display: block; text-align: center; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-link-suggest { font-size: 12px; align-self: flex-start; }

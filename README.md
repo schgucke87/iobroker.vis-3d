@@ -462,6 +462,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Kachel kreuzt. Bearbeitet wird **direkt in der Ansicht** (✎ Bearbeiten:
     ziehen, Größe an der Ecke, Verbindung über den Punkt rechts ziehen, Seiten anlegen/umbenennen/löschen). Der Plan liegt
     in der ioBroker-Dateiablage (`vis-3d.0/system-plan.json`), unabhängig vom Projekt, und gilt für alle Bildschirme
+  - **Links an Knoten**: jeder Knoten (auch Widgets und Beschriftungen) kann einen **Link** bekommen, z. B. das
+    Webinterface eines Geräts („192.168.1.20“ wird zu http://…; geöffnet werden nur http/https-Adressen). In der Ansicht
+    öffnet 🔗 am Knoten bzw. „🔗 … öffnen“ in der Seitenleiste ihn in einem neuen Tab. Bei Adapter-Knoten trägt
+    „⚙️ Admin-Seite der Instanz eintragen“ die Einstellungsseite im ioBroker-Admin ein (Port 8081 des gleichen Rechners)
   - Probleme, die **zu keinem Knoten** des Plans gehören, nennt (solange nicht „Nur melden, was im Systemplan
     eingerichtet ist“ an ist) ein Hinweis über dem Plan; „＋ Als Knoten hinzufügen“
     legt für jedes einen Geräte- bzw. Adapter-Knoten an. „Alle Adapter“ nennt Instanzen, die nicht laufen („aus: …“,

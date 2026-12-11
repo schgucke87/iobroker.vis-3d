@@ -27,6 +27,8 @@ import {
     type PlanNodeKind,
     type PlanPage,
     type SystemPlan,
+    adminInstanceUrl,
+    planLinkUrl,
 } from '../model/systemPlan';
 import type { MenuItem } from '../model/types';
 import { StateIdField } from './Datapoints';
@@ -413,8 +415,28 @@ function WidgetNode({
         >
             {n.item ? <MenuItemView item={n.item} live={!editing} /> : null}
             {editing && <div className="plan-node-cover" />}
+            <NodeLink node={n} editing={editing} />
             {children}
         </div>
+    );
+}
+
+/** Opens a node's link in a new tab (not while editing the plan). */
+function NodeLink({ node: n, editing }: { node: PlanNode; editing: boolean }) {
+    const url = planLinkUrl(n.url);
+    if (!url) return null;
+    return (
+        <a
+            className="plan-node-link"
+            href={editing ? undefined : url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title={editing ? `Link: ${url}` : `Öffnen: ${url}`}
+            onPointerDown={e => !editing && e.stopPropagation()}
+            onClick={e => editing && e.preventDefault()}
+        >
+            🔗
+        </a>
     );
 }
 
@@ -463,6 +485,7 @@ function PlanNodeView({
                     {n.icon && `${n.icon} `}
                     {n.label}
                 </span>
+                <NodeLink node={n} editing={editing} />
                 {handles}
             </div>
         );
@@ -484,6 +507,7 @@ function PlanNodeView({
                         🔕
                     </span>
                 )}
+                <NodeLink node={n} editing={editing} />
             </span>
             <span className="plan-node-text">{st === 'blocked' ? `über ${state!.cause} · ${state!.text}` : state?.text}</span>
             {handles}
@@ -508,6 +532,11 @@ function NodeDetails({ node, state }: { node: PlanNode | undefined; state: NodeS
                 <span className="plan-dot" /> {STATUS_TEXT[state.status]} · {state.text}
             </div>
             {state.cause && <div className="hint-small">Hängt an „{state.cause}“, das gestört ist – vermutlich liegt die Ursache dort.</div>}
+            {planLinkUrl(node.url) && (
+                <a className="plan-side-link button" href={planLinkUrl(node.url)!} target="_blank" rel="noopener noreferrer">
+                    🔗 {linkLabel(node.url)} öffnen
+                </a>
+            )}
             {state.problems.length > 0 && (
                 <>
                     {state.problems.length > 1 && (
@@ -587,6 +616,7 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
                 <header>
                     <b>Widget</b>
                 </header>
+                <LinkField node={n} onChange={set} />
                 <ItemProps
                     item={n.item}
                     onChange={(patch: Partial<MenuItem>) => set({ item: { ...n.item!, ...patch } })}
@@ -624,6 +654,7 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
             {n.kind === 'adapter' && <AdapterField node={n} ctx={ctx} onChange={set} />}
             {n.kind === 'group' && <GroupField node={n} ctx={ctx} onChange={set} />}
             {n.kind === 'device' && <DeviceField node={n} ctx={ctx} datapoints={datapoints} onChange={set} />}
+            <LinkField node={n} onChange={set} />
             {REPORTING_KINDS.has(n.kind) && <ReportField node={n} onChange={set} />}
             <div className="row">
                 <button onClick={duplicate}>Duplizieren</button>
@@ -633,6 +664,38 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
             </div>
             <div className="hint-small">Ziehen verschiebt, die Ecke unten rechts ändert die Größe, der Punkt rechts zieht eine Verbindung zu einem anderen Knoten.</div>
         </aside>
+    );
+}
+
+/** "web interface" for a link to an address, the host otherwise. */
+function linkLabel(raw: string | undefined): string {
+    const url = planLinkUrl(raw);
+    if (!url) return 'Link';
+    try {
+        return new URL(url).host;
+    } catch {
+        return 'Link';
+    }
+}
+
+/** A link opened from the node (web interface of a device, the adapter's admin page …). */
+function LinkField({ node: n, onChange }: { node: PlanNode; onChange: (p: Partial<PlanNode>) => void }) {
+    const bad = !!n.url?.trim() && !planLinkUrl(n.url);
+    return (
+        <>
+            <label className="field compact">
+                <span>Link</span>
+                <input value={n.url ?? ''} placeholder="z. B. http://192.168.1.20" onChange={e => onChange({ url: e.target.value || undefined })} />
+            </label>
+            {n.kind === 'adapter' && n.instance && n.instance !== ALL_ADAPTERS && !n.url && (
+                <button className="plan-link-suggest" onClick={() => onChange({ url: adminInstanceUrl(n.instance!) })} title="Die Einstellungen der Instanz im ioBroker-Admin (Port 8081)">
+                    ⚙️ Admin-Seite der Instanz eintragen
+                </button>
+            )}
+            <div className={bad ? 'warn' : 'hint-small'}>
+                {bad ? 'Keine gültige Web-Adresse (http/https).' : 'In der Ansicht öffnet 🔗 am Knoten den Link in einem neuen Tab – z. B. das Webinterface eines Geräts.'}
+            </div>
+        </>
     );
 }
 
