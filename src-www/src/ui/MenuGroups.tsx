@@ -48,7 +48,7 @@ export function GroupTile({ item: i, live }: { item: MenuItem; live: boolean }) 
     const { text, on } = useSummary(i, i.w < 3);
     const children = i.children ?? [];
     return (
-        <div className="menu-item mi-group">
+        <div className={`menu-item mi-group${i.groupTight ? ' tight' : ''}`}>
             <div className="mi-group-head">
                 <span className="mi-group-title">
                     {i.icon && <span className="mi-icon">{i.icon}</span>}
@@ -151,6 +151,12 @@ export function GroupItemProps({
                     ✎ Inhalt gestalten ({children.length})
                 </button>
             </div>
+            {!folder && (
+                <label className="field check">
+                    <input type="checkbox" checked={!!i.groupTight} onChange={e => onChange(fitGroup({ ...i, groupTight: e.target.checked || undefined }))} />
+                    <span>Kompakt – keine eigene Zeile für die Überschrift (auch durch Kleinerziehen)</span>
+                </label>
+            )}
             <label className="field check">
                 <input type="checkbox" checked={i.groupSummary !== false} onChange={e => onChange({ groupSummary: e.target.checked ? undefined : false })} />
                 <span>Zusammenfassung (z. B. „2 von 5 an“, „Ø 21,4 °C“)</span>
@@ -189,7 +195,7 @@ export function GroupItemProps({
             <div className="hint-small">
                 {folder
                     ? 'Der Ordner zeigt nur eine Kachel mit Zusammenfassung; antippen öffnet seine Widgets als Popup – spart Platz, gut fürs Handy. Widgets lassen sich auch direkt auf den Ordner ziehen.'
-                    : 'Die Gruppe ist so breit wie ihr Rahmen; ihre Höhe richtet sich nach den Widgets darin (plus eine Zeile für die Überschrift). Auf schmalen Geräten rücken die Widgets innerhalb der Gruppe nach. Widgets lassen sich auch direkt in die Gruppe ziehen.'}
+                    : 'Die Gruppe ist so breit wie ihr Rahmen; ihre Höhe richtet sich nach den Widgets darin (plus eine Zeile für die Überschrift, außer „Kompakt“ – dann teilen sich Überschrift und Widgets die Höhe). Auf schmalen Geräten rücken die Widgets innerhalb der Gruppe nach. Widgets lassen sich auch direkt in die Gruppe ziehen.'}
             </div>
             {design && (
                 <MenuDesigner

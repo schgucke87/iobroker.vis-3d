@@ -269,7 +269,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
 - **Widgets gruppieren** (in allen Menüs, den Favoriten und auf der Startseite):
   - **Gruppe**: ein Rahmen mit Symbol, Überschrift und Zusammenfassung („2 von 5 an“, „Ø 21,4 °C“ aus den Messwerten in °C
     und Thermostaten), optional mit Taste **„Alle aus“** für die Schalter darin. Die Höhe richtet sich nach dem Inhalt;
-    auf schmalen Geräten bleibt die Gruppe zusammen, ihre Widgets rücken innerhalb nach
+    auf schmalen Geräten bleibt die Gruppe zusammen, ihre Widgets rücken innerhalb nach. **Kompakt** (Häkchen oder die
+    Gruppe im Designer eine Reihe kleiner ziehen): die Überschrift bekommt keine eigene Reihe, z. B. 2 Reihen hoch mit
+    2-reihigen Widgets darin
   - **Ordner**: eine Kachel mit Symbol, Name und Zusammenfassung (blau, solange etwas an ist); antippen öffnet die
     Widgets als Popup – spart Platz, gut fürs Handy. Ab 2 Spalten Breite optional mit ⏻ „Alle aus“
   - **Überschrift**: eine Zeile mit Symbol und Titel über die Widgets darunter

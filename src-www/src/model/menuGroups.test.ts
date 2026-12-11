@@ -11,6 +11,9 @@ describe('widget groups', () => {
     it('a group is as tall as its widgets plus the heading row', () => {
         expect(fitGroup(group([])).h).toBe(2);
         expect(fitGroup(group([it_('a', 0, 0), it_('b', 0, 1, 1, 2)])).h).toBe(4);
+        // compact: the heading takes no row of its own
+        expect(fitGroup(group([it_('a', 0, 0, 1, 2)], { groupTight: true })).h).toBe(2);
+        expect(fitGroup(group([], { groupTight: true })).h).toBe(1);
     });
     it('narrower: the widgets are re-packed inside', () => {
         const g = fitGroup(group([it_('a', 0, 0), it_('b', 1, 0), it_('c', 2, 0)]), 2);

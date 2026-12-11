@@ -12,8 +12,8 @@ export const isContainer = (i: MenuItem) => i.kind === 'group' || i.kind === 'fo
 /** Rows the widgets take. */
 export const childRows = (children: MenuItem[] | undefined) => Math.max(1, ...(children ?? []).map(c => c.y + c.h));
 
-/** A group's height in its menu: its widgets plus one row for the heading (and padding). */
-export const groupHeight = (children: MenuItem[] | undefined) => childRows(children) + 1;
+/** A group's height in its menu: its widgets plus one row for the heading (and padding) – none when compact. */
+export const groupHeight = (children: MenuItem[] | undefined, tight?: boolean) => childRows(children) + (tight ? 0 : 1);
 
 /** The widgets packed into `cols` columns in reading order, where some stick out of the grid. */
 export function packChildren(children: MenuItem[], cols: number): MenuItem[] {
@@ -30,7 +30,7 @@ export function packChildren(children: MenuItem[], cols: number): MenuItem[] {
 export function fitGroup(g: MenuItem, w = g.w): MenuItem {
     if (g.kind !== 'group') return g;
     const children = packChildren(g.children ?? [], w);
-    return { ...g, w, children, h: groupHeight(children) };
+    return { ...g, w, children, h: groupHeight(children, g.groupTight) };
 }
 
 /**

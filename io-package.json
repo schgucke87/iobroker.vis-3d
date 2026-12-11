@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.71.0",
+    "version": "0.71.1",
     "news": {
+      "0.71.1": {
+        "en": "Compact widget group: can be sized to the height of its widgets (heading without a row of its own), no longer snaps back",
+        "de": "Widget-Gruppe kompakt: lässt sich auf die Höhe ihrer Widgets ziehen (Überschrift ohne eigene Reihe), springt nicht mehr zurück"
+      },
       "0.71.0": {
         "en": "Unraid widget: server load, disks, parity, Docker containers and VMs (start/stop/update), problems in the system status",
         "de": "Unraid-Widget: Server-Auslastung, Platten, Parität, Docker-Container und VMs (starten/stoppen/aktualisieren), Probleme im Systemstatus"
@@ -78,10 +82,6 @@
       "0.59.0": {
         "en": "Selectable start screen: 3D view or a 2D widget page; new storey widget leads into 3D, the home button back",
         "de": "Startbildschirm wählbar: 3D-Ansicht oder 2D-Startseite mit Widgets; neues Widget Stockwerke führt in die 3D-Ansicht, der Home-Button zurück"
-      },
-      "0.58.1": {
-        "en": "Weather station 2×2: forecast with rain probability, evening and night, warnings as symbols",
-        "de": "Wetterstation 2×2: Prognose mit Regenwahrscheinlichkeit, Abend und Nacht (mit Tiefstwert), Warnungen als Symbole"
       }
     },
     "titleLang": {

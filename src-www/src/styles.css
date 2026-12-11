@@ -1686,6 +1686,9 @@ body.robot-picking canvas { cursor: crosshair !important; }
     background: color-mix(in srgb, var(--accent) 6%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 22%, var(--border));
 }
 .mi-group-head { display: flex; align-items: center; gap: 8px; min-height: 24px; padding: 0 2px; }
+.mi-group.tight { gap: 4px; padding: 5px 6px 6px; }
+.mi-group.tight .mi-group-head { min-height: 20px; }
+.mi-group.tight .mi-group-title { font-size: 13px; }
 .mi-group-title { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mi-group-title .mi-icon { font-size: 16px; }
 .mi-group-sum { color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

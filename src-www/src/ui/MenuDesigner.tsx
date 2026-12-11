@@ -10,7 +10,7 @@ import { PvItemProps } from './EnergyTiles';
 import { EmojiInput } from './EmojiPicker';
 import { FloorsItemProps } from './HomeScreen';
 import { GroupItemProps } from './MenuGroups';
-import { dropCell, dropContainer, moveIntoGroup, settleItems } from '../model/menuGroups';
+import { dropCell, dropContainer, fitGroup, moveIntoGroup, settleItems } from '../model/menuGroups';
 import { MENU_CELL, MenuGrid, MenuItemView, menuRows } from './ObjectMenu';
 import { blockedAsMixedContent, DEFAULT_CAMERA_INSTANCE } from './CameraView';
 import { useConnection, useStateValue } from '../iobroker/connect';
@@ -177,6 +177,13 @@ export function MenuDesigner({
             return;
         }
         // dropped onto another element: back to where it was
+        if (d.mode === 'size' && d.cur.kind === 'group' && d.cur.h !== d.start.h) {
+            // lower than its widgets plus the heading row: compact, otherwise back to normal
+            const normal = fitGroup({ ...d.cur, groupTight: undefined });
+            const cur = d.cur.h < normal.h ? fitGroup({ ...d.cur, groupTight: true }) : normal;
+            if (!overlaps(cur, items)) updateItem(d.id, cur);
+            return;
+        }
         if (!overlaps(d.cur, items) && (d.cur.x !== d.start.x || d.cur.y !== d.start.y || d.cur.w !== d.start.w || d.cur.h !== d.start.h)) updateItem(d.id, d.cur);
     };
     const begin = (e: React.PointerEvent, i: MenuItem, mode: Drag['mode']) => {

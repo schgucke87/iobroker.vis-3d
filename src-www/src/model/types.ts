@@ -362,6 +362,8 @@ export interface MenuItem {
     children?: MenuItem[];
     /** folder: columns of its popup (default 3). */
     childCols?: number;
+    /** group: compact – the heading takes no row of its own, the group is only as high as its widgets. */
+    groupTight?: boolean;
     /** group / folder: false hides the summary ("2 von 5 an", "Ø 21,4 °C"). */
     groupSummary?: boolean;
     /** group / folder: a button that switches off all switches inside. */
