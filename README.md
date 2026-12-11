@@ -135,6 +135,8 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Pause, Hauptwäsche, Fertig …), als An/Aus oder als Leistung einer Mess-Steckdose (über Schwellwert = läuft).
     Restlaufzeit in Sekunden, Minuten, Stunden, „1:25“, [h, m], ISO-Dauer oder als Endzeitpunkt; der Designer zeigt,
     was erkannt wird. 1×1 nur Symbol + Restzeit, ab 2 Spalten mit Endzeit und Programm, ab 2 Zeilen mit Ring.
+    Läuft das Gerät, dreht sich die Trommel und das Symbol wackelt; ist am Gerät „weniger Bewegung“ eingestellt (z. B.
+    Windows: Animationseffekte aus), dreht sie sich langsamer und das Symbol pulsiert, statt stillzustehen.
   - *Wetterstation* im Menü und in den Favoriten: liest die Werte eines lokalen Wetterskripts (Standard-Ordner
     `0_userdata.0.wetter.` – Ist-Wetter mit Symbol, Prognose, Temperatur- und Drucktendenz, Regen heute, Warnungen wie
     Frost/Sturm/Starkregen) und die Sensoren der Station (Temperatur, Feuchte, Wind, optional Regenzähler, Luftdruck,

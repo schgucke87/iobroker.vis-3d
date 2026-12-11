@@ -1467,7 +1467,13 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .mi-app-icon.running { animation: mi-app-wobble 1.6s ease-in-out infinite; }
 @keyframes mi-app-spin { to { transform: rotate(360deg); } }
 @keyframes mi-app-wobble { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
-@media (prefers-reduced-motion: reduce) { .mi-app-ring.spin svg, .mi-app-icon.running { animation: none; } }
+/* less motion wanted (e.g. Windows "Animationseffekte" off): the running state still shows, calmly – the drum turns
+   slowly and the icon pulses instead of wobbling */
+@media (prefers-reduced-motion: reduce) {
+    .mi-app-ring.spin svg { animation-duration: 8s; }
+    .mi-app-icon.running { animation: mi-app-pulse 2.4s ease-in-out infinite; }
+}
+@keyframes mi-app-pulse { 50% { opacity: 0.55; } }
 .plan-node-mute { font-size: 11px; opacity: .8; margin-left: 2px; }
 .plan-uncovered { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 12px; font-size: 13px; background: color-mix(in srgb, #d08a1c 14%, var(--panel, var(--bg))); border-bottom: 1px solid color-mix(in srgb, #d08a1c 40%, transparent); }
 .plan-uncovered span { flex: 1; min-width: 200px; }
