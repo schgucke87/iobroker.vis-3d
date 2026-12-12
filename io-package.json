@@ -1,0 +1,147 @@
+{
+  "common": {
+    "name": "vis-3d",
+    "version": "0.71.4",
+    "news": {
+      "0.71.4": {
+        "en": "System plan: device nodes with any status datapoint like hosts; status texts like \"online\" are recognised",
+        "de": "Systemplan: Geräte-Knoten mit beliebigem Status-Datenpunkt wie beim Host; Status-Texte wie „online“ werden erkannt"
+      },
+      "0.71.3": {
+        "en": "Fixed crash on older iPads (iOS 15, e.g. iPad Air 2): roof PV label drawn without roundRect",
+        "de": "Absturz auf älteren iPads (iOS 15, z. B. iPad Air 2) behoben: PV-Schild auf dem Dach ohne roundRect gezeichnet"
+      },
+      "0.71.2": {
+        "en": "System plan: widgets are shown at the node's size like in a menu (thermostat with ring, full tiles)",
+        "de": "Systemplan: Widgets werden in der Größe des Knotens wie im Menü dargestellt (Thermostat mit Ring, volle Kacheln)"
+      },
+      "0.71.1": {
+        "en": "Compact widget group: can be sized to the height of its widgets (heading without a row of its own), no longer snaps back",
+        "de": "Widget-Gruppe kompakt: lässt sich auf die Höhe ihrer Widgets ziehen (Überschrift ohne eigene Reihe), springt nicht mehr zurück"
+      },
+      "0.71.0": {
+        "en": "Unraid widget: server load, disks, parity, Docker containers and VMs (start/stop/update), problems in the system status",
+        "de": "Unraid-Widget: Server-Auslastung, Platten, Parität, Docker-Container und VMs (starten/stoppen/aktualisieren), Probleme im Systemstatus"
+      },
+      "0.70.0": {
+        "en": "System plan: a link per node (e.g. a device's web interface, an instance's admin page), opens in a new tab",
+        "de": "Systemplan: Link je Knoten (z. B. Webinterface eines Geräts, Admin-Seite einer Instanz), öffnet in neuem Tab"
+      },
+      "0.69.1": {
+        "en": "System status tile: no longer cut off (name and problem on two lines, 1×1 just the count); a robot shown by several objects is reported once",
+        "de": "Systemstatus-Kachel: nicht mehr abgeschnitten (Name und Fehler zweizeilig, 1×1 nur Anzahl); ein Saugroboter in mehreren Objekten wird nur einmal gemeldet"
+      },
+      "0.69.0": {
+        "en": "Emoji picker in all symbol fields (categories, search, recently used)",
+        "de": "Emoji-Wähler in allen Symbol-Feldern (Kategorien, Suche, zuletzt verwendet)"
+      },
+      "0.68.4": {
+        "en": "Floors widget: own symbol per floor or no symbols",
+        "de": "Stockwerke-Widget: eigene Symbole je Stockwerk oder ohne Symbole"
+      },
+      "0.68.3": {
+        "en": "Floors widget: optional two columns from 2 cells width",
+        "de": "Stockwerke-Widget: optional zweispaltig ab 2 Zellen Breite"
+      },
+      "0.68.2": {
+        "en": "Appliances: running animation also with reduced motion (Windows: animation effects off) – calmer instead of none",
+        "de": "Haushaltsgeräte: Laufanimation auch bei „weniger Bewegung“ (Windows: Animationseffekte aus) – ruhiger statt gar nicht"
+      },
+      "0.68.1": {
+        "en": "Robot vacuum: errors from status.error (e.g. fresh water tank empty) shown in red on the label, tile/menu and in the system status; interrupted cleaning instead of standby",
+        "de": "Saugroboter: Fehler aus status.error (z. B. Frischwassertank leer) rot am Label, in Kachel/Menü und im Systemstatus; unterbrochene Reinigung statt Standby"
+      },
+      "0.68.0": {
+        "en": "New widgets: energy flow and PV system (power, share of kWp, house/battery/grid split, today's yield, autarky)",
+        "de": "Neue Widgets: Energiefluss und PV-Anlage (Leistung, Anteil an kWp, Aufteilung Haus/Akku/Netz, Ertrag heute, Autarkie)"
+      },
+      "0.67.0": {
+        "en": "Start page: adjustable background transparency (3D building shows through, optionally blurred)",
+        "de": "Startseite: Transparenz des Hintergrunds einstellbar (3D-Gebäude scheint durch, optional weichgezeichnet)"
+      },
+      "0.66.0": {
+        "en": "System status: hide problems for good (🚫, also in the system plan), filter 'hidden' with 'show again'",
+        "de": "Systemstatus: Meldungen für immer ausblenden (🚫, auch im Systemplan), Filter „Ausgeblendet“ mit „Wieder anzeigen“"
+      },
+      "0.65.0": {
+        "en": "Groups/folders: drag widgets into them; 'back to the menu' in the content designer",
+        "de": "Gruppen/Ordner: Widgets per Drag & Drop hineinziehen; im Inhalts-Designer „Zurück ins Menü“"
+      },
+      "0.64.0": {
+        "en": "Grouping widgets: group (frame with summary and 'all off'), folder (tile → popup) and heading; start page widgets are now subscribed even when not in the favourites",
+        "de": "Widgets gruppieren: Gruppe (Rahmen mit Zusammenfassung und „Alle aus“), Ordner (Kachel → Popup) und Überschrift; Startseiten-Widgets werden jetzt auch ohne Favoriten live abonniert"
+      },
+      "0.63.0": {
+        "en": "Start page with registers: several widget pages as tabs (also by swiping), managed in Gestaltung and right in the view",
+        "de": "Startseite mit Registern: mehrere Widget-Seiten als Reiter (auch per Wischen), verwaltbar unter Gestaltung und direkt in der Ansicht"
+      },
+      "0.62.0": {
+        "en": "Music widget: one waiting look like a disconnected player (dimmed, placeholders, status); searches players again by itself and recovers automatically",
+        "de": "Musik-Widget: einheitlicher Wartezustand wie ein getrennter Player (gedimmt, Platzhalter, Status); sucht Player automatisch neu und erholt sich von selbst"
+      },
+      "0.61.1": {
+        "en": "Widget start page: when the app returns from the background after more than a minute it opens the start page again instead of the 3D view; the project is read a second time at startup after a read error",
+        "de": "Widget-Startseite: kommt die App nach über einer Minute aus dem Hintergrund zurück, öffnet sie wieder die Startseite statt der 3D-Ansicht; Projekt wird beim Start bei einem Lesefehler ein zweites Mal geladen"
+      }
+    },
+    "titleLang": {
+      "en": "3D visualization",
+      "de": "3D-Visualisierung"
+    },
+    "desc": {
+      "en": "3D visualization with wall editor, model import and state-driven objects",
+      "de": "3D-Visualisierung mit Wand-Editor, Modell-Import und datenpunktgesteuerten Objekten"
+    },
+    "authors": [
+      "schgucke87"
+    ],
+    "keywords": [
+      "visualization",
+      "3d",
+      "floorplan",
+      "vis"
+    ],
+    "license": "MIT",
+    "platform": "Javascript/Node.js",
+    "icon": "vis-3d.svg",
+    "type": "visualization",
+    "onlyWWW": true,
+    "noConfig": true,
+    "singleton": true,
+    "enabled": true,
+    "compact": true,
+    "connectionType": "local",
+    "dataSource": "push",
+    "readme": "https://github.com/schgucke87/iobroker.vis-3d/blob/main/README.md",
+    "localLinks": {
+      "_default": "%web_protocol%://%ip%:%web_port%/vis-3d/index.html",
+      "Editor": "%web_protocol%://%ip%:%web_port%/vis-3d/index.html?edit=1"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=5.0.0"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "web": ">=6.0.0"
+      }
+    ]
+  },
+  "native": {},
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "",
+      "type": "meta",
+      "common": {
+        "name": {
+          "en": "Project files",
+          "de": "Projektdateien"
+        },
+        "type": "meta.user"
+      },
+      "native": {}
+    }
+  ]
+}
