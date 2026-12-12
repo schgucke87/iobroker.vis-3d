@@ -22,9 +22,9 @@ export interface PlanNode {
     h: number;
     label?: string;
     icon?: string;
-    /** host: datapoint that tells it is reachable (empty: the connection to ioBroker). */
+    /** host: datapoint that tells it is reachable (empty: the connection to ioBroker); device: any status datapoint. */
     stateId?: string;
-    /** host: the datapoint says "true = fault". */
+    /** host / device: the datapoint says "true = fault". */
     invert?: boolean;
     /** adapter: the instance ("hue.0"), or "*" for all adapters. */
     instance?: string;
@@ -158,15 +158,36 @@ export function planCovers(plan: SystemPlan | null, p: Problem): boolean {
     return !!plan?.pages.some(pg => pg.nodes.some(n => REPORTING_KINDS.has(n.kind) && !n.noReport && nodeCovers(n, p)));
 }
 
+const OK_WORDS = new Set(['true', 'on', 'an', 'ein', 'ok', 'online', 'connected', 'verbunden', 'up', 'running', 'läuft', 'alive', 'ready', 'reachable', 'erreichbar', 'started', 'active', 'aktiv']);
+const FAULT_WORDS = new Set(['false', 'off', 'aus', 'offline', 'disconnected', 'getrennt', 'down', 'error', 'fehler', 'failed', 'fault', 'stopped', 'dead', 'unreachable', 'nicht erreichbar', 'inactive', 'inaktiv', 'unknown', 'n/a']);
+
+/** A status datapoint: truthy = fine (unless inverted); the value shown when it is not a plain yes/no. */
+export function datapointStatus(v: StateInfo | null | undefined, invert?: boolean): { status: 'ok' | 'error' | 'unknown'; text: string } {
+    if (!v || v.val === null || v.val === undefined) return { status: 'unknown', text: 'kein Wert' };
+    const val = v.val;
+    let good: boolean;
+    let plain = true;
+    if (typeof val === 'string') {
+        const s = val.trim().toLowerCase();
+        if (FAULT_WORDS.has(s)) good = false;
+        else if (OK_WORDS.has(s)) good = true;
+        else if (s !== '' && Number.isFinite(Number(s.replace(',', '.')))) good = Number(s.replace(',', '.')) > 0;
+        else good = s !== '';
+        // a status text ("online", "STARTED") is shown as it is
+        plain = s === 'true' || s === 'false';
+    } else good = isTruthy(val);
+    const ok = good !== !!invert;
+    return { status: ok ? 'ok' : 'error', text: plain ? (ok ? 'ok' : 'gestört') : String(val) };
+}
+
 /** The node's own state, without its dependencies. */
 export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
     switch (n.kind) {
         case 'host': {
             if (!n.stateId) return ctx.connected ? { status: 'ok', text: 'verbunden', problems: [] } : { status: 'error', text: 'Verbindung verloren', problems: [] };
-            const v = ctx.values[n.stateId];
-            if (!v) return { status: 'unknown', text: 'kein Wert', problems: [] };
-            const ok = isTruthy(v.val) !== !!n.invert;
-            return { status: ok ? 'ok' : 'error', text: ok ? 'erreichbar' : 'nicht erreichbar', problems: [] };
+            const own = datapointStatus(ctx.values[n.stateId], n.invert);
+            const text = own.text === 'ok' ? 'erreichbar' : own.text === 'gestört' ? 'nicht erreichbar' : own.text;
+            return { status: own.status, text, problems: [] };
         }
         case 'adapter': {
             if (!n.instance || n.instance === ALL_ADAPTERS) {
@@ -197,10 +218,13 @@ export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
             return { status: 'ok', text: 'läuft', problems };
         }
         case 'device': {
-            if (!n.deviceId) return { status: 'unknown', text: 'kein Gerät gewählt', problems: [] };
-            const problems = ctx.problems.filter(p => nodeCovers(n, p));
-            const st = worst(problems);
-            return { status: st, text: problems.length ? problems.map(p => p.detail).join(' · ') : 'ok', problems };
+            if (!n.deviceId && !n.stateId) return { status: 'unknown', text: 'kein Gerät gewählt', problems: [] };
+            const problems = n.deviceId ? ctx.problems.filter(p => nodeCovers(n, p)) : [];
+            // any datapoint as its status, like a host: true (or "false" with "true = fault") is fine
+            const own = n.stateId ? datapointStatus(ctx.values[n.stateId], n.invert) : null;
+            const st = own?.status === 'error' ? 'error' : own?.status === 'unknown' && !problems.length ? 'unknown' : worst(problems);
+            const texts = [...(own && (own.status !== 'ok' || !problems.length) ? [own.text] : []), ...problems.map(p => p.detail)];
+            return { status: st, text: texts.join(' · ') || 'ok', problems };
         }
         case 'group': {
             if (!n.prefix) return { status: 'unknown', text: 'keine Gruppe gewählt', problems: [] };

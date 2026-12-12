@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthSource, Problem } from './health';
-import { adminInstanceUrl, widgetCells, widgetNodeSize, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
+import { adminInstanceUrl, datapointStatus, widgetCells, widgetNodeSize, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
 
 const sources: HealthSource[] = [
     { id: 'zigbee.0.a.available', kind: 'reachable', title: 'A', deviceId: 'zigbee.0.a' },
@@ -198,5 +198,25 @@ describe('widget nodes', () => {
     });
     it('a node for a widget size gives that size back', () => {
         for (const [w, h] of [[1, 1], [2, 1], [2, 2], [3, 2], [4, 4]]) expect(widgetCells(widgetNodeSize(w, h, cell), cell)).toEqual({ w, h });
+    });
+});
+
+describe('device node with any datapoint', () => {
+    const at = (val: unknown) => ({ val, ack: true, ts: 0, lc: 0 }) as never;
+    it('reads yes/no, numbers and status texts', () => {
+        expect(datapointStatus(at(true))).toEqual({ status: 'ok', text: 'ok' });
+        expect(datapointStatus(at(false))).toEqual({ status: 'error', text: 'gestört' });
+        expect(datapointStatus(at(true), true).status).toBe('error');
+        expect(datapointStatus(at('online'))).toEqual({ status: 'ok', text: 'online' });
+        expect(datapointStatus(at('Offline'))).toEqual({ status: 'error', text: 'Offline' });
+        expect(datapointStatus(at(0)).status).toBe('error');
+        expect(datapointStatus(at('12'))).toEqual({ status: 'ok', text: '12' });
+        expect(datapointStatus(undefined).status).toBe('unknown');
+    });
+    it('shows the datapoint without a device', () => {
+        const ctx = { problems: [], sources: [], instances: [], values: { 'ping.0.nas': at(false) }, connected: true } as PlanContext;
+        const n = { id: 'd', kind: 'device' as const, x: 0, y: 0, w: 8, h: 3, stateId: 'ping.0.nas' };
+        expect(nodeState(n, ctx)).toMatchObject({ status: 'error', text: 'gestört' });
+        expect(nodeState({ ...n, stateId: undefined }, ctx).text).toBe('kein Gerät gewählt');
     });
 });

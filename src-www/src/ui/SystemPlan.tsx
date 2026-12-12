@@ -841,6 +841,17 @@ function DeviceField({
                 <span>Geräte-ID</span>
                 <input value={n.deviceId ?? ''} placeholder="z. B. zigbee.0.00158d0001a2b3c4" onChange={e => onChange({ deviceId: e.target.value.trim() || undefined })} />
             </label>
+            <StateIdField label="Status-Datenpunkt (beliebig, optional)" value={n.stateId} roleHint="indicator.reachable" onChange={stateId => onChange({ stateId: stateId || undefined })} />
+            {n.stateId && (
+                <label className="field check">
+                    <input type="checkbox" checked={!!n.invert} onChange={e => onChange({ invert: e.target.checked || undefined })} />
+                    <span>Wert „wahr“ bedeutet Störung</span>
+                </label>
+            )}
+            <div className="hint-small">
+                Gerät aus der Liste: seine Meldungen aus dem Systemstatus (offline, Batterie, Fehler). Zusätzlich oder stattdessen ein beliebiger
+                Datenpunkt wie beim Host, z. B. ping, „online“ oder „connected“ eines Geräts: „wahr“ = in Ordnung (umkehrbar).
+            </div>
         </>
     );
 }
