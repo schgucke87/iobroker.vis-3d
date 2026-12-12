@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.71.2",
+    "version": "0.71.3",
     "news": {
+      "0.71.3": {
+        "en": "Fixed crash on older iPads (iOS 15, e.g. iPad Air 2): roof PV label drawn without roundRect",
+        "de": "Absturz auf älteren iPads (iOS 15, z. B. iPad Air 2) behoben: PV-Schild auf dem Dach ohne roundRect gezeichnet"
+      },
       "0.71.2": {
         "en": "System plan: widgets are shown at the node's size like in a menu (thermostat with ring, full tiles)",
         "de": "Systemplan: Widgets werden in der Größe des Knotens wie im Menü dargestellt (Thermostat mit Ring, volle Kacheln)"
@@ -78,10 +82,6 @@
       "0.61.0": {
         "en": "Music widget: player optionally selectable in the widget (generic widget, e.g. for the start screen)",
         "de": "Musik-Widget: Player optional im Widget wählbar (allgemeines Widget, z. B. für den Startbildschirm)"
-      },
-      "0.60.0": {
-        "en": "Start page: copy widgets from and to the favourites; optionally fit the columns to the device",
-        "de": "Startseite: Widgets aus den Favoriten übernehmen und in die Favoriten kopieren; Spalten optional an das Gerät anpassen"
       }
     },
     "titleLang": {

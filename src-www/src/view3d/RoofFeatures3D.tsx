@@ -225,7 +225,7 @@ function labelTexture(text: string, bg: string): { texture: THREE.CanvasTexture;
     g.fillStyle = bg;
     g.globalAlpha = 0.9;
     g.beginPath();
-    g.roundRect(0, 0, w, hh, hh / 2);
+    roundRectPath(g, 0, 0, w, hh, hh / 2);
     g.fill();
     g.globalAlpha = 1;
     g.fillStyle = '#ffffff';
@@ -235,6 +235,17 @@ function labelTexture(text: string, bg: string): { texture: THREE.CanvasTexture;
     const texture = new THREE.CanvasTexture(c);
     texture.colorSpace = THREE.SRGBColorSpace;
     return { texture, aspect: w / hh };
+}
+
+/** A rounded rectangle path (CanvasRenderingContext2D.roundRect is missing before Safari 16, e.g. on iPad Air 2). */
+function roundRectPath(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+    const rr = Math.max(0, Math.min(r, w / 2, h / 2));
+    g.moveTo(x + rr, y);
+    g.arcTo(x + w, y, x + w, y + h, rr);
+    g.arcTo(x + w, y + h, x, y + h, rr);
+    g.arcTo(x, y + h, x, y, rr);
+    g.arcTo(x, y, x + w, y, rr);
+    g.closePath();
 }
 
 function Spread({ frame, feature, spread, by, children }: { frame: RoofFrame; feature: RoofFeature; spread?: { current: number }; by: number; children: ReactNode }) {
