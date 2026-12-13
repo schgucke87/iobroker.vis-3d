@@ -7,7 +7,7 @@ import { dormerShape, pvLayout, PV_MODULE, roofPointAt } from '../geometry/roofF
 import { formatPower, num } from '../model/energy';
 import { PV_LABELS, useLabelShown } from '../ui/Favorites';
 import { buildRoofGeometry } from '../geometry/mesh';
-import { useStateValue } from '../iobroker/connect';
+import { useEnergy, useStateValue } from '../iobroker/connect';
 import { contactLevel } from '../model/behaviors';
 import { useOcclusion } from './LabelOcclusion';
 
@@ -179,9 +179,10 @@ function PvArray({ frame, feature: f, mats: own }: { frame: RoofFrame; feature: 
 
 /** Current power above a PV array: a sprite of constant screen size (outside the array's tilted frame). */
 function PvLabel({ frame, feature: f, energy, fade }: { frame: RoofFrame; feature: RoofFeature; energy?: EnergyConfig; fade?: { current: number } }) {
-    const raw = num(useStateValue(f.stateId ?? energy?.pvPower));
-    // an array's own datapoint is in W; the total follows the energy settings
-    const power = raw === undefined ? undefined : !f.stateId && energy?.inKw ? raw * 1000 : raw;
+    const own = num(useStateValue(f.stateId));
+    // an array's own datapoint is in W; else the PV total of the energy settings (all PV systems)
+    const total = useEnergy(f.stateId ? undefined : energy)?.pv;
+    const power = f.stateId ? own : total;
     const y = useMemo(() => roofPointAt(frame, [f.x, f.y]).top + 1.1, [frame, f.x, f.y]);
     const shown = useLabelShown(PV_LABELS);
     const text = power === undefined || !shown ? null : `☀ ${formatPower(power)}`;

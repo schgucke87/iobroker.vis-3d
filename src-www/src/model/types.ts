@@ -483,7 +483,34 @@ export interface RoofFeature {
  * Datapoints of the house's energy system, shown as an energy-flow card and
  * at the PV arrays. Powers in W (or kW with `inKw`).
  */
+export type EnergyPointKind = 'pv' | 'grid' | 'battery' | 'house' | 'consumer';
+
+/**
+ * One power datapoint of the energy flow. Several of a kind add up (two PV
+ * systems, two grid meters, two batteries); consumers (wallbox, heat pump …)
+ * are part of the house and hang off it in the flow.
+ */
+export interface EnergyPoint {
+    id: string;
+    kind: EnergyPointKind;
+    /** Free name, e.g. "PV Süd", "Wallbox". */
+    name?: string;
+    /** Own symbol in the flow (emoji). */
+    icon?: string;
+    /** Power (W, or kW with `inKw`). */
+    stateId?: string;
+    /** battery: state of charge, %. */
+    socId?: string;
+    /** Counts the other way round: grid + = feeding in, battery + = discharging, pv / consumer negative. */
+    invert?: boolean;
+}
+
 export interface EnergyConfig {
+    /**
+     * The power datapoints as a free list (replaces the single fields below,
+     * which older projects still have; `energyPoints` reads either).
+     */
+    points?: EnergyPoint[];
     /** PV production. */
     pvPower?: string;
     /** House consumption. */

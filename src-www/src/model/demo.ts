@@ -293,11 +293,15 @@ export function demoProject(opts: { bindings?: boolean } = {}): Project {
     og.roof.features = [{ id: 'rf_pv', type: 'pv', x: 5.5, y: 6.8, width: 8.16, length: 3.5, panelWp: 430 }];
     const energy = bind
         ? {
-              pvPower: 'demo.0.energie.pv_leistung',
-              housePower: 'demo.0.energie.hausverbrauch',
-              batterySoc: 'demo.0.energie.batterie_soc',
-              batteryPower: 'demo.0.energie.batterie_leistung',
-              gridPower: 'demo.0.energie.netz',
+              points: [
+                  { id: 'ep_pv1', kind: 'pv' as const, name: 'PV Süd', stateId: 'demo.0.energie.pv_sued' },
+                  { id: 'ep_pv2', kind: 'pv' as const, name: 'PV Nord', stateId: 'demo.0.energie.pv_nord' },
+                  { id: 'ep_grid', kind: 'grid' as const, stateId: 'demo.0.energie.netz' },
+                  { id: 'ep_bat', kind: 'battery' as const, stateId: 'demo.0.energie.batterie_leistung', socId: 'demo.0.energie.batterie_soc' },
+                  { id: 'ep_house', kind: 'house' as const, stateId: 'demo.0.energie.hausverbrauch' },
+                  { id: 'ep_wb', kind: 'consumer' as const, name: 'Wallbox', icon: '🚗', stateId: 'demo.0.energie.wallbox' },
+                  { id: 'ep_wp', kind: 'consumer' as const, name: 'Wärmepumpe', icon: '♨️', stateId: 'demo.0.energie.waermepumpe' },
+              ],
               meters: [
                   { id: 'm_pv', name: 'PV-Erzeugung', stateId: 'demo.0.energie.zaehler_pv', kind: 'pv' as const, unit: 'kWh' as const, slot: 2 },
                   { id: 'm_in', name: 'Netzbezug', stateId: 'demo.0.energie.zaehler_bezug', kind: 'import' as const, unit: 'kWh' as const, slot: 3 },

@@ -429,9 +429,12 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   (Grundlage sind die geschlossenen Räume eines Geschosses)
 - **Sonne und Mond** am Himmel: bei „Tageszeit (live)“ an ihrer echten Position, der Mond in der aktuellen **Mondphase**
   (Sichel, Halbmond, Vollmond – auch bei Tag/Abendrot/Nacht); Wolken und Nebel verdecken sie, nachts kommt das Licht vom Mond
-- **Energiefluss** (Gestaltung → Energiefluss): PV-Leistung, Hausverbrauch, Speicher (Ladestand, laden/entladen) und Netz
-  (Bezug/Einspeisung) als animierte Karte in der 3D-Ansicht, über die Kopfzeile ein-/ausklappbar; fehlende Werte werden aus den
-  anderen berechnet
+- **Energiefluss** (Gestaltung → Energiefluss): beliebig viele Leistungs-Datenpunkte – PV-Anlagen, Netzzähler, Speicher
+  (mit Ladestand), Hausverbrauch und Verbraucher (Wallbox, Wärmepumpe …), jeweils mit eigenem Namen, Symbol und
+  „Vorzeichen umkehren“. Mehrere einer Art (z. B. zwei PV-Anlagen oder zwei Zähler) werden addiert und als eigene Knoten
+  gezeigt, Verbraucher hängen am Haus. Als animierte Karte in der 3D-Ansicht (über die Kopfzeile ein-/ausklappbar) und im
+  Energie-Widget; fehlender Hausverbrauch oder fehlendes Netz wird aus den anderen Werten berechnet. Bestehende Einstellungen
+  werden übernommen
 - **Zählerstände & Auswertung** (Gestaltung → Zählerstände): beliebig viele Zähler mit eigenem Namen, eigener Farbe (kWh oder Wh),
   als PV-Erzeugung, Netzbezug, Einspeisung oder sonstiger Zähler (Wärmepumpe, Wallbox …). Das Energie-Widget zeigt die
   Energie von heute; der **Verbrauch** wird aus PV + Bezug − Einspeisung berechnet. „📊 Auswertung“ öffnet Balkendiagramme

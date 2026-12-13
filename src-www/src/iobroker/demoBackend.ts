@@ -139,6 +139,10 @@ const POINTS: DemoPoint[] = [
     P('energie.hausverbrauch', 'Hausverbrauch', 'value.power.consumption', 'number', 850, '', 'Energie', { unit: 'W', write: false }),
     P('energie.batterie_soc', 'Speicher Ladestand', 'value.battery', 'number', 78, '', 'Energie', { unit: '%', write: false }),
     P('energie.batterie_leistung', 'Speicher Leistung', 'value.power', 'number', 1800, '', 'Energie', { unit: 'W', write: false }),
+    P('energie.pv_sued', 'PV Süd Leistung', 'value.power', 'number', 2700, '', 'Energie', { unit: 'W', write: false }),
+    P('energie.pv_nord', 'PV Nord Leistung', 'value.power', 'number', 1500, '', 'Energie', { unit: 'W', write: false }),
+    P('energie.wallbox', 'Wallbox Leistung', 'value.power.consumption', 'number', 0, '', 'Energie', { unit: 'W', write: false }),
+    P('energie.waermepumpe', 'Wärmepumpe Leistung', 'value.power.consumption', 'number', 650, '', 'Energie', { unit: 'W', write: false }),
     P('energie.netz', 'Netz Bezug/Einspeisung', 'value.power', 'number', -1550, '', 'Energie', { unit: 'W', write: false }),
     // meter readings with a few years of history (see demoMeters)
     P('energie.zaehler_pv', 'Zählerstand PV-Erzeugung', 'value.energy.produced', 'number', 0, '', 'Energie', { unit: 'kWh', write: false }),
@@ -252,12 +256,20 @@ export class DemoBackend implements Backend {
     private energy() {
         const get = (k: string) => this.states.get(`demo.0.energie.${k}`)?.val as number;
         const pv = Math.round(Math.max(0, Math.min(9000, get('pv_leistung') + (Math.random() - 0.5) * 500 + (4200 - get('pv_leistung')) * 0.1)));
-        const house = Math.round(Math.max(250, get('hausverbrauch') + (Math.random() - 0.5) * 300 + (850 - get('hausverbrauch')) * 0.1));
+        // the heat pump wanders, the wallbox charges now and then; both are part of the house
+        const wp = Math.round(Math.max(0, Math.min(1500, get('waermepumpe') + (Math.random() - 0.5) * 120 + (650 - get('waermepumpe')) * 0.1)));
+        const wallbox = Math.random() < 0.04 ? (get('wallbox') > 0 ? 0 : 3700) : get('wallbox');
+        const rest = Math.round(Math.max(250, get('hausverbrauch') - get('waermepumpe') - get('wallbox') + (Math.random() - 0.5) * 300));
+        const house = Math.min(rest, 1200) + wp + wallbox;
         let soc = get('batterie_soc');
         let battery = Math.max(-3000, Math.min(3000, pv - house));
         if ((soc >= 100 && battery > 0) || (soc <= 5 && battery < 0)) battery = 0;
         soc = Math.round(Math.min(100, Math.max(5, soc + battery / 4000)) * 10) / 10;
         this.set('demo.0.energie.pv_leistung', pv);
+        this.set('demo.0.energie.pv_sued', Math.round(pv * 0.64));
+        this.set('demo.0.energie.pv_nord', pv - Math.round(pv * 0.64));
+        this.set('demo.0.energie.waermepumpe', wp);
+        this.set('demo.0.energie.wallbox', wallbox);
         this.set('demo.0.energie.hausverbrauch', house);
         this.set('demo.0.energie.batterie_leistung', battery);
         this.set('demo.0.energie.batterie_soc', soc);

@@ -19,6 +19,7 @@ import { useEditor } from '../model/store';
 import { planCovers, REPORTING_KINDS } from '../model/systemPlan';
 import { usePlan, usePlanLoader } from './planStore';
 import { dreameDevice, robotErrorId } from '../model/robot';
+import { energySocIds } from '../model/energy';
 import type { HealthSettings, Project } from '../model/types';
 import { saveProjectChange } from '../storage/projectEdit';
 
@@ -156,7 +157,7 @@ export const healthEnabled = (p: Project) => healthSettings(p).enabled !== false
 function projectOptions(p: Project) {
     const robots: { statusId: string; errorId?: string; title: string; dreame?: boolean }[] = [];
     const exclude: string[] = [];
-    if (p.style?.energy?.batterySoc) exclude.push(p.style.energy.batterySoc);
+    exclude.push(...energySocIds(p.style?.energy));
     for (const f of p.floors)
         for (const o of Object.values(f.objects))
             for (const b of o.behaviors ?? []) {

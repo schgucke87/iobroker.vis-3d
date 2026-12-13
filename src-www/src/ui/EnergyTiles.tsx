@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useEditor } from '../model/store';
 import { projectStyle } from '../model/style';
 import type { MenuItem, Project } from '../model/types';
-import { autarky, formatPower, hasEnergy, pvSplit } from '../model/energy';
+import { autarky, energyHas, formatPower, hasEnergy, pvSplit } from '../model/energy';
 import { formatEnergy } from '../model/meters';
 import { pvLayout } from '../geometry/roofFeatures';
 import { useEnergy } from '../iobroker/connect';
@@ -91,7 +91,7 @@ const SPLIT = [
 export function PvTile({ item: i, live }: { item: MenuItem; live: boolean }) {
     const { config, v, today, canChart, open, dialog } = useEnergyTile(live);
     const drawn = useEditor(s => drawnPvPeak(s.project));
-    if (!config?.pvPower || !v) return notSetUp(i.icon || '☀️', i.label, 'PV-Leistung');
+    if (!config || !energyHas(config, 'pv') || !v) return notSetUp(i.icon || '☀️', i.label, 'PV-Leistung');
     const split = pvSplit(v);
     const pv = split?.pv;
     const peak = (i.pvPeak ?? drawn) * 1000;

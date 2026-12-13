@@ -1,6 +1,7 @@
 import { useEditor } from '../model/store';
 import { FLOOR_DEFAULT_COLOR, FLOOR_MATERIALS, GROUND_DEFAULT_COLOR, GROUND_MATERIALS, projectStyle, SKY_MODES, SWATCHES } from '../model/style';
 import type { FloorMaterial, GroundMaterial, SkyMode } from '../model/types';
+import { energyPoints } from '../model/energy';
 import { useLiveSun } from '../view3d/Environment';
 import { moonPhaseName } from '../model/sun';
 import { useEffect, useState } from 'react';
@@ -61,7 +62,7 @@ export function StylePanel() {
     const style = projectStyle(project);
     const set = useEditor.getState().updateStyle;
     const energy = style.energy;
-    const powerPoints = [energy?.pvPower, energy?.housePower, energy?.batterySoc, energy?.batteryPower, energy?.gridPower].filter(Boolean).length;
+    const powerPoints = energyPoints(energy).filter(p => p.stateId || p.socId).length;
     const meters = energy?.meters?.length ?? 0;
     const favs = style.favorites?.items.length ?? 0;
     return (
