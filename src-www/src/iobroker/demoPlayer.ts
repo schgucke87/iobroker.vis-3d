@@ -241,6 +241,13 @@ export class DemoPlayer {
                     const cmd = JSON.parse(`[${val}]`) as unknown[];
                     const how = param(cmd, 'cmd');
                     let list: Track[] = [];
+                    if (cmd[0] === 'time') {
+                        // seek
+                        this.elapsed = Math.max(0, Math.min(this.track.duration || 0, Number(cmd[1]) || 0));
+                        this.set(p.time, this.elapsed);
+                        this.set(p.cmdGeneral, ' ');
+                        return;
+                    }
                     if (cmd[0] === 'playlistcontrol') list = tracksFor(cmd);
                     else if (cmd[0] === 'favorites') list = FAVORITES.find(x => x.id === param(cmd, 'item_id'))?.plays?.() ?? [];
                     const add = how === 'add' || cmd[2] === 'add';

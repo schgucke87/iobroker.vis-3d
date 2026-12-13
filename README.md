@@ -205,6 +205,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   eintragen. Cover (auch unscharf als Hintergrund), Titel, Interpret · Album bzw. Sender, Fortschritt (läuft zwischen den
   Meldungen des Adapters weiter), ⏮ ⏯ ⏭, Zufall und Wiederholen (reihum aus → Playlist/Titel → Alben/Playlist), Ein/Aus,
   Lautstärke; ab drei Zeilen Höhe bis zu 6 Preset-Tasten (`btnPreset_N`), bei einer Zeile kompakt mit ⏯ und ⏭
+  - **Großer Player**: Antippen des Widgets (außerhalb der Knöpfe) oder ⤢ öffnet ein Fenster mit großem Cover (auch
+    unscharf als Hintergrund), Titel, Interpret · Album, Fortschritt zum **Spulen** (über `cmdGeneral` → `time`),
+    großen Tasten, Lautstärke (auch ± 5), Presets, Favoriten und Bibliothek; Leertaste = Play/Pause, Esc schließt.
+    Am PC/Tablet quer Cover links, hochkant darüber, auf dem Handy bildschirmfüllend
   - **Allgemeines Widget**: mit „Player im Widget wählbar“ wählt man den Player in der Ansicht – über den Namen im Widget
     (▾, bei einer Zeile über das Cover). Alle gefundenen Player stehen zur Wahl; der im Designer gewählte ist nur der
     Start-Player (sonst der erste gefundene). Jedes Gerät merkt sich seine Wahl – ideal für den Startbildschirm

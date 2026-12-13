@@ -9,6 +9,7 @@ import type { MenuItem } from '../model/types';
 import type { Backend } from '../iobroker/backend';
 import { setExtraSubscriptions, setStateValue, useConnection, useStateValue } from '../iobroker/connect';
 import { MusicBrowser, type MusicTab } from './MusicBrowser';
+import { BigPlayer, useBigOpen } from './BigPlayer';
 import { findPlayers, formatTrackTime, nextCycle, num, playerIds, playerReadIds, playMode } from '../model/player';
 
 type Player = { base: string; name: string };
@@ -146,6 +147,8 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
     const [vol, setVol] = useState<number | null>(null);
     const [coverOk, setCoverOk] = useState(true);
     const [browse, setBrowse] = useState<MusicTab | null>(null);
+    // the large player window: a tap on the tile (not on a control) or ⤢
+    const [bigOpen, setBigOpen, onTap] = useBigOpen();
     const cover = typeof artwork === 'string' && artwork.trim() ? artwork : '';
     useEffect(() => setCoverOk(true), [cover]);
 
@@ -198,7 +201,8 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
         <div
             className={`menu-item mi-player ${small ? 'row' : ''} ${big ? 'big' : ''} ${showCover && !noData ? 'has-cover' : ''} ${playing && !waiting ? 'playing' : ''} ${waiting ? 'waiting' : ''}`}
             style={noData ? undefined : style}
-            title={status ? [status.text, status.hint].filter(Boolean).join(' – ') : undefined}
+            title={status ? [status.text, status.hint].filter(Boolean).join(' – ') : live ? 'Antippen: großer Player' : undefined}
+            onClick={live && base ? onTap : undefined}
         >
             <div className="mp-bg" />
             {small ? (
@@ -281,6 +285,9 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                         <button className="mp-browse" title="Bibliothek" onClick={() => setBrowse('artists')}>
                             📚
                         </button>
+                        <button className="mp-browse" title="Großer Player" onClick={() => live && base && setBigOpen(true)}>
+                            ⤢
+                        </button>
                     </div>
                     {big && presets > 0 && (
                         <div className="mp-presets">
@@ -292,6 +299,31 @@ export function PlayerTile({ item: i, live }: { item: MenuItem; live: boolean })
                         </div>
                     )}
                 </>
+            )}
+            {bigOpen && live && (
+                <BigPlayer
+                    label={label}
+                    picker={picker ? <PlayerPicker players={picker} base={base} label={label} onPick={pick} /> : null}
+                    p={p}
+                    playing={playing}
+                    stopped={mode === 'stop'}
+                    title={typeof title === 'string' ? title : ''}
+                    artist={typeof artist === 'string' ? artist : ''}
+                    album={typeof album === 'string' ? album : ''}
+                    radio={typeof radio === 'string' ? radio : ''}
+                    cover={cover}
+                    elapsed={elapsed}
+                    duration={duration}
+                    shuffle={shuffle}
+                    repeat={repeat}
+                    volume={volume}
+                    off={off}
+                    status={status}
+                    presets={presets}
+                    write={(id, v) => v !== null && write(id, v)}
+                    onBrowse={t => setBrowse(t)}
+                    onClose={() => setBigOpen(false)}
+                />
             )}
             {browse && !waiting && <MusicBrowser playerBase={base} playerName={label || base.slice(base.lastIndexOf('.') + 1)} artwork={artwork} live={live} startTab={browse} onClose={() => setBrowse(null)} />}
         </div>
