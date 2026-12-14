@@ -32,6 +32,10 @@ describe('energy', () => {
         expect(v.parts?.map(p => [p.id, p.power])).toEqual([['a', 3000], ['b', 1200], ['c', 500], ['d', -200], ['e', 400], ['f', 100], ['g', 3700]]);
         expect(energyStateIds(c)).toEqual(expect.arrayContaining(['s', 'n', 'g1', 'g2', 'b1', 'b2', 's1', 's2', 'wb']));
     });
+    it('passes the flow threshold on', () => {
+        expect(energyValues({ pvPower: 'pv', flowMin: 50 }, () => 100).flowMin).toBe(50);
+        expect(energyValues({ pvPower: 'pv' }, () => 100).flowMin).toBeUndefined();
+    });
     it('leaves a sum open while one of its datapoints is unknown', () => {
         const c = { points: [{ id: 'a', kind: 'pv' as const, stateId: 's' }, { id: 'b', kind: 'pv' as const, stateId: 'n' }] };
         expect(energyValues(c, id => (id === 's' ? 1000 : undefined)).pv).toBeUndefined();

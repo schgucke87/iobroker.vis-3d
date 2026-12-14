@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.73.1",
+    "version": "0.73.2",
     "news": {
+      "0.73.2": {
+        "en": "Energy flow: adjustable power from which a line shows moving energy (Design → Energy flow, default 15 W)",
+        "de": "Energiefluss: einstellbar, ab wie viel Watt eine Leitung Stromfluss zeigt (Gestaltung → Energiefluss, Standard 15 W)"
+      },
       "0.73.1": {
         "en": "Close buttons: dialogs opened from a widget (energy charts, weather history, Unraid, camera, music, big player, system status) sometimes reopened right after closing",
         "de": "Schließen-Knöpfe: Fenster, die aus einem Widget geöffnet werden (Energie-Auswertung, Wetter-Verlauf, Unraid, Kamera, Musik, großer Player, Systemstatus), öffneten sich beim Schließen manchmal sofort wieder"
@@ -78,10 +82,6 @@
       "0.65.0": {
         "en": "Groups/folders: drag widgets into them; 'back to the menu' in the content designer",
         "de": "Gruppen/Ordner: Widgets per Drag & Drop hineinziehen; im Inhalts-Designer „Zurück ins Menü“"
-      },
-      "0.64.0": {
-        "en": "Grouping widgets: group (frame with summary and 'all off'), folder (tile → popup) and heading; start page widgets are now subscribed even when not in the favourites",
-        "de": "Widgets gruppieren: Gruppe (Rahmen mit Zusammenfassung und „Alle aus“), Ordner (Kachel → Popup) und Überschrift; Startseiten-Widgets werden jetzt auch ohne Favoriten live abonniert"
       }
     },
     "titleLang": {

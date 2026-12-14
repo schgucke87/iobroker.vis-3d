@@ -26,7 +26,12 @@ export interface EnergyValues {
     grid?: number;
     /** The single datapoints (several PV systems, meters, batteries, consumers). */
     parts?: EnergyPart[];
+    /** W: from this power on a line counts as flowing. */
+    flowMin?: number;
 }
+
+/** Default: below 15 W a line of the flow counts as idle. */
+export const FLOW_MIN = 15;
 
 export function num(v: unknown): number | undefined {
     if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
@@ -106,6 +111,7 @@ export function energyValues(c: EnergyConfig, raw: (id: string | undefined) => u
         battery: sum('battery'),
         grid: sum('grid'),
         parts,
+        flowMin: c.flowMin,
     };
     const hasGrid = energyHas(c, 'grid');
     const hasBattery = energyHas(c, 'battery');

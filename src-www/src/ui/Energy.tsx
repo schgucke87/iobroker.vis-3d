@@ -3,7 +3,7 @@ import { bodyPortal } from './bodyPortal';
 import { useEditor } from '../model/store';
 import { projectStyle } from '../model/style';
 import type { EnergyConfig, EnergyPoint, EnergyPointKind } from '../model/types';
-import { ENERGY_KINDS, energyKind, energyPoints, formatPower, hasEnergy, type EnergyPart, type EnergyValues } from '../model/energy';
+import { ENERGY_KINDS, energyKind, FLOW_MIN, energyPoints, formatPower, hasEnergy, type EnergyPart, type EnergyValues } from '../model/energy';
 import { EmojiInput } from './EmojiPicker';
 import { useEnergy } from '../iobroker/connect';
 import { StateIdField } from './Datapoints';
@@ -118,6 +118,26 @@ export function EnergySettings() {
                 <input type="checkbox" checked={!!e.inKw} onChange={ev => set({ inKw: ev.target.checked })} />
                 <span>Leistungen in kW (statt W)</span>
             </label>
+            <label className="field">
+                <span>Fluss anzeigen ab</span>
+                <span className="input-unit">
+                    <input
+                        type="number"
+                        min={0}
+                        step={5}
+                        value={e.flowMin ?? FLOW_MIN}
+                        onChange={ev => {
+                            const v = parseFloat(ev.target.value);
+                            if (Number.isFinite(v) && v >= 0) set({ flowMin: v === FLOW_MIN ? undefined : v });
+                        }}
+                    />
+                    <em>W</em>
+                </span>
+            </label>
+            <div className="hint-small">
+                Unter diesem Wert bleibt eine Leitung ruhig (grau) – z. B. höher stellen, wenn der Akku im Leerlauf um ein paar Watt schwankt. Gilt auch für
+                „lädt/entlädt“ und „Bezug/Einspeisung“.
+            </div>
             {hasEnergy(e) && (
                 <label className="field check">
                     <input type="checkbox" checked={!e.hideCard} onChange={ev => set({ hideCard: !ev.target.checked })} />
@@ -257,7 +277,6 @@ export function EnergyCard() {
     );
 }
 
-const MIN = 15; // W: below this a line counts as idle
 const R = 17;
 const COL = 104; // distance of nodes side by side (top, bottom)
 const ROW = 64; // distance of nodes one above the other (left, consumers)
@@ -283,6 +302,7 @@ const short = (s: string) => (s.length > 14 ? `${s.slice(0, 13)}…` : s);
 
 /** The nodes of the flow and the size of the picture. */
 function flowLayout(v: EnergyValues) {
+    const MIN = v.flowMin ?? FLOW_MIN;
     const parts = v.parts ?? [];
     const of = (k: EnergyPart['kind']) => parts.filter(p => p.kind === k);
     const look = (k: EnergyPart['kind'], icon?: string) => ({ icon: icon || energyKind(k).icon, color: energyKind(k).color });
@@ -363,6 +383,7 @@ function flowLayout(v: EnergyValues) {
  */
 export function EnergyFlow({ v, fit }: { v: EnergyValues; /** fills its box (widget) instead of the card's fixed size */ fit?: boolean }) {
     const { nodes, hub, house, width, height } = flowLayout(v);
+    const MIN = v.flowMin ?? FLOW_MIN;
     const line = (nd: FlowNode, from: { x: number; y: number }) => {
         const f = nd.flow;
         const active = f !== undefined && Math.abs(f) >= MIN;

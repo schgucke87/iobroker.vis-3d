@@ -434,7 +434,7 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   „Vorzeichen umkehren“. Mehrere einer Art (z. B. zwei PV-Anlagen oder zwei Zähler) werden addiert und als eigene Knoten
   gezeigt, Verbraucher hängen am Haus. Als animierte Karte in der 3D-Ansicht (über die Kopfzeile ein-/ausklappbar) und im
   Energie-Widget; fehlender Hausverbrauch oder fehlendes Netz wird aus den anderen Werten berechnet. Bestehende Einstellungen
-  werden übernommen
+  werden übernommen. Eine Leitung zeigt Stromfluss ab einer einstellbaren Leistung („Fluss anzeigen ab“, Standard 15 W)
 - **Zählerstände & Auswertung** (Gestaltung → Zählerstände): beliebig viele Zähler mit eigenem Namen, eigener Farbe (kWh oder Wh),
   als PV-Erzeugung, Netzbezug, Einspeisung oder sonstiger Zähler (Wärmepumpe, Wallbox …). Das Energie-Widget zeigt die
   Energie von heute; der **Verbrauch** wird aus PV + Bezug − Einspeisung berechnet. „📊 Auswertung“ öffnet Balkendiagramme

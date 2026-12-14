@@ -529,6 +529,8 @@ export interface EnergyConfig {
     inKw?: boolean;
     /** Hide the energy card in the 3D view. */
     hideCard?: boolean;
+    /** W: from this power on a line of the flow shows moving energy (default 15). */
+    flowMin?: number;
     /** Meter readings (counters) for energies per day/month and the charts. */
     meters?: EnergyMeter[];
     /** Own colour of the derived consumption in the charts (default: palette slot 1). */
