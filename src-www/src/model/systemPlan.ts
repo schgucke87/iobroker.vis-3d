@@ -1,6 +1,8 @@
 import type { InstanceInfo, StateInfo } from '../iobroker/backend';
 import { isTruthy } from '../iobroker/backend';
-import type { HealthSource, Problem } from './health';
+import { datapointStatus, type HealthSource, type Problem } from './health';
+
+export { datapointStatus };
 import type { MenuItem } from './types';
 
 /**
@@ -141,8 +143,11 @@ export function nodeCovers(n: PlanNode, p: Problem): boolean {
         case 'adapter':
             if (p.kind !== 'adapter') return false;
             return !n.instance || n.instance === ALL_ADAPTERS || p.key.split(':')[1] === n.instance;
+        case 'host':
+            // its own status datapoint, reported by the system status as a plan source
+            return !!n.stateId && p.sourceId === n.stateId;
         case 'device':
-            return !!n.deviceId && (p.deviceId === n.deviceId || under(p.sourceId, n.deviceId));
+            return (!!n.stateId && p.sourceId === n.stateId) || (!!n.deviceId && (p.deviceId === n.deviceId || under(p.sourceId, n.deviceId)));
         case 'group':
             return !!n.prefix && p.kind !== 'adapter' && (under(p.deviceId, n.prefix) || under(p.sourceId, n.prefix));
         default:
@@ -155,29 +160,7 @@ export function nodeCovers(n: PlanNode, p: Problem): boolean {
  * a node on any page that has reporting on.
  */
 export function planCovers(plan: SystemPlan | null, p: Problem): boolean {
-    return !!plan?.pages.some(pg => pg.nodes.some(n => REPORTING_KINDS.has(n.kind) && !n.noReport && nodeCovers(n, p)));
-}
-
-const OK_WORDS = new Set(['true', 'on', 'an', 'ein', 'ok', 'online', 'connected', 'verbunden', 'up', 'running', 'läuft', 'alive', 'ready', 'reachable', 'erreichbar', 'started', 'active', 'aktiv']);
-const FAULT_WORDS = new Set(['false', 'off', 'aus', 'offline', 'disconnected', 'getrennt', 'down', 'error', 'fehler', 'failed', 'fault', 'stopped', 'dead', 'unreachable', 'nicht erreichbar', 'inactive', 'inaktiv', 'unknown', 'n/a']);
-
-/** A status datapoint: truthy = fine (unless inverted); the value shown when it is not a plain yes/no. */
-export function datapointStatus(v: StateInfo | null | undefined, invert?: boolean): { status: 'ok' | 'error' | 'unknown'; text: string } {
-    if (!v || v.val === null || v.val === undefined) return { status: 'unknown', text: 'kein Wert' };
-    const val = v.val;
-    let good: boolean;
-    let plain = true;
-    if (typeof val === 'string') {
-        const s = val.trim().toLowerCase();
-        if (FAULT_WORDS.has(s)) good = false;
-        else if (OK_WORDS.has(s)) good = true;
-        else if (s !== '' && Number.isFinite(Number(s.replace(',', '.')))) good = Number(s.replace(',', '.')) > 0;
-        else good = s !== '';
-        // a status text ("online", "STARTED") is shown as it is
-        plain = s === 'true' || s === 'false';
-    } else good = isTruthy(val);
-    const ok = good !== !!invert;
-    return { status: ok ? 'ok' : 'error', text: plain ? (ok ? 'ok' : 'gestört') : String(val) };
+    return !!plan?.pages.some(pg => pg.nodes.some(n => (REPORTING_KINDS.has(n.kind) || n.kind === 'host') && !n.noReport && nodeCovers(n, p)));
 }
 
 /** The node's own state, without its dependencies. */
@@ -219,7 +202,8 @@ export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
         }
         case 'device': {
             if (!n.deviceId && !n.stateId) return { status: 'unknown', text: 'kein Gerät gewählt', problems: [] };
-            const problems = n.deviceId ? ctx.problems.filter(p => nodeCovers(n, p)) : [];
+            // its own datapoint's problem is the status below, not listed twice
+            const problems = n.deviceId ? ctx.problems.filter(p => nodeCovers(n, p) && p.sourceId !== n.stateId) : [];
             // any datapoint as its status, like a host: true (or "false" with "true = fault") is fine
             const own = n.stateId ? datapointStatus(ctx.values[n.stateId], n.invert) : null;
             const st = own?.status === 'error' ? 'error' : own?.status === 'unknown' && !problems.length ? 'unknown' : worst(problems);

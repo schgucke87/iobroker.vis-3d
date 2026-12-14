@@ -12,7 +12,7 @@ import type { HealthSettings } from './types';
  * drops out for a moment does not raise an alarm.
  */
 
-export type HealthSourceKind = 'alive' | 'connection' | 'unreach' | 'reachable' | 'lowbat' | 'battery' | 'robot' | 'robotError' | 'unraid' | 'dwOffline' | 'dwBattery';
+export type HealthSourceKind = 'plan' | 'alive' | 'connection' | 'unreach' | 'reachable' | 'lowbat' | 'battery' | 'robot' | 'robotError' | 'unraid' | 'dwOffline' | 'dwBattery';
 
 export interface HealthSource {
     /** Datapoint whose value tells about the problem. */
@@ -30,6 +30,23 @@ export interface HealthSource {
     statusId?: string;
     /** Further datapoints the source reads (unraid: the server's disks, parity check, notifications). */
     extraIds?: string[];
+    /** plan: the datapoint says "true = fault". */
+    invert?: boolean;
+}
+
+/**
+ * Status datapoints entered by hand at the system plan's device and host nodes:
+ * reported like the ones found automatically (unless one of those reads the same datapoint).
+ */
+export function planSources(nodes: { kind: string; stateId?: string; invert?: boolean; label?: string; noReport?: boolean }[], auto: HealthSource[]): HealthSource[] {
+    const taken = new Set(auto.map(s => s.id));
+    const out: HealthSource[] = [];
+    for (const n of nodes) {
+        if ((n.kind !== 'device' && n.kind !== 'host') || !n.stateId || n.noReport || taken.has(n.stateId)) continue;
+        taken.add(n.stateId);
+        out.push({ id: n.stateId, kind: 'plan', title: n.label?.trim() || (n.kind === 'host' ? 'Host' : 'Gerät'), ...(n.invert ? { invert: true } : {}) });
+    }
+    return out;
 }
 
 export type ProblemKind = 'adapter' | 'offline' | 'battery' | 'error';
@@ -192,6 +209,7 @@ export function healthSources(datapoints: DatapointInfo[], instances: InstanceIn
 
 /** Which problem kind a source reports. */
 export const SOURCE_PROBLEM: Record<HealthSourceKind, ProblemKind> = {
+    plan: 'offline',
     alive: 'adapter',
     connection: 'adapter',
     unreach: 'offline',
@@ -207,6 +225,31 @@ export const SOURCE_PROBLEM: Record<HealthSourceKind, ProblemKind> = {
 
 /** Whether a problem kind is reported with these settings. */
 export const kindEnabled = (settings: HealthSettings, kind: ProblemKind) => !settings.kinds || settings.kinds.includes(kind);
+
+export const OK_WORDS = new Set(['true', 'on', 'an', 'ein', 'ok', 'online', 'connected', 'verbunden', 'up', 'running', 'läuft', 'alive', 'ready', 'reachable', 'erreichbar', 'started', 'active', 'aktiv']);
+export const FAULT_WORDS = new Set(['false', 'off', 'aus', 'offline', 'disconnected', 'getrennt', 'down', 'error', 'fehler', 'failed', 'fault', 'stopped', 'dead', 'unreachable', 'nicht erreichbar', 'inactive', 'inaktiv', 'unknown', 'n/a']);
+
+/** A status datapoint: truthy = fine (unless inverted); the value shown when it is not a plain yes/no. */
+export function datapointStatus(v: StateInfo | null | undefined, invert?: boolean): { status: 'ok' | 'error' | 'unknown'; text: string } {
+    if (!v || v.val === null || v.val === undefined) return { status: 'unknown', text: 'kein Wert' };
+    const val = v.val;
+    let good: boolean;
+    let plain = true;
+    if (typeof val === 'string') {
+        const s = val.trim().toLowerCase();
+        if (FAULT_WORDS.has(s)) good = false;
+        else if (OK_WORDS.has(s)) good = true;
+        else if (s !== '' && Number.isFinite(Number(s.replace(',', '.')))) good = Number(s.replace(',', '.')) > 0;
+        else good = s !== '';
+        // a status text ("online", "STARTED") is shown as it is
+        plain = s === 'true' || s === 'false';
+    } else good = isTruthy(val);
+    const ok = good !== !!invert;
+    return { status: ok ? 'ok' : 'error', text: plain ? (ok ? 'ok' : 'gestört') : String(val) };
+}
+
+/** Words of a status text that tell the device is not reachable (else it is reported as a device fault). */
+const OFFLINE_WORDS = /^(false|off|aus|offline|disconnected|getrennt|down|dead|unreachable|nicht erreichbar|inactive|inaktiv|gestört)$/i;
 
 const KIND_ORDER: Record<ProblemKind, number> = { adapter: 0, offline: 1, battery: 2, error: 3 };
 
@@ -230,13 +273,22 @@ export function healthProblems(
     // adapters first: a stopped adapter is not also "not connected"
     const ordered = [...sources].sort((a, b) => Number(b.kind === 'alive') - Number(a.kind === 'alive'));
     for (const src of ordered) {
-        if (!kindEnabled(settings, SOURCE_PROBLEM[src.kind])) continue;
+        if (src.kind !== 'plan' && !kindEnabled(settings, SOURCE_PROBLEM[src.kind])) continue;
         const s = values[src.id];
         if (!s) continue;
         const v = s.val;
         const device = src.deviceId ?? src.id;
         const base = { title: src.title, room: src.room, deviceId: src.deviceId, sourceId: src.id };
         switch (src.kind) {
+            case 'plan': {
+                const st = datapointStatus(s, src.invert);
+                if (st.status !== 'error') break;
+                const kind: ProblemKind = OFFLINE_WORDS.test(st.text) ? 'offline' : 'error';
+                if (!kindEnabled(settings, kind)) break;
+                const detail = st.text === 'gestört' ? (kind === 'offline' ? 'Nicht erreichbar' : 'Meldet eine Störung') : kind === 'offline' ? 'Nicht erreichbar' : `Status: ${st.text}`;
+                add({ ...base, key: `${kind}:plan:${src.id}`, kind, detail }, s);
+                break;
+            }
             case 'alive':
                 if (v === null || isTruthy(v)) break;
                 stopped.add(src.instance!);

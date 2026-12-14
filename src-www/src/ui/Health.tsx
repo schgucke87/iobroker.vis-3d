@@ -8,7 +8,7 @@ import {
     pruneAcks,
     solvedAcks,
     type HealthAcks,
-    DEFAULT_BATTERY_LIMIT, kindDelay, kindEnabled, MAX_DELAY_MIN, SOURCE_PROBLEM, healthProblems, healthSources, problemMatcher, PROBLEM_GROUPS, sinceText,
+    DEFAULT_BATTERY_LIMIT, kindDelay, kindEnabled, MAX_DELAY_MIN, SOURCE_PROBLEM, healthProblems, healthSources, planSources, problemMatcher, PROBLEM_GROUPS, sinceText,
     type HealthSource,
     type Problem,
     type ProblemKind,
@@ -181,7 +181,8 @@ export function HealthMonitor() {
 
     // "only what the system plan covers": the plan is loaded (and re-read now and then) to filter by it
     const planOnly = enabled && !!healthSettings(project).planOnly;
-    usePlanLoader(planOnly);
+    // the plan is needed anyway: status datapoints entered at its nodes are reported too
+    usePlanLoader(enabled);
     const plan = usePlan(s => s.plan);
     const planLoaded = usePlan(s => s.loaded);
     useEffect(() => {
@@ -221,15 +222,19 @@ export function HealthMonitor() {
     }, [backend, enabled]);
 
     const optionsKey = JSON.stringify(projectOptions(project));
-    const sources = useMemo(
-        () => (enabled && datapoints ? healthSources(datapoints, instances, JSON.parse(optionsKey)) : []),
-        [enabled, datapoints, instances, optionsKey],
+    const planKey = JSON.stringify(
+        (plan?.pages ?? []).flatMap(pg => pg.nodes).filter(n => (n.kind === 'device' || n.kind === 'host') && n.stateId).map(n => ({ kind: n.kind, stateId: n.stateId, invert: n.invert, label: n.label, noReport: n.noReport })),
     );
+    const sources = useMemo(() => {
+        if (!enabled || !datapoints) return [];
+        const auto = healthSources(datapoints, instances, JSON.parse(optionsKey));
+        return [...auto, ...planSources(JSON.parse(planKey), auto)];
+    }, [enabled, datapoints, instances, optionsKey, planKey]);
     const settingsKey = JSON.stringify(healthSettings(project));
 
     useEffect(() => {
         const settings0 = JSON.parse(settingsKey) as HealthSettings;
-        setExtraSubscriptions(sources.filter(s => kindEnabled(settings0, SOURCE_PROBLEM[s.kind])).flatMap(s => [s.id, ...(s.extraIds ?? [])]));
+        setExtraSubscriptions(sources.filter(s => s.kind === 'plan' || kindEnabled(settings0, SOURCE_PROBLEM[s.kind])).flatMap(s => [s.id, ...(s.extraIds ?? [])]));
         const settings = JSON.parse(settingsKey) as HealthSettings;
         const withDevice = (datapoints ?? []).filter(d => d.deviceId);
         let last = '';

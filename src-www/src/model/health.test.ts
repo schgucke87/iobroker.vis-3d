@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DatapointInfo, StateInfo } from '../iobroker/backend';
-import { applyAcks, connectionOk, HEALTH_GRACE, pruneAcks, solvedAcks, healthProblems, healthSources, problemMatcher, robotError, sinceText, watcherList } from './health';
+import { applyAcks, connectionOk, HEALTH_GRACE, pruneAcks, solvedAcks, healthProblems, healthSources, planSources, problemMatcher, robotError, sinceText, watcherList } from './health';
 
 const dp = (id: string, role: string, extra: Partial<DatapointInfo> = {}): DatapointInfo => ({ id, name: id, role, rooms: [], functions: [], ...extra });
 const NOW = 10_000_000;
@@ -190,5 +190,34 @@ describe('problems hidden for good', () => {
         expect(hideProblems(s, [{ key: 'offline:hue.0.lampe', title: 'Stehlampe', detail: '' }]).ignore).toEqual(['offline:hue.0.lampe']);
         const back = hideProblems(s, [{ key: 'offline:hue.0.lampe', title: '', detail: '' }], false);
         expect(back).toEqual({ battery: 15, ignore: [], ignoreLabels: undefined });
+    });
+});
+
+describe('plan sources', () => {
+    const old = (val: StateInfo['val']): StateInfo => ({ val, ack: true, ts: 1, lc: 1 });
+    it('reports status datapoints entered at plan nodes', () => {
+        const auto = [{ id: 'hue.0.lamp.reachable', kind: 'reachable' as const, title: 'Lampe' }];
+        const nodes = [
+            { kind: 'device', stateId: 'ping.0.nas', label: 'NAS' },
+            { kind: 'host', stateId: 'mqtt.0.printer.status' },
+            { kind: 'device', stateId: 'hue.0.lamp.reachable', label: 'doppelt' },
+            { kind: 'device', stateId: 'x.0.y', noReport: true },
+            { kind: 'adapter', stateId: 'z.0.z' },
+        ];
+        const plan = planSources(nodes, auto);
+        expect(plan.map(s => [s.id, s.title])).toEqual([
+            ['ping.0.nas', 'NAS'],
+            ['mqtt.0.printer.status', 'Host'],
+        ]);
+        const problems = healthProblems(plan, { 'ping.0.nas': old(false), 'mqtt.0.printer.status': old('Papierstau') });
+        expect(problems.map(p => [p.key, p.kind, p.detail])).toEqual([['offline:plan:ping.0.nas', 'offline', 'Nicht erreichbar']]);
+        const err = healthProblems(plan, { 'ping.0.nas': old('online'), 'mqtt.0.printer.status': old('error') });
+        expect(err.map(p => [p.key, p.kind, p.detail])).toEqual([['error:plan:mqtt.0.printer.status', 'error', 'Status: error']]);
+    });
+    it('honours "true = fault" and the kinds switched off', () => {
+        const plan = planSources([{ kind: 'device', stateId: 'a.0.fault', invert: true, label: 'Pumpe' }], []);
+        expect(healthProblems(plan, { 'a.0.fault': old(true) }).map(p => p.detail)).toEqual(['Nicht erreichbar']);
+        expect(healthProblems(plan, { 'a.0.fault': old(false) })).toEqual([]);
+        expect(healthProblems(plan, { 'a.0.fault': old(true) }, { kinds: ['battery'] })).toEqual([]);
     });
 });

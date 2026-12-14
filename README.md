@@ -467,7 +467,8 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Darstellung des Systems auf **mehreren Seiten**. Knoten: **Host / Gateway** (Status aus einem Datenpunkt, z. B.
     ping-Adapter, oder die Verbindung zu ioBroker), **Adapter-Instanz** (eine Instanz oder „Alle Adapter“ als
     Gesamtstatus, z. B. „12/13 laufen“), einzelnes **Gerät** (aus der Liste der überwachten Geräte und/oder mit einem beliebigen Status-Datenpunkt wie beim
-    Host – „online“, „connected“, Zahlen und ja/nein werden erkannt, umkehrbar), **Gerätegruppe** (alle Geräte eines ID-Bereichs, z. B.
+    Host – „online“, „connected“, Zahlen und ja/nein werden erkannt, umkehrbar; eine Störung dieses Datenpunkts – wie beim Host –
+    steht auch in der Fehlerliste und an der Systemstatus-Kachel, außer „nicht melden“ ist gesetzt), **Gerätegruppe** (alle Geräte eines ID-Bereichs, z. B.
     `zigbee.0`: „42 Geräte · 2 offline“), jedes normale **Widget** aus dem Menü-Designer (dargestellt wie im Menü in der Größe des Knotens – ein großer Knoten
     zeigt z. B. das Thermostat mit Ring oder die volle Unraid-/Systemstatus-Kachel; beim Wechsel der Art bekommt der Knoten
     deren übliche Größe) und **Beschriftungen**.
