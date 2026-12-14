@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
+import { bodyPortal } from './bodyPortal';
 import { EMOJI_CATEGORIES, searchEmojis } from './emojiData';
 
 const RECENT_KEY = 'vis3d.recentEmojis';
@@ -59,7 +59,7 @@ export function EmojiInput({ value, onChange, placeholder, suggest, noneValue, c
                 😀
             </button>
             {open &&
-                createPortal(
+                bodyPortal(
                     <EmojiPopover
                         anchor={btn.current}
                         current={none ? undefined : value}
@@ -80,7 +80,6 @@ export function EmojiInput({ value, onChange, placeholder, suggest, noneValue, c
                         }}
                         onClose={() => setOpen(false)}
                     />,
-                    document.body,
                 )}
         </span>
     );

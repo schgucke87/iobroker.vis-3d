@@ -4,7 +4,7 @@
  * window with the history of the station's sensors (one chart per measure).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
+import { bodyPortal } from './bodyPortal';
 import type { MenuItem } from '../model/types';
 import { getBackend, useConnection } from '../iobroker/connect';
 import { bucketEnergies, periodOf, RANGES, seriesColor, toSamples, type Period, type RangeKind } from '../model/meters';
@@ -170,7 +170,7 @@ export function WeatherTile({ item: i, live }: { item: MenuItem; live: boolean }
             >
                 {body}
             </div>
-            {open && createPortal(<WeatherChartsDialog item={i} onClose={() => setOpen(false)} />, document.body)}
+            {open && bodyPortal(<WeatherChartsDialog item={i} onClose={() => setOpen(false)} />)}
         </>
     );
 }

@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
+import { bodyPortal } from './bodyPortal';
 import { useEditor } from '../model/store';
 import { projectStyle } from '../model/style';
 import type { MenuItem, Project } from '../model/types';
@@ -27,7 +27,7 @@ function useEnergyTile(live: boolean) {
     const today = useTodayEnergies(config);
     const [charts, setCharts] = useState(false);
     const canChart = live && !!config?.meters?.some(m => m.stateId) && !!getBackend()?.getHistory;
-    const dialog = charts && config && createPortal(<EnergyChartsDialog config={config} onClose={() => setCharts(false)} />, document.body);
+    const dialog = charts && config && bodyPortal(<EnergyChartsDialog config={config} onClose={() => setCharts(false)} />);
     return { config, v, today, canChart, open: () => canChart && setCharts(true), dialog };
 }
 

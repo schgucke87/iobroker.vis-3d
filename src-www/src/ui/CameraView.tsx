@@ -5,7 +5,7 @@
  * the picture shows it large.
  */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
+import { bodyPortal } from './bodyPortal';
 import type { MenuItem } from '../model/types';
 import { useConnection } from '../iobroker/connect';
 
@@ -137,7 +137,7 @@ function CameraLightbox({ item, onClose }: { item: MenuItem; onClose: () => void
         window.addEventListener('keydown', key);
         return () => window.removeEventListener('keydown', key);
     }, [onClose]);
-    return createPortal(
+    return bodyPortal(
         <div
             className="camera-lightbox"
             onClick={e => {
@@ -154,6 +154,5 @@ function CameraLightbox({ item, onClose }: { item: MenuItem; onClose: () => void
             <CameraImage src={src} stream={stream} alt={item.label} />
             {!src && <div className="mi-camera-empty">{error ?? 'lädt …'}</div>}
         </div>,
-        document.body,
     );
 }

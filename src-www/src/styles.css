@@ -2006,3 +2006,4 @@ body.robot-picking canvas { cursor: crosshair !important; }
     .bp-extra button { padding: 0 12px; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .bp-cover { transition: none; } }
+.body-portal { display: contents; }

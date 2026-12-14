@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { createPortal } from 'react-dom';
+import { bodyPortal } from './bodyPortal';
 import { useEditor } from '../model/store';
 import { projectStyle } from '../model/style';
 import type { EnergyConfig, EnergyPoint, EnergyPointKind } from '../model/types';
@@ -252,7 +252,7 @@ export function EnergyCard() {
             {[v.pv, v.house, v.grid, v.battery, v.soc].some(x => x !== undefined) && <EnergyFlow v={v} />}
             {config.meters?.some(m => m.stateId) && <MeterToday config={config} onOpen={() => setCharts(true)} />}
             {/* above everything, outside the 3D view's layers */}
-            {charts && createPortal(<EnergyChartsDialog config={config} onClose={() => setCharts(false)} />, document.body)}
+            {charts && bodyPortal(<EnergyChartsDialog config={config} onClose={() => setCharts(false)} />)}
         </div>
     );
 }

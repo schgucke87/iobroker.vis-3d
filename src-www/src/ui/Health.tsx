@@ -1,5 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { bodyPortal } from './bodyPortal';
 import { create } from 'zustand';
 import { getBackend, setExtraSubscriptions, useConnection } from '../iobroker/connect';
 import type { DatapointInfo, InstanceInfo } from '../iobroker/backend';
@@ -335,7 +335,7 @@ function HealthDialog() {
         }
     };
     const plan = tab === 'plan';
-    return createPortal(
+    return bodyPortal(
         // the plan is edited by dragging: a drag that ends outside must not close the window
         <div className="modal-backdrop" onClick={plan ? undefined : () => openHealth(false)}>
             <div className={`modal health-dialog${plan ? ' plan-mode' : ''}`} onClick={e => e.stopPropagation()}>
@@ -364,7 +364,6 @@ function HealthDialog() {
                 )}
             </div>
         </div>,
-        document.body,
     );
 }
 

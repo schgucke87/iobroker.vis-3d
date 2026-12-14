@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.73.0",
+    "version": "0.73.1",
     "news": {
+      "0.73.1": {
+        "en": "Close buttons: dialogs opened from a widget (energy charts, weather history, Unraid, camera, music, big player, system status) sometimes reopened right after closing",
+        "de": "Schließen-Knöpfe: Fenster, die aus einem Widget geöffnet werden (Energie-Auswertung, Wetter-Verlauf, Unraid, Kamera, Musik, großer Player, Systemstatus), öffneten sich beim Schließen manchmal sofort wieder"
+      },
       "0.73.0": {
         "en": "Energy flow: any number of datapoints – several PV systems, grid meters, batteries, house and consumers (wallbox, heat pump …) with own name and icon, each shown in the flow",
         "de": "Energiefluss: beliebig viele Datenpunkte – mehrere PV-Anlagen, Netzzähler, Speicher, Hausverbrauch und Verbraucher (Wallbox, Wärmepumpe …) mit eigenem Namen und Symbol, einzeln im Flussbild"
@@ -78,10 +82,6 @@
       "0.64.0": {
         "en": "Grouping widgets: group (frame with summary and 'all off'), folder (tile → popup) and heading; start page widgets are now subscribed even when not in the favourites",
         "de": "Widgets gruppieren: Gruppe (Rahmen mit Zusammenfassung und „Alle aus“), Ordner (Kachel → Popup) und Überschrift; Startseiten-Widgets werden jetzt auch ohne Favoriten live abonniert"
-      },
-      "0.63.0": {
-        "en": "Start page with registers: several widget pages as tabs (also by swiping), managed in Gestaltung and right in the view",
-        "de": "Startseite mit Registern: mehrere Widget-Seiten als Reiter (auch per Wischen), verwaltbar unter Gestaltung und direkt in der Ansicht"
       }
     },
     "titleLang": {

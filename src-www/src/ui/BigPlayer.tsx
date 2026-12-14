@@ -4,7 +4,7 @@
  * large controls, volume, presets and the library.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { bodyPortal } from './bodyPortal';
 import type { StateValue } from '../iobroker/backend';
 import { formatTrackTime, nextCycle, type playerIds } from '../model/player';
 import { cmdGeneralValue } from '../model/lms';
@@ -66,7 +66,7 @@ export function BigPlayer(b: BigPlayerProps) {
         if (seek !== null) write(p.cmdGeneral, cmdGeneralValue(['time', Math.round(seek)]));
         setSeek(null);
     };
-    return createPortal(
+    return bodyPortal(
         <div
             className="modal-backdrop bp-backdrop"
             onClick={e => {
@@ -174,7 +174,6 @@ export function BigPlayer(b: BigPlayerProps) {
                 </div>
             </div>
         </div>,
-        document.body,
     );
 }
 

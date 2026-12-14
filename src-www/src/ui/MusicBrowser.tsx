@@ -4,7 +4,7 @@
  * ＋ queues.
  */
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { bodyPortal } from './bodyPortal';
 import { getBackend, setStateValue } from '../iobroker/connect';
 import type { StateValue } from '../iobroker/backend';
 import { playerIds } from '../model/player';
@@ -146,7 +146,7 @@ export function MusicBrowser({ playerBase, playerName, artwork, live, startTab =
     };
 
     let lastSection: string | undefined;
-    return createPortal(
+    return bodyPortal(
         <div
             className="music-browser-backdrop"
             onClick={e => {
@@ -256,6 +256,5 @@ export function MusicBrowser({ playerBase, playerName, artwork, live, startTab =
                 {note && <div className="mb-note">{note}</div>}
             </div>
         </div>,
-        document.body,
     );
 }

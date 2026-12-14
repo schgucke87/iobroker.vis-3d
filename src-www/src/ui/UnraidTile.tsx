@@ -5,7 +5,7 @@
  * opens the details.
  */
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { bodyPortal } from './bodyPortal';
 import { create } from 'zustand';
 import type { MenuItem } from '../model/types';
 import type { Backend, StateValue } from '../iobroker/backend';
@@ -383,7 +383,7 @@ function UnraidDialog({ s, name, readOnly, onClose }: { s: Server; name: string;
     const shown = tabs.find(t => t[0] === tab)?.[2] ? tab : 'overview';
     const url = s.get('server.localurl');
     const href = typeof url === 'string' && /^https?:\/\//i.test(url) ? url : undefined;
-    return createPortal(
+    return bodyPortal(
         <div className="modal-backdrop" onClick={onClose}>
             <div className="modal unraid-dialog" onClick={e => e.stopPropagation()}>
                 <header>
@@ -415,7 +415,6 @@ function UnraidDialog({ s, name, readOnly, onClose }: { s: Server; name: string;
                 </div>
             </div>
         </div>,
-        document.body,
     );
 }
 
