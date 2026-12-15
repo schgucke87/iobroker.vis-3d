@@ -1,0 +1,147 @@
+{
+  "common": {
+    "name": "vis-3d",
+    "version": "0.74.0",
+    "news": {
+      "0.74.0": {
+        "en": "Widget editor on phones: full screen, widget picker as a dropdown, options folded away, grid fits the width; swiping scrolls, press and hold to move",
+        "de": "Widget-Editor auf dem Smartphone: Vollbild, Widget-Auswahl als Auswahlfeld, Optionen eingeklappt, Raster passt sich der Breite an; Wischen scrollt, Gedrückthalten und Ziehen verschiebt"
+      },
+      "0.73.3": {
+        "en": "System status: faults of a datapoint entered by hand at a device or host node of the system plan now also appear in the problem list and on the tile",
+        "de": "Systemstatus: Störungen eines von Hand eingetragenen Datenpunkts an Geräte- oder Host-Knoten im Systemplan erscheinen jetzt auch in der Fehlerliste und an der Kachel"
+      },
+      "0.73.2": {
+        "en": "Energy flow: adjustable power from which a line shows moving energy (Design → Energy flow, default 15 W)",
+        "de": "Energiefluss: einstellbar, ab wie viel Watt eine Leitung Stromfluss zeigt (Gestaltung → Energiefluss, Standard 15 W)"
+      },
+      "0.73.1": {
+        "en": "Close buttons: dialogs opened from a widget (energy charts, weather history, Unraid, camera, music, big player, system status) sometimes reopened right after closing",
+        "de": "Schließen-Knöpfe: Fenster, die aus einem Widget geöffnet werden (Energie-Auswertung, Wetter-Verlauf, Unraid, Kamera, Musik, großer Player, Systemstatus), öffneten sich beim Schließen manchmal sofort wieder"
+      },
+      "0.73.0": {
+        "en": "Energy flow: any number of datapoints – several PV systems, grid meters, batteries, house and consumers (wallbox, heat pump …) with own name and icon, each shown in the flow",
+        "de": "Energiefluss: beliebig viele Datenpunkte – mehrere PV-Anlagen, Netzzähler, Speicher, Hausverbrauch und Verbraucher (Wallbox, Wärmepumpe …) mit eigenem Namen und Symbol, einzeln im Flussbild"
+      },
+      "0.72.0": {
+        "en": "Music widget: large player in its own window with big cover, seeking, large controls, volume, presets and library",
+        "de": "Musik-Widget: großer Player im eigenen Fenster mit großem Cover, Spulen, großen Tasten, Lautstärke, Presets und Bibliothek"
+      },
+      "0.71.4": {
+        "en": "System plan: device nodes with any status datapoint like hosts; status texts like \"online\" are recognised",
+        "de": "Systemplan: Geräte-Knoten mit beliebigem Status-Datenpunkt wie beim Host; Status-Texte wie „online“ werden erkannt"
+      },
+      "0.71.3": {
+        "en": "Fixed crash on older iPads (iOS 15, e.g. iPad Air 2): roof PV label drawn without roundRect",
+        "de": "Absturz auf älteren iPads (iOS 15, z. B. iPad Air 2) behoben: PV-Schild auf dem Dach ohne roundRect gezeichnet"
+      },
+      "0.71.2": {
+        "en": "System plan: widgets are shown at the node's size like in a menu (thermostat with ring, full tiles)",
+        "de": "Systemplan: Widgets werden in der Größe des Knotens wie im Menü dargestellt (Thermostat mit Ring, volle Kacheln)"
+      },
+      "0.71.1": {
+        "en": "Compact widget group: can be sized to the height of its widgets (heading without a row of its own), no longer snaps back",
+        "de": "Widget-Gruppe kompakt: lässt sich auf die Höhe ihrer Widgets ziehen (Überschrift ohne eigene Reihe), springt nicht mehr zurück"
+      },
+      "0.71.0": {
+        "en": "Unraid widget: server load, disks, parity, Docker containers and VMs (start/stop/update), problems in the system status",
+        "de": "Unraid-Widget: Server-Auslastung, Platten, Parität, Docker-Container und VMs (starten/stoppen/aktualisieren), Probleme im Systemstatus"
+      },
+      "0.70.0": {
+        "en": "System plan: a link per node (e.g. a device's web interface, an instance's admin page), opens in a new tab",
+        "de": "Systemplan: Link je Knoten (z. B. Webinterface eines Geräts, Admin-Seite einer Instanz), öffnet in neuem Tab"
+      },
+      "0.69.1": {
+        "en": "System status tile: no longer cut off (name and problem on two lines, 1×1 just the count); a robot shown by several objects is reported once",
+        "de": "Systemstatus-Kachel: nicht mehr abgeschnitten (Name und Fehler zweizeilig, 1×1 nur Anzahl); ein Saugroboter in mehreren Objekten wird nur einmal gemeldet"
+      },
+      "0.69.0": {
+        "en": "Emoji picker in all symbol fields (categories, search, recently used)",
+        "de": "Emoji-Wähler in allen Symbol-Feldern (Kategorien, Suche, zuletzt verwendet)"
+      },
+      "0.68.4": {
+        "en": "Floors widget: own symbol per floor or no symbols",
+        "de": "Stockwerke-Widget: eigene Symbole je Stockwerk oder ohne Symbole"
+      },
+      "0.68.3": {
+        "en": "Floors widget: optional two columns from 2 cells width",
+        "de": "Stockwerke-Widget: optional zweispaltig ab 2 Zellen Breite"
+      },
+      "0.68.2": {
+        "en": "Appliances: running animation also with reduced motion (Windows: animation effects off) – calmer instead of none",
+        "de": "Haushaltsgeräte: Laufanimation auch bei „weniger Bewegung“ (Windows: Animationseffekte aus) – ruhiger statt gar nicht"
+      },
+      "0.68.1": {
+        "en": "Robot vacuum: errors from status.error (e.g. fresh water tank empty) shown in red on the label, tile/menu and in the system status; interrupted cleaning instead of standby",
+        "de": "Saugroboter: Fehler aus status.error (z. B. Frischwassertank leer) rot am Label, in Kachel/Menü und im Systemstatus; unterbrochene Reinigung statt Standby"
+      },
+      "0.68.0": {
+        "en": "New widgets: energy flow and PV system (power, share of kWp, house/battery/grid split, today's yield, autarky)",
+        "de": "Neue Widgets: Energiefluss und PV-Anlage (Leistung, Anteil an kWp, Aufteilung Haus/Akku/Netz, Ertrag heute, Autarkie)"
+      },
+      "0.67.0": {
+        "en": "Start page: adjustable background transparency (3D building shows through, optionally blurred)",
+        "de": "Startseite: Transparenz des Hintergrunds einstellbar (3D-Gebäude scheint durch, optional weichgezeichnet)"
+      }
+    },
+    "titleLang": {
+      "en": "3D visualization",
+      "de": "3D-Visualisierung"
+    },
+    "desc": {
+      "en": "3D visualization with wall editor, model import and state-driven objects",
+      "de": "3D-Visualisierung mit Wand-Editor, Modell-Import und datenpunktgesteuerten Objekten"
+    },
+    "authors": [
+      "schgucke87"
+    ],
+    "keywords": [
+      "visualization",
+      "3d",
+      "floorplan",
+      "vis"
+    ],
+    "license": "MIT",
+    "platform": "Javascript/Node.js",
+    "icon": "vis-3d.svg",
+    "type": "visualization",
+    "onlyWWW": true,
+    "noConfig": true,
+    "singleton": true,
+    "enabled": true,
+    "compact": true,
+    "connectionType": "local",
+    "dataSource": "push",
+    "readme": "https://github.com/schgucke87/iobroker.vis-3d/blob/main/README.md",
+    "localLinks": {
+      "_default": "%web_protocol%://%ip%:%web_port%/vis-3d/index.html",
+      "Editor": "%web_protocol%://%ip%:%web_port%/vis-3d/index.html?edit=1"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=5.0.0"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "web": ">=6.0.0"
+      }
+    ]
+  },
+  "native": {},
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "",
+      "type": "meta",
+      "common": {
+        "name": {
+          "en": "Project files",
+          "de": "Projektdateien"
+        },
+        "type": "meta.user"
+      },
+      "native": {}
+    }
+  ]
+}
