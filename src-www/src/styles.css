@@ -992,7 +992,11 @@ button.menu-item:active { transform: scale(0.97); }
 .md-add { display: flex; gap: 6px; padding: 8px 14px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
 .md-body { display: flex; min-height: 0; flex: 1; }
 .md-canvas-wrap { flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
-.md-canvas { position: relative; touch-action: none; flex-shrink: 0; }
+.md-canvas-fit { flex-shrink: 0; }
+/* a swipe scrolls; a widget is moved with the mouse, or after resting a finger on it */
+.md-canvas { position: relative; touch-action: pan-x pan-y; flex-shrink: 0; transform-origin: 0 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.md-item.pressing { transform: scale(0.95); transition: transform 0.3s ease; }
+.md-item.dragging { z-index: 4; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
 .md-cell { position: absolute; border: 1px dashed var(--border); border-radius: 10px; }
 .md-item { position: absolute; display: flex; cursor: grab; border-radius: 10px; }
 .md-item > .menu-item { pointer-events: none; }
@@ -1002,13 +1006,34 @@ button.menu-item:active { transform: scale(0.97); }
     position: absolute; right: -5px; bottom: -5px; width: 14px; height: 14px;
     background: var(--accent); border: 2px solid var(--panel); border-radius: 50%; cursor: nwse-resize;
 }
-.md-item:not(.selected) .md-resize { opacity: 0; }
+.md-item:not(.selected) .md-resize { opacity: 0; pointer-events: none; }
+.md-resize { touch-action: none; }
+@media (pointer: coarse) {
+    /* a fingertip's worth around the visible dot */
+    .md-resize { width: 22px; height: 22px; right: -9px; bottom: -9px; }
+    .md-resize::after { content: ''; position: absolute; inset: -10px; }
+}
 .md-props { width: 260px; border-left: 1px solid var(--border); padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
 .md-props .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 @media (max-width: 700px) {
     .md-body { flex-direction: column; overflow: auto; }
     .md-props { width: auto; border-left: none; border-top: 1px solid var(--border); }
 }
+/* phones: full screen, one column – the grid and the settings of the chosen widget scroll together */
+.menu-designer.narrow { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; }
+.menu-designer.narrow .md-head { gap: 8px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); flex-wrap: nowrap; }
+.menu-designer.narrow .md-head strong { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.menu-designer.narrow .md-head .spacer { display: none; }
+.menu-designer.narrow .md-head button { padding: 6px 10px; white-space: nowrap; }
+.md-more { border-bottom: 1px solid var(--border); }
+.md-more summary { padding: 8px 12px; cursor: pointer; font-size: 14px; color: var(--muted); }
+.md-more-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 10px; }
+.md-more-body .field { margin: 0; }
+.md-more-body .md-tools { padding: 0; border: none; }
+.menu-designer.narrow .md-add { padding: 8px 12px; }
+.md-add-select { width: 100%; font-size: 16px; padding: 8px 10px; }
+.menu-designer.narrow .md-canvas-wrap { flex: none; overflow: visible; padding: 12px; }
+.menu-designer.narrow .md-props { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 
 /* ---------- favourites and label filter ---------- */
 .favorites {

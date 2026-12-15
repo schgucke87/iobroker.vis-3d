@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.73.3",
+    "version": "0.74.0",
     "news": {
+      "0.74.0": {
+        "en": "Widget editor on phones: full screen, widget picker as a dropdown, options folded away, grid fits the width; swiping scrolls, press and hold to move",
+        "de": "Widget-Editor auf dem Smartphone: Vollbild, Widget-Auswahl als Auswahlfeld, Optionen eingeklappt, Raster passt sich der Breite an; Wischen scrollt, Gedrückthalten und Ziehen verschiebt"
+      },
       "0.73.3": {
         "en": "System status: faults of a datapoint entered by hand at a device or host node of the system plan now also appear in the problem list and on the tile",
         "de": "Systemstatus: Störungen eines von Hand eingetragenen Datenpunkts an Geräte- oder Host-Knoten im Systemplan erscheinen jetzt auch in der Fehlerliste und an der Kachel"
@@ -78,10 +82,6 @@
       "0.67.0": {
         "en": "Start page: adjustable background transparency (3D building shows through, optionally blurred)",
         "de": "Startseite: Transparenz des Hintergrunds einstellbar (3D-Gebäude scheint durch, optional weichgezeichnet)"
-      },
-      "0.66.0": {
-        "en": "System status: hide problems for good (🚫, also in the system plan), filter 'hidden' with 'show again'",
-        "de": "Systemstatus: Meldungen für immer ausblenden (🚫, auch im Systemplan), Filter „Ausgeblendet“ mit „Wieder anzeigen“"
       }
     },
     "titleLang": {

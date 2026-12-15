@@ -45,6 +45,24 @@ export const MENU_KINDS: Record<MenuItemKind, { label: string; icon: string; w: 
 
 type Drag = { id: string; mode: 'move' | 'size'; px: number; py: number; start: MenuItem; cur: MenuItem };
 
+/** Phones: a touch must rest this long on a widget before it moves – a swipe scrolls. */
+const PRESS_MS = 320;
+/** Moving further than this (px) before that: a swipe. */
+const PRESS_SLOP = 8;
+
+/** Narrow screens (phones): the editor is laid out in one column. */
+export function useNarrow(query = '(max-width: 700px)') {
+    const [narrow, setNarrow] = useState(() => typeof matchMedia === 'function' && matchMedia(query).matches);
+    useEffect(() => {
+        if (typeof matchMedia !== 'function') return;
+        const m = matchMedia(query);
+        const on = () => setNarrow(m.matches);
+        m.addEventListener('change', on);
+        return () => m.removeEventListener('change', on);
+    }, [query]);
+    return narrow;
+}
+
 const overlaps = (a: MenuItem, items: MenuItem[]) => items.some(b => b.id !== a.id && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y);
 
 /**
@@ -107,6 +125,41 @@ export function MenuDesigner({
     const [preview, setPreview] = useState(false);
     const dragRef = useRef<Drag | null>(null);
     dragRef.current = drag;
+    const narrow = useNarrow();
+    // touch: a widget is picked up after resting the finger on it (until then a swipe scrolls)
+    const press = useRef<{ id: string; x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+    const [pressing, setPressing] = useState<string | null>(null);
+    const endPress = () => {
+        if (press.current) clearTimeout(press.current.timer);
+        press.current = null;
+        setPressing(null);
+    };
+    useEffect(() => endPress, []);
+    // while a widget is dragged by touch, the page must not scroll along. The listener must already be
+    // there when the finger lands (browsers decide then whether a touch may scroll), so it stays on the grid.
+    const canvasRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        const el = canvasRef.current;
+        if (!el) return;
+        const stop = (e: TouchEvent) => dragRef.current && e.cancelable && e.preventDefault();
+        el.addEventListener('touchmove', stop, { passive: false });
+        return () => el.removeEventListener('touchmove', stop);
+    }, [preview]);
+    // the grid shrinks to the width there is (phones)
+    const wrapRef = useRef<HTMLDivElement>(null);
+    const [avail, setAvail] = useState(0);
+    useEffect(() => {
+        const el = wrapRef.current;
+        if (!el) return;
+        const measure = () => {
+            const cs = getComputedStyle(el);
+            setAvail(el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+        };
+        measure();
+        const ro = new ResizeObserver(measure);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [preview]);
     useEffect(() => {
         const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
         window.addEventListener('keydown', key);
@@ -146,18 +199,26 @@ export function MenuDesigner({
         };
         setItems([...items, item]);
         setSel(item.id);
+        showItem(item.id);
     };
+    // a new or copied widget may land below what is shown
+    const showItem = (id: string) => requestAnimationFrame(() => document.querySelector(`.md-item[data-id="${id}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
 
     const stepX = MENU_CELL.w + MENU_CELL.gap;
     const stepY = MENU_CELL.h + MENU_CELL.gap;
     const shown = items.map(i => (drag && drag.id === i.id ? drag.cur : i));
     const rows = menuRows(shown) + 1;
+    const gridW = menu.cols * stepX - MENU_CELL.gap;
+    const gridH = rows * stepY - MENU_CELL.gap;
+    const scale = avail > 0 ? Math.min(1, avail / gridW) : 1;
 
     const onPointerMove = (e: React.PointerEvent) => {
+        const p = press.current;
+        if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > PRESS_SLOP) endPress();
         const d = dragRef.current;
         if (!d) return;
-        const dx = Math.round((e.clientX - d.px) / stepX);
-        const dy = Math.round((e.clientY - d.py) / stepY);
+        const dx = Math.round((e.clientX - d.px) / (stepX * scale));
+        const dy = Math.round((e.clientY - d.py) / (stepY * scale));
         const s = d.start;
         const cur =
             d.mode === 'move'
@@ -166,6 +227,11 @@ export function MenuDesigner({
         if (cur.x !== d.cur.x || cur.y !== d.cur.y || cur.w !== d.cur.w || cur.h !== d.cur.h) setDrag({ ...d, cur });
     };
     const onPointerUp = () => {
+        // a short tap on a widget: select it
+        if (press.current) {
+            setSel(press.current.id);
+            endPress();
+        }
         const d = dragRef.current;
         if (!d) return;
         setDrag(null);
@@ -188,6 +254,27 @@ export function MenuDesigner({
     };
     const begin = (e: React.PointerEvent, i: MenuItem, mode: Drag['mode']) => {
         e.stopPropagation();
+        if (e.pointerType === 'touch' && mode === 'move') {
+            // wait whether the finger rests (pick up) or swipes (the browser scrolls, then cancels the pointer)
+            endPress();
+            const el = e.currentTarget as HTMLElement;
+            const { clientX, clientY, pointerId } = e;
+            const timer = setTimeout(() => {
+                press.current = null;
+                setPressing(null);
+                try {
+                    el.setPointerCapture(pointerId);
+                } catch {
+                    /* the pointer is gone */
+                }
+                navigator.vibrate?.(12);
+                setSel(i.id);
+                setDrag({ id: i.id, mode, px: clientX, py: clientY, start: i, cur: i });
+            }, PRESS_MS);
+            press.current = { id: i.id, x: clientX, y: clientY, timer };
+            setPressing(i.id);
+            return;
+        }
         e.preventDefault();
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         setSel(i.id);
@@ -196,12 +283,10 @@ export function MenuDesigner({
 
     const current = items.find(i => i.id === sel) ?? null;
     const dropTarget = drag?.mode === 'move' ? dropContainer(items, drag.cur) : null;
-    return (
-        <div className="modal-backdrop" onPointerDown={e => e.target === e.currentTarget && onClose()}>
-            <div className="menu-designer">
-                <div className="md-head">
-                    <strong>{heading}</strong>
-                    <label className="field compact">
+    const kinds = Object.keys(MENU_KINDS) as MenuItemKind[];
+    const settings = (
+        <>
+            <label className="field compact">
                         <span>Titel</span>
                         <input value={menu.title} onChange={e => onChange({ title: e.target.value })} />
                     </label>
@@ -219,6 +304,14 @@ export function MenuDesigner({
                             }}
                         />
                     </label>
+        </>
+    );
+    return (
+        <div className="modal-backdrop" onPointerDown={e => e.target === e.currentTarget && onClose()}>
+            <div className={`menu-designer${narrow ? ' narrow' : ''}`}>
+                <div className="md-head">
+                    <strong>{heading}</strong>
+                    {!narrow && settings}
                     <div className="spacer" />
                     <button className={preview ? 'active' : ''} onClick={() => setPreview(!preview)} title="Menü bedienen wie in der Ansicht (schaltet echt)">
                         ▶ Ausprobieren
@@ -227,17 +320,46 @@ export function MenuDesigner({
                         Fertig
                     </button>
                 </div>
-                {intro && <div className="hint-small md-intro">{intro}</div>}
-                {tools && <div className="md-tools">{tools}</div>}
+                {narrow ? (
+                    <details className="md-more">
+                        <summary>⚙ Optionen</summary>
+                        <div className="md-more-body">
+                            {settings}
+                            {intro && <div className="hint-small">{intro}</div>}
+                            {tools && <div className="md-tools">{tools}</div>}
+                        </div>
+                    </details>
+                ) : (
+                    <>
+                        {intro && <div className="hint-small md-intro">{intro}</div>}
+                        {tools && <div className="md-tools">{tools}</div>}
+                    </>
+                )}
                 <div className="md-add">
-                    {(Object.keys(MENU_KINDS) as MenuItemKind[]).map(k => (
-                        <button key={k} onClick={() => add(k)}>
-                            + {MENU_KINDS[k].icon} {MENU_KINDS[k].label}
-                        </button>
-                    ))}
+                    {narrow ? (
+                        <select
+                            className="md-add-select"
+                            value=""
+                            onChange={e => e.target.value && add(e.target.value as MenuItemKind)}
+                            aria-label="Widget hinzufügen"
+                        >
+                            <option value="">＋ Widget hinzufügen …</option>
+                            {kinds.map(k => (
+                                <option key={k} value={k}>
+                                    {MENU_KINDS[k].icon} {MENU_KINDS[k].label}
+                                </option>
+                            ))}
+                        </select>
+                    ) : (
+                        kinds.map(k => (
+                            <button key={k} onClick={() => add(k)}>
+                                + {MENU_KINDS[k].icon} {MENU_KINDS[k].label}
+                            </button>
+                        ))
+                    )}
                 </div>
                 <div className="md-body">
-                    <div className="md-canvas-wrap">
+                    <div className="md-canvas-wrap" ref={wrapRef}>
                         {preview ? (
                             <div className="object-menu static">
                                 <div className="object-menu-head">
@@ -246,13 +368,20 @@ export function MenuDesigner({
                                 <MenuGrid menu={menu} live />
                             </div>
                         ) : (
+                            <div className="md-canvas-fit" style={{ width: gridW * scale, height: gridH * scale }}>
                             <div
+                                ref={canvasRef}
                                 className="md-canvas"
-                                style={{ width: menu.cols * stepX - MENU_CELL.gap, height: rows * stepY - MENU_CELL.gap }}
+                                style={{ width: gridW, height: gridH, ...(scale < 1 ? { transform: `scale(${scale})` } : {}) }}
                                 onPointerMove={onPointerMove}
                                 onPointerUp={onPointerUp}
-                                onPointerCancel={onPointerUp}
-                                onPointerDown={() => setSel(null)}
+                                onPointerCancel={() => {
+                                    // the browser took the touch for scrolling
+                                    endPress();
+                                    onPointerUp();
+                                }}
+                                onClick={e => (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains('md-cell')) && setSel(null)}
+                                onContextMenu={e => e.preventDefault()}
                             >
                                 {Array.from({ length: rows * menu.cols }, (_, n) => (
                                     <div
@@ -264,7 +393,8 @@ export function MenuDesigner({
                                 {shown.map(i => (
                                     <div
                                         key={i.id}
-                                        className={`md-item ${sel === i.id ? 'selected' : ''} ${drag?.id === i.id && overlaps(i, items) && !dropTarget ? 'blocked' : ''} ${dropTarget?.id === i.id ? 'drop-target' : ''} ${drag?.id === i.id && dropTarget ? 'dropping' : ''}`}
+                                        data-id={i.id}
+                                        className={`md-item ${sel === i.id ? 'selected' : ''} ${pressing === i.id ? 'pressing' : ''} ${drag?.id === i.id ? 'dragging' : ''} ${drag?.id === i.id && overlaps(i, items) && !dropTarget ? 'blocked' : ''} ${dropTarget?.id === i.id ? 'drop-target' : ''} ${drag?.id === i.id && dropTarget ? 'dropping' : ''}`}
                                         style={{ left: i.x * stepX, top: i.y * stepY, width: i.w * stepX - MENU_CELL.gap, height: i.h * stepY - MENU_CELL.gap }}
                                         onPointerDown={e => begin(e, i, 'move')}
                                     >
@@ -274,11 +404,14 @@ export function MenuDesigner({
                                     </div>
                                 ))}
                             </div>
+                            </div>
                         )}
                         <div className="hint-small">
                             {preview
                                 ? 'Vorschau: Schalter, Taster und Regler schalten die Datenpunkte wirklich.'
-                                : 'Elemente ziehen zum Verschieben, an der Ecke ziehen für die Größe. Antippen in der Ansicht öffnet dieses Menü.'}
+                                : narrow
+                                  ? 'Antippen wählt ein Widget (Einstellungen darunter). Kurz gedrückt halten und ziehen verschiebt es, am Punkt unten rechts ziehen ändert die Größe; Wischen scrollt.'
+                                  : 'Elemente ziehen zum Verschieben, an der Ecke ziehen für die Größe. Antippen in der Ansicht öffnet dieses Menü.'}
                         </div>
                     </div>
                     <div className="md-props">
@@ -308,6 +441,7 @@ export function MenuDesigner({
                                     const copy = { ...current, id: uid('mi'), ...cell };
                                     setItems([...items, copy]);
                                     setSel(copy.id);
+                                    showItem(copy.id);
                                 }}
                             />
                         ) : (

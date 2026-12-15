@@ -129,7 +129,9 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   - *Menü beim Antippen*: in der Ansicht fliegt ein 2D-Menü vom Objekt auf; im **Menü-Designer** werden Schalter,
     Taster (Wert beim Drücken/Loslassen), Regler, Messwerte und Texte frei auf einem Raster platziert
     (ziehen, Größe an der Ecke), mit Symbol und Farbe; „Ausprobieren“ bedient es schon im Editor;
-    „⭐ Zu Favoriten“ übernimmt ein Element ins Favoriten-Menü
+    „⭐ Zu Favoriten“ übernimmt ein Element ins Favoriten-Menü. Auf dem Smartphone als Vollbild: Widgets über ein
+    Auswahlfeld hinzufügen, Titel/Spalten unter „⚙ Optionen“, das Raster passt sich der Breite an; Wischen scrollt,
+    kurz gedrückt halten und ziehen verschiebt ein Widget, der Punkt unten rechts ändert die Größe
   - *Haushaltsgerät* (Waschmaschine, Trockner, Spülmaschine) im Menü und in den Favoriten: Status, **Restlaufzeit**,
     Endzeit („fertig 15:16“), Fortschrittsring und Programm. Status als Text (Home Connect, Miele, LG: Run, Finished,
     Pause, Hauptwäsche, Fertig …), als An/Aus oder als Leistung einer Mess-Steckdose (über Schwellwert = läuft).
