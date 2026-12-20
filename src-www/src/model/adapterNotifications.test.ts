@@ -1,0 +1,52 @@
+// @ts-nocheck – tests the adapter process (Node.js), outside the browser code's types
+import { createRequire } from 'node:module';
+import { describe, expect, it } from 'vitest';
+
+// the adapter process's notification logic (lib/notifications.cjs, plain Node.js)
+const N = createRequire(import.meta.url)('../../../lib/notifications.cjs');
+
+describe('adapter notifications', () => {
+    it('turns what a script sends into a message', () => {
+        expect(N.normalizeMessage('Waschmaschine fertig')).toEqual({ message: { text: 'Waschmaschine fertig' }, media: {} });
+        // JSON written to the send datapoint
+        expect(N.normalizeMessage('{"title":"Post","text":"Briefkasten","level":"warn"}').message).toEqual({ title: 'Post', text: 'Briefkasten', level: 'warn' });
+        // telegram-like "message" / "caption", unknown level and a link that is no web address dropped
+        expect(N.normalizeMessage({ caption: 'Hallo', level: 'laut', url: 'javascript:x' }).message).toEqual({ text: 'Hallo' });
+        expect(N.normalizeMessage({ message: 'x', url: 'https://a.de' }).message).toEqual({ text: 'x', url: 'https://a.de' });
+        expect(N.normalizeMessage(42).message).toEqual({ text: '42' });
+    });
+    it('tells where pictures and videos come from', () => {
+        expect(N.mediaSource('/opt/iobroker/snap.jpg')).toEqual({ kind: 'file', path: '/opt/iobroker/snap.jpg' });
+        expect(N.mediaSource('http://192.168.1.5/snap.jpg')).toEqual({ kind: 'url', url: 'http://192.168.1.5/snap.jpg' });
+        expect(N.mediaSource('cameras.0.haustuer')).toEqual({ kind: 'camera', instance: 'cameras.0', name: 'haustuer' });
+        const d = N.mediaSource('data:image/png;base64,iVBORw0KGgo=');
+        expect(d.kind).toBe('buffer');
+        expect(d.mime).toBe('image/png');
+        // a Buffer as it arrives through sendTo (JSON)
+        const b = N.mediaSource({ type: 'Buffer', data: [0xff, 0xd8, 1] });
+        expect(b.kind).toBe('buffer');
+        expect([...b.data]).toEqual([0xff, 0xd8, 1]);
+        expect(N.mediaSource('')).toBeNull();
+        expect(N.mediaSource(12)).toBeNull();
+    });
+    it('picks the file extension', () => {
+        expect(N.mediaExt('image', { mime: 'image/png; charset=x' })).toBe('png');
+        expect(N.mediaExt('video', { name: '/a/clip.MOV' })).toBe('mov');
+        expect(N.mediaExt('image', { name: '/a/b.jpeg' })).toBe('jpg');
+        expect(N.mediaExt('image', { name: '/a/b.exe', data: Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(20)]) })).toBe('jpg');
+        expect(N.mediaExt('video', { data: Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom'), Buffer.alloc(8)]) })).toBe('mp4');
+        expect(N.mediaExt('video', {})).toBe('mp4');
+    });
+    it('keeps the newest messages and names the files of the others', () => {
+        const ns = 'vis-3d.0';
+        const list = Array.from({ length: 5 }, (_, i) => ({ id: `m${i}`, ts: i, image: `/${ns}/notifications/m${i}-image.jpg` }));
+        list.push({ id: 'ext', ts: -1, image: 'https://x.de/a.jpg' }, { id: 'old', ts: -2, image: '/0_userdata.0/vis3d/notifications/old.jpg' });
+        const { list: kept, removed } = N.trimList(list, ns, 3);
+        expect(kept.map((e: { id: string }) => e.id)).toEqual(['m4', 'm3', 'm2']);
+        // only files in the instance's own storage are deleted
+        expect(removed.sort()).toEqual(['notifications/m0-image.jpg', 'notifications/m1-image.jpg']);
+        expect(N.orphanFiles(list, [], ns)).toHaveLength(5);
+        expect(N.parseList('kaputt')).toEqual([]);
+        expect(N.parseList('[{"ts":1},{"x":1},null]')).toEqual([{ ts: 1 }]);
+    });
+});

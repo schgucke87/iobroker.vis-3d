@@ -9,7 +9,7 @@ import {
     MAX_NOTIFY_KEEP,
     NOTIFY_LEVELS,
     notifyKeep,
-    notifyScript,
+    NOTIFY_EXAMPLE,
     notifyStateId,
     notifyTime,
     parseNotifications,
@@ -278,7 +278,6 @@ export function NotificationSettingsPanel() {
     const settings = useEditor(s => settingsOf(s.project));
     const set = (patch: Partial<NotificationSettings>) => useEditor.getState().updateStyle({ notifications: { ...settingsOf(useEditor.getState().project), ...patch } });
     const id = notifyStateId(settings);
-    const script = notifyScript(id);
     const [copied, setCopied] = useState(false);
     const [show, setShow] = useState(false);
     const known = useConnection(s => s.values[id] !== undefined);
@@ -294,14 +293,14 @@ export function NotificationSettingsPanel() {
                 <span>Glocke mit Benachrichtigungen zeigen</span>
             </label>
             <div className="hint-small">
-                Nachrichten aus eigenen Skripten (wie bei Telegram), auch mit Foto oder Video. Dazu einmal das Skript unten im JavaScript-Adapter als <b>globales</b> Skript
-                anlegen; danach in jedem Skript <code>vis3dNotify('Text')</code> oder <code>vis3dNotify(&#123; title, text, level, image, video &#125;)</code>.
+                Nachrichten aus eigenen Skripten (wie bei Telegram), auch mit Foto oder Video: <code>sendTo('vis-3d.0', 'notify', …)</code> – Beispiele unten. Blockly und
+                Node-RED schreiben Text oder JSON in <code>vis-3d.0.notifications.send</code>.
             </div>
             <label className="field">
-                <span>Datenpunkt</span>
+                <span>Datenpunkt (nur zum Ändern)</span>
                 <input value={settings.stateId ?? ''} placeholder={DEFAULT_NOTIFY_ID} onChange={e => set({ stateId: e.target.value.trim() || undefined })} />
             </label>
-            {settings.enabled !== false && <div className="hint-small">{known ? '✓ Datenpunkt gefunden.' : 'Datenpunkt noch nicht vorhanden – das Skript legt ihn bei der ersten Nachricht an.'}</div>}
+            {settings.enabled !== false && <div className="hint-small">{known ? '✓ Datenpunkt gefunden.' : 'Datenpunkt nicht gefunden – läuft die vis-3d-Instanz? (Adapter-Instanz in ioBroker starten)'}</div>}
             <label className="field">
                 <span>Verlauf (Nachrichten)</span>
                 <input
@@ -323,16 +322,16 @@ export function NotificationSettingsPanel() {
                 <button
                     onClick={() =>
                         void navigator.clipboard
-                            ?.writeText(script)
+                            ?.writeText(NOTIFY_EXAMPLE)
                             .then(() => setCopied(true))
                             .catch(() => setShow(true))
                     }
                 >
-                    {copied ? '✓ Skript kopiert' : '📋 Skript kopieren'}
+                    {copied ? '✓ Beispiele kopiert' : '📋 Beispiele kopieren'}
                 </button>
-                <button onClick={() => setShow(!show)}>{show ? 'Skript ausblenden' : 'Skript zeigen'}</button>
+                <button onClick={() => setShow(!show)}>{show ? 'Beispiele ausblenden' : 'Beispiele zeigen'}</button>
             </div>
-            {show && <textarea className="notify-script" readOnly value={script} rows={14} onFocus={e => e.currentTarget.select()} />}
+            {show && <textarea className="notify-script" readOnly value={NOTIFY_EXAMPLE} rows={11} onFocus={e => e.currentTarget.select()} />}
         </div>
     );
 }

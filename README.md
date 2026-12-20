@@ -12,13 +12,16 @@ Voraussetzungen: der **web**-Adapter ist installiert (vis-3d wird von ihm unter 
 
 1. Admin → *Adapter* → Symbol mit der Katze („Installieren aus eigener URL“) → Reiter *Benutzerdefiniert*
 2. URL eintragen: `https://github.com/schgucke87/iobroker.vis-3d/tree/release` → *Installieren*
-3. Bei *vis-3d* in der Adapterliste mit **+** eine Instanz anlegen (sie legt den Speicherort für die Projektdateien an)
+3. Bei *vis-3d* in der Adapterliste mit **+** eine Instanz anlegen (sie legt den Speicherort für die Projektdateien an
+   und nimmt Benachrichtigungen entgegen – ein kleiner Prozess, der nur dafür läuft)
 
 Der Branch `release` enthält das fertig gebaute Frontend (automatisch von einer GitHub Action bei jedem Push auf `main`
 erzeugt) – bei der Installation wird nichts gebaut und es werden keine Build-Werkzeuge geladen.
 Die Adresse ohne `/tree/release` funktioniert auch, baut das Frontend dann aber bei der Installation selbst.
 
 Ein **Update** ist derselbe Weg: URL erneut installieren, danach die Seite im Browser neu laden. Das Projekt bleibt erhalten.
+Seit 0.76.0 hat die Instanz einen eigenen Prozess (für die Benachrichtigungen): nach dem Update sollte sie unter *Instanzen*
+grün laufen – falls nicht, einmal mit ▶ starten.
 
 **Alternativ per Konsole:**
 
@@ -506,31 +509,44 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
 
 ## Benachrichtigungen aus Skripten
 
-vis-3d hat keinen eigenen Serverprozess – die Nachrichten speichert ein kleines Hilfsskript im **JavaScript-Adapter**:
-
-1. Im Editor unter **Gestaltung → Benachrichtigungen** auf **📋 Skript kopieren** tippen.
-2. Im JavaScript-Adapter unter **global** ein neues Skript anlegen, einfügen, speichern und starten.
-3. In jedem eigenen Skript verschicken:
+Die vis-3d-Instanz nimmt Nachrichten mit `sendTo` entgegen – aus dem JavaScript-Adapter wie bei Telegram:
 
 ```js
-vis3dNotify('Die Waschmaschine ist fertig');
+sendTo('vis-3d.0', 'notify', 'Die Waschmaschine ist fertig');
 
-vis3dNotify({
+sendTo('vis-3d.0', 'notify', {
     title: 'Haustür',
     text: 'Es hat geklingelt',
-    level: 'warn',                       // 'info' | 'warn' | 'alarm'
-    icon: '🔔',                          // optional, sonst nach level
-    image: '/opt/iobroker/snapshot.jpg', // Datei auf dem ioBroker-Server, Buffer oder https://…
+    level: 'warn',                        // 'info' | 'warn' | 'alarm'
+    icon: '🔔',                           // optional, sonst nach level
+    image: '/opt/iobroker/snapshot.jpg',  // siehe unten
+    url: 'https://…',                     // optional: Link „Öffnen ↗“
 });
 
-vis3dNotify({ title: 'Garten', text: 'Bewegung erkannt', video: '/opt/iobroker/clip.mp4' });
+sendTo('vis-3d.0', 'notify', { title: 'Garten', text: 'Bewegung', video: '/opt/iobroker/clip.mp4' }, res => log(JSON.stringify(res)));
+// → { result: 'ok', id: '…' }   bzw. { result: 'ok', id, warnings: ['Bild: Datei nicht gefunden: …'] }
+
+sendTo('vis-3d.0', 'clear');           // alle Nachrichten löschen
 ```
 
-Die Nachrichten stehen als JSON-Liste im Datenpunkt `0_userdata.0.vis3d.notifications` (wird bei der ersten Nachricht
-angelegt, in den Einstellungen änderbar); es werden höchstens 100 aufbewahrt. Fotos und Videos von der Festplatte des
-Servers kopiert das Skript in den Dateispeicher `0_userdata.0/vis3d/notifications/`, damit der Browser sie laden kann, und
-löscht sie wieder, wenn ihre Nachricht aus dem Verlauf fällt. Welche Nachrichten ein Gerät schon gesehen hat, merkt sich
-jedes Gerät selbst; **Leeren** in der Liste löscht den Verlauf für alle.
+**Fotos und Videos** (`image`, `video`) kopiert der Adapter in seinen Dateispeicher (`vis-3d.0/notifications/`), von wo
+der Browser sie über den Web-Adapter lädt; fällt eine Nachricht aus dem Verlauf, wird ihre Datei gelöscht. Möglich sind:
+
+- eine **Datei auf dem ioBroker-Server** (`/opt/iobroker/…`) – bei mehreren ioBroker-Rechnern auf dem Rechner der vis-3d-Instanz
+- eine **Web-Adresse** (`http://192.168.1.50/snapshot.jpg`) – der Adapter lädt das Bild herunter; so geht auch eine Kamera im
+  Heimnetz, die das Handy unterwegs nicht erreicht, und der Verlauf zeigt das Bild vom Zeitpunkt der Nachricht
+- ein **Buffer** oder `data:…;base64,…` (für große Videos besser eine Datei)
+- eine Kamera des **cameras-Adapters**: `image: 'cameras.0.haustuer'`
+
+Bis 50 MB je Datei. Klappt ein Bild nicht, kommt die Nachricht trotzdem (mit Warnung im Log und in der Antwort).
+
+**Blockly, Node-RED & Co.** schreiben Text oder JSON (`{"title":"…","text":"…","image":"…"}`) in den Datenpunkt
+`vis-3d.0.notifications.send`; `vis-3d.0.notifications.clear` löscht alles. Die Nachrichten stehen als JSON-Liste in
+`vis-3d.0.notifications.list` (höchstens 100). Welche Nachrichten ein Gerät schon gesehen hat, merkt sich jedes Gerät
+selbst; **Leeren** in der Liste löscht den Verlauf für alle.
+
+Wer in 0.75.0 das globale Hilfsskript (`vis3dNotify`) angelegt hat: Die Instanz übernimmt dessen Nachrichten beim ersten
+Start, das Skript kann danach gelöscht werden.
 
 ## Leistung (Handy & Tablet)
 

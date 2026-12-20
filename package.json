@@ -1,6 +1,6 @@
 {
   "name": "iobroker.vis-3d",
-  "version": "0.75.0",
+  "version": "0.76.0",
   "description": "3D-Visualisierung für ioBroker mit Wand-Editor, Modell-Import und datenpunktgesteuerten Objekten",
   "author": "schgucke87",
   "license": "MIT",
@@ -17,7 +17,13 @@
     "url": "https://github.com/schgucke87/iobroker.vis-3d"
   },
   "type": "module",
+  "main": "main.cjs",
+  "engines": {
+    "node": ">=18"
+  },
   "files": [
+    "main.cjs",
+    "lib/",
     "www/",
     "admin/",
     "io-package.json",
@@ -52,5 +58,8 @@
     "vitest": "^5.1.2",
     "zundo": "^2.3.0",
     "zustand": "^5.1.0"
+  },
+  "dependencies": {
+    "@iobroker/adapter-core": "^3.5.0"
   }
 }

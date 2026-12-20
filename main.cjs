@@ -1,0 +1,220 @@
+'use strict';
+/**
+ * vis-3d adapter process. The visualisation itself runs in the browser (served by
+ * the web adapter from www/); this process only takes notifications:
+ *
+ *   sendTo('vis-3d.0', 'notify', { title, text, level, icon, url, image, video }, res => …)
+ *   sendTo('vis-3d.0', 'notify', 'Nur ein Text')
+ *   sendTo('vis-3d.0', 'clear')
+ *   setState('vis-3d.0.notifications.send', 'Text' | '{"title":"…","image":"…"}')
+ *
+ * Pictures and videos (a file on this server, a Buffer, base64, an http(s) address or a
+ * camera of the cameras adapter) are copied into the instance's file storage, where the
+ * browser loads them from the web adapter; they are deleted when their message drops out.
+ */
+const fs = require('node:fs');
+const utils = require('@iobroker/adapter-core');
+const N = require('./lib/notifications.cjs');
+
+/** The list written by the helper script of vis-3d 0.75.0 (taken over once). */
+const HELPER_LIST = '0_userdata.0.vis3d.notifications';
+
+class Vis3d extends utils.Adapter {
+    constructor(options = {}) {
+        super({ ...options, name: 'vis-3d' });
+        /** One change of the list at a time. */
+        this.queue = Promise.resolve();
+        /** The list as last written (see change). */
+        this.current = null;
+        this.on('ready', () => this.onReady());
+        this.on('message', obj => this.onMessage(obj));
+        this.on('stateChange', (id, state) => this.onStateChange(id, state));
+        this.on('unload', cb => this.onUnload(cb));
+    }
+
+    get listId() {
+        return 'notifications.list';
+    }
+
+    async onReady() {
+        await this.ensureObjects();
+        await this.subscribeStatesAsync('notifications.*');
+        await this.takeOverHelperList().catch(e => this.log.warn(`Übernahme der alten Benachrichtigungen: ${e.message ?? e}`));
+        this.log.info('bereit – Benachrichtigungen mit sendTo(\'' + this.namespace + '\', \'notify\', …)');
+    }
+
+    async ensureObjects() {
+        await this.setObjectNotExistsAsync('notifications', { type: 'channel', common: { name: { en: 'Notifications', de: 'Benachrichtigungen' } }, native: {} });
+        await this.setObjectNotExistsAsync('notifications.list', {
+            type: 'state',
+            common: { name: { en: 'Notifications (newest first)', de: 'Benachrichtigungen (neueste zuerst)' }, type: 'string', role: 'json', read: true, write: true, def: '[]' },
+            native: {},
+        });
+        await this.setObjectNotExistsAsync('notifications.send', {
+            type: 'state',
+            common: { name: { en: 'Send a notification (text or JSON)', de: 'Benachrichtigung senden (Text oder JSON)' }, type: 'string', role: 'text', read: true, write: true, def: '' },
+            native: {},
+        });
+        await this.setObjectNotExistsAsync('notifications.clear', {
+            type: 'state',
+            common: { name: { en: 'Delete all notifications', de: 'Alle Benachrichtigungen löschen' }, type: 'boolean', role: 'button', read: false, write: true },
+            native: {},
+        });
+        const list = await this.getStateAsync(this.listId);
+        if (!list) await this.setStateAsync(this.listId, '[]', true);
+    }
+
+    /** vis-3d 0.75.0 kept the list with a helper script: its messages come along once. */
+    async takeOverHelperList() {
+        const obj = await this.getObjectAsync(this.listId);
+        if (obj?.native?.helperChecked) return;
+        const old = await this.getForeignStateAsync(HELPER_LIST);
+        const oldList = N.parseList(old?.val);
+        if (oldList.length) {
+            await this.change(list => {
+                const ids = new Set(list.map(e => e.id));
+                return [...list, ...oldList.filter(e => !ids.has(e.id))];
+            });
+            this.log.info(`${oldList.length} Benachrichtigungen aus ${HELPER_LIST} übernommen – das globale Hilfsskript wird nicht mehr gebraucht`);
+        }
+        await this.extendObjectAsync(this.listId, { native: { helperChecked: true } });
+    }
+
+    /**
+     * Changes the list (one at a time); files of messages that drop out are deleted.
+     * The list as last written is kept here: when it is changed from outside, the
+     * datapoint already holds the new one, and the files of the old one must be known.
+     */
+    change(fn) {
+        const run = async () => {
+            if (!this.current) this.current = N.parseList((await this.getStateAsync(this.listId))?.val);
+            const before = this.current;
+            const { list, removed } = N.trimList(fn(before), this.namespace);
+            this.current = list;
+            await this.setStateAsync(this.listId, JSON.stringify(list), true);
+            for (const f of new Set([...removed, ...N.orphanFiles(before, list, this.namespace)])) await this.deleteMedia(f);
+            return list;
+        };
+        const p = this.queue.then(run, run);
+        this.queue = p.catch(() => undefined);
+        return p;
+    }
+
+    async deleteMedia(file) {
+        try {
+            await this.delFileAsync(this.namespace, file);
+        } catch (e) {
+            this.log.debug(`${file} nicht gelöscht: ${e.message ?? e}`);
+        }
+    }
+
+    /** Stores a message; returns its id and what went wrong with its media (the text arrives anyway). */
+    async notify(raw) {
+        const { message, media } = N.normalizeMessage(raw);
+        const id = N.newId();
+        const entry = { id, ts: Date.now(), ...message };
+        const warnings = [];
+        for (const [kind, src] of Object.entries(media)) {
+            try {
+                entry[kind] = await this.storeMedia(id, kind, src);
+            } catch (e) {
+                warnings.push(`${kind === 'image' ? 'Bild' : 'Video'}: ${e.message ?? e}`);
+            }
+        }
+        if (!entry.title && !entry.text && !entry.image && !entry.video) {
+            throw new Error(warnings.length ? warnings.join('; ') : 'Leere Benachrichtigung (kein Text, Bild oder Video)');
+        }
+        await this.change(list => [entry, ...list]);
+        for (const w of warnings) this.log.warn(`Benachrichtigung ${entry.title || entry.text || id}: ${w}`);
+        return { result: 'ok', id, ...(warnings.length ? { warnings } : {}) };
+    }
+
+    /** Copies a picture/video into the file storage; returns the address the browser loads it from. */
+    async storeMedia(id, kind, src) {
+        const { data, mime, name } = await this.loadMedia(src);
+        if (!data?.length) throw new Error('leer');
+        if (data.length > N.MAX_MEDIA) throw new Error(`zu groß (${Math.round(data.length / 1048576)} MB, höchstens ${N.MAX_MEDIA / 1048576} MB)`);
+        const file = `${N.MEDIA_DIR}/${id}-${kind}.${N.mediaExt(kind, { mime, name, data })}`;
+        await this.writeFileAsync(this.namespace, file, data);
+        return `/${this.namespace}/${file}`;
+    }
+
+    async loadMedia(src) {
+        switch (src.kind) {
+            case 'buffer':
+                return { data: src.data, mime: src.mime };
+            case 'file': {
+                if (!fs.existsSync(src.path)) throw new Error(`Datei nicht gefunden: ${src.path}`);
+                const stat = await fs.promises.stat(src.path);
+                if (!stat.isFile()) throw new Error(`keine Datei: ${src.path}`);
+                if (stat.size > N.MAX_MEDIA) throw new Error(`zu groß (${Math.round(stat.size / 1048576)} MB)`);
+                return { data: await fs.promises.readFile(src.path), name: src.path };
+            }
+            case 'url': {
+                if (typeof fetch !== 'function') throw new Error('Herunterladen braucht Node.js 18 oder neuer');
+                const res = await fetch(src.url, { signal: AbortSignal.timeout(20000), redirect: 'follow' });
+                if (!res.ok) throw new Error(`${src.url}: HTTP ${res.status}`);
+                const len = Number(res.headers.get('content-length'));
+                if (len > N.MAX_MEDIA) throw new Error(`zu groß (${Math.round(len / 1048576)} MB)`);
+                return { data: Buffer.from(await res.arrayBuffer()), mime: res.headers.get('content-type') ?? undefined, name: new URL(src.url).pathname };
+            }
+            case 'camera': {
+                const res = await this.sendToAsync(src.instance, 'image', { name: src.name, noCache: true }, { timeout: 15000 });
+                if (!res || res.error || !res.data) throw new Error(`${src.instance}.${src.name}: ${res?.error ? (typeof res.error === 'string' ? res.error : JSON.stringify(res.error)) : 'kein Bild'}`);
+                return { data: Buffer.from(res.data, 'base64'), mime: res.contentType || 'image/jpeg' };
+            }
+            default:
+                throw new Error('unbekannte Quelle');
+        }
+    }
+
+    async clear() {
+        await this.change(() => []);
+        return { result: 'ok' };
+    }
+
+    async onMessage(obj) {
+        if (!obj || typeof obj !== 'object' || !obj.command) return;
+        let res;
+        try {
+            if (obj.command === 'notify' || obj.command === 'send') res = await this.notify(obj.message);
+            else if (obj.command === 'clear') res = await this.clear();
+            else res = { error: `Unbekannter Befehl "${obj.command}" (notify, clear)` };
+        } catch (e) {
+            res = { error: e.message ?? String(e) };
+            this.log.warn(`sendTo ${obj.command}: ${res.error}`);
+        }
+        if (obj.callback) this.sendTo(obj.from, obj.command, res, obj.callback);
+    }
+
+    async onStateChange(id, state) {
+        if (!state || state.ack) return;
+        const own = id.slice(this.namespace.length + 1);
+        try {
+            if (own === 'notifications.send') {
+                if (state.val === null || state.val === '') return;
+                const res = await this.notify(state.val);
+                await this.setStateAsync('notifications.send', { val: state.val, ack: true, q: res.warnings ? 0x40 : 0 });
+            } else if (own === 'notifications.clear') {
+                if (state.val) await this.clear();
+            } else if (own === this.listId) {
+                // changed from outside (e.g. emptied in vis-3d): taken as it is, files of removed messages deleted
+                const wanted = N.parseList(state.val);
+                await this.change(() => wanted);
+            }
+        } catch (e) {
+            this.log.warn(`${own}: ${e.message ?? e}`);
+        }
+    }
+
+    onUnload(cb) {
+        cb();
+    }
+}
+
+if (require.main !== module) {
+    // compact mode
+    module.exports = options => new Vis3d(options);
+} else {
+    new Vis3d();
+}

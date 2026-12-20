@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notifyKeep, notifyScript, notifyStateId, notifyTime, parseNotifications, safeMediaUrl, unreadCount, DEFAULT_NOTIFY_ID } from './notifications';
+import { notifyKeep, notifyStateId, notifyTime, parseNotifications, safeMediaUrl, unreadCount, DEFAULT_NOTIFY_ID } from './notifications';
 
 describe('notifications', () => {
     it('reads the list, newest first, and drops what cannot be shown', () => {
@@ -44,12 +44,5 @@ describe('notifications', () => {
         expect(notifyTime(now - 3 * 3600000, now)).toBe('vor 3 Std.');
         expect(notifyTime(new Date(2026, 11, 19, 18, 5).getTime(), now)).toBe('gestern 18:05');
         expect(notifyTime(new Date(2026, 11, 2, 8, 30).getTime(), now)).toBe('2.12. 08:30');
-    });
-    it('fills the datapoint into the helper script', () => {
-        const s = notifyScript('0_userdata.0.haus.nachrichten');
-        expect(s).toContain("const VIS3D_NOTIFY_ID = '0_userdata.0.haus.nachrichten';");
-        expect(s).toContain('function vis3dNotify(msg)');
-        // the script must be valid JavaScript
-        expect(() => new Function(s)).not.toThrow();
     });
 });

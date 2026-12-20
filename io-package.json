@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.75.0",
+    "version": "0.76.0",
     "news": {
+      "0.76.0": {
+        "en": "Own adapter process for notifications: sendTo('vis-3d.0', 'notify', …) from scripts, photos/videos as file, web address, buffer or camera of the cameras adapter; datapoint notifications.send for Blockly/Node-RED. The helper script of 0.75.0 is no longer needed (its messages are taken over)",
+        "de": "Eigener Adapter-Prozess für Benachrichtigungen: sendTo('vis-3d.0', 'notify', …) aus Skripten, Fotos/Videos als Datei, Web-Adresse, Buffer oder Kamera des cameras-Adapters; Datenpunkt notifications.send für Blockly/Node-RED. Das Hilfsskript aus 0.75.0 wird nicht mehr gebraucht (seine Nachrichten werden übernommen)"
+      },
       "0.75.0": {
         "en": "Notifications: bell with history (adjustable length), messages with photo/video from own scripts via vis3dNotify() (helper script for the javascript adapter), new messages pop up briefly",
         "de": "Benachrichtigungen: Glocke mit Verlauf (Länge einstellbar), Nachrichten mit Foto/Video aus eigenen Skripten über vis3dNotify() (Hilfsskript für den JavaScript-Adapter), neue Nachrichten werden kurz eingeblendet"
@@ -78,10 +82,6 @@
       "0.68.1": {
         "en": "Robot vacuum: errors from status.error (e.g. fresh water tank empty) shown in red on the label, tile/menu and in the system status; interrupted cleaning instead of standby",
         "de": "Saugroboter: Fehler aus status.error (z. B. Frischwassertank leer) rot am Label, in Kachel/Menü und im Systemstatus; unterbrochene Reinigung statt Standby"
-      },
-      "0.68.0": {
-        "en": "New widgets: energy flow and PV system (power, share of kWp, house/battery/grid split, today's yield, autarky)",
-        "de": "Neue Widgets: Energiefluss und PV-Anlage (Leistung, Anteil an kWp, Aufteilung Haus/Akku/Netz, Ertrag heute, Autarkie)"
       }
     },
     "titleLang": {
@@ -101,11 +101,18 @@
       "floorplan",
       "vis"
     ],
-    "license": "MIT",
+    "licenseInformation": {
+      "license": "MIT",
+      "type": "free"
+    },
     "platform": "Javascript/Node.js",
     "icon": "vis-3d.svg",
+    "extIcon": "https://raw.githubusercontent.com/schgucke87/iobroker.vis-3d/main/admin/vis-3d.svg",
     "type": "visualization",
-    "onlyWWW": true,
+    "tier": 3,
+    "onlyWWW": false,
+    "mode": "daemon",
+    "messagebox": true,
     "noConfig": true,
     "singleton": true,
     "enabled": true,
@@ -140,6 +147,64 @@
           "de": "Projektdateien"
         },
         "type": "meta.user"
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Notifications",
+          "de": "Benachrichtigungen"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.list",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Notifications (newest first)",
+          "de": "Benachrichtigungen (neueste zuerst)"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": true,
+        "def": "[]"
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.send",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Send a notification (text or JSON)",
+          "de": "Benachrichtigung senden (Text oder JSON)"
+        },
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": true,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.clear",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Delete all notifications",
+          "de": "Alle Benachrichtigungen löschen"
+        },
+        "type": "boolean",
+        "role": "button",
+        "read": false,
+        "write": true
       },
       "native": {}
     }

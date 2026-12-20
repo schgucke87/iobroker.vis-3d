@@ -1,9 +1,8 @@
 /**
- * Notifications sent from ioBroker scripts. The list lives in one datapoint
- * (JSON array, newest first), kept by a small helper script in the javascript
- * adapter (vis-3d itself has no server process): it adds a message, copies
- * pictures and videos from the server's disk into the file storage and drops
- * the oldest ones. vis-3d shows the list behind a bell.
+ * Notifications sent from ioBroker scripts. The vis-3d adapter process (main.cjs)
+ * keeps them in one datapoint (JSON array, newest first): sendTo('vis-3d.0',
+ * 'notify', …) adds a message, pictures and videos are copied into the instance's
+ * file storage, the oldest drop out. vis-3d shows the list behind a bell.
  */
 
 export type NotificationLevel = 'info' | 'warn' | 'alarm';
@@ -35,9 +34,9 @@ export interface NotificationSettings {
     toast?: boolean;
 }
 
-export const DEFAULT_NOTIFY_ID = '0_userdata.0.vis3d.notifications';
+export const DEFAULT_NOTIFY_ID = 'vis-3d.0.notifications.list';
 export const DEFAULT_NOTIFY_KEEP = 20;
-/** Most messages the helper script keeps (the bell shows up to this many). */
+/** Most messages the adapter keeps (the bell shows up to this many). */
 export const MAX_NOTIFY_KEEP = 100;
 
 export const NOTIFY_LEVELS: Record<NotificationLevel, { icon: string; label: string }> = {
@@ -118,65 +117,15 @@ export function notifyTime(ts: number, now = Date.now()): string {
     return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear() !== today.getFullYear() ? d.getFullYear() : ''} ${hm}`;
 }
 
-/** The helper script for the javascript adapter (global script), with the datapoint filled in. */
-export function notifyScript(stateId = DEFAULT_NOTIFY_ID): string {
-    return `// vis-3d Benachrichtigungen – als GLOBALES Skript im JavaScript-Adapter anlegen.
-// Danach in jedem Skript:
-//   vis3dNotify('Waschmaschine ist fertig');
-//   vis3dNotify({ title: 'Haustür', text: 'Es hat geklingelt', level: 'warn', image: '/opt/iobroker/snap.jpg' });
-// image / video: Datei auf dem ioBroker-Server, Buffer oder Web-Adresse. level: 'info' | 'warn' | 'alarm'
-const VIS3D_NOTIFY_ID = '${stateId}';
-const VIS3D_NOTIFY_KEEP = ${MAX_NOTIFY_KEEP};
-const VIS3D_FILES = '0_userdata.0'; // pictures and videos: its file storage, served by the web adapter
-let vis3dQueue = Promise.resolve();
-let vis3dReady = false;
+/** Examples for the settings and the README. */
+export const NOTIFY_EXAMPLE = `sendTo('vis-3d.0', 'notify', 'Die Waschmaschine ist fertig');
 
-function vis3dNotify(msg) {
-    vis3dQueue = vis3dQueue.then(() => vis3dSend(msg)).catch(e => log('vis3dNotify: ' + e, 'warn'));
-    return vis3dQueue;
-}
+sendTo('vis-3d.0', 'notify', {
+    title: 'Haustür',
+    text: 'Es hat geklingelt',
+    level: 'warn', // 'info' | 'warn' | 'alarm'
+    image: '/opt/iobroker/snapshot.jpg', // Datei, https://…, Buffer oder 'cameras.0.haustuer'
+});
 
-async function vis3dSend(msg) {
-    const fs = require('fs');
-    if (typeof msg !== 'object' || msg === null || Buffer.isBuffer(msg)) msg = { text: String(msg) };
-    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    const out = { id, ts: Date.now() };
-    for (const k of ['title', 'text', 'level', 'icon', 'url']) if (msg[k] !== undefined) out[k] = String(msg[k]);
-    for (const k of ['image', 'video']) {
-        const src = msg[k];
-        if (!src) continue;
-        if (!Buffer.isBuffer(src) && !fs.existsSync(String(src))) {
-            out[k] = String(src); // a web address
-            continue;
-        }
-        // a file on the server: into the file storage, where the browser can load it
-        const data = Buffer.isBuffer(src) ? src : fs.readFileSync(String(src));
-        const ext = Buffer.isBuffer(src) ? (k === 'video' ? 'mp4' : 'jpg') : (String(src).split('.').pop() || 'bin').toLowerCase();
-        const file = 'vis3d/notifications/' + id + '-' + k + '.' + ext;
-        await new Promise((ok, fail) => writeFile(VIS3D_FILES, file, data, e => (e ? fail(e) : ok())));
-        out[k] = '/' + VIS3D_FILES + '/' + file;
-    }
-    if (!vis3dReady) {
-        // creates the datapoint once (an existing one keeps its value)
-        await createStateAsync(VIS3D_NOTIFY_ID, '[]', { name: 'vis-3d Benachrichtigungen', type: 'string', role: 'json', read: true, write: true });
-        vis3dReady = true;
-    }
-    let list = [];
-    try {
-        list = JSON.parse((await getStateAsync(VIS3D_NOTIFY_ID))?.val || '[]');
-    } catch (e) {
-        list = [];
-    }
-    if (!Array.isArray(list)) list = [];
-    list.unshift(out);
-    // the oldest go, with their files
-    for (const old of list.splice(VIS3D_NOTIFY_KEEP)) {
-        for (const k of ['image', 'video']) {
-            const p = old && typeof old[k] === 'string' ? old[k] : '';
-            if (p.startsWith('/' + VIS3D_FILES + '/vis3d/notifications/')) delFile(VIS3D_FILES, p.slice(VIS3D_FILES.length + 2), () => {});
-        }
-    }
-    await setStateAsync(VIS3D_NOTIFY_ID, JSON.stringify(list), true);
-}
+sendTo('vis-3d.0', 'notify', { title: 'Garten', text: 'Bewegung', video: '/opt/iobroker/clip.mp4' }, res => log(JSON.stringify(res)));
 `;
-}
