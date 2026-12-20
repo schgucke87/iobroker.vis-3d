@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notifyKeep, notifyStateId, notifyTime, parseNotifications, safeMediaUrl, unreadCount, DEFAULT_NOTIFY_ID } from './notifications';
+import { notifyEnabledId, notifyInstance, statusNotification, notifyKeep, notifyStateId, notifyTime, parseNotifications, safeMediaUrl, unreadCount, DEFAULT_NOTIFY_ID } from './notifications';
 
 describe('notifications', () => {
     it('reads the list, newest first, and drops what cannot be shown', () => {
@@ -44,5 +44,19 @@ describe('notifications', () => {
         expect(notifyTime(now - 3 * 3600000, now)).toBe('vor 3 Std.');
         expect(notifyTime(new Date(2026, 11, 19, 18, 5).getTime(), now)).toBe('gestern 18:05');
         expect(notifyTime(new Date(2026, 11, 2, 8, 30).getTime(), now)).toBe('2.12. 08:30');
+    });
+    it('builds the system status messages', () => {
+        const p = { key: 'offline:hue.0.lampe', kind: 'offline' as const, title: 'Lampe', detail: 'Nicht erreichbar', room: 'Flur', since: 123 };
+        expect(statusNotification(p)).toEqual({ title: 'Lampe', text: 'Nicht erreichbar · Flur', level: 'warn', icon: '📡', dedupe: 'status:offline:hue.0.lampe:123', since: 123 });
+        expect(statusNotification({ ...p, kind: 'adapter' }).level).toBe('alarm');
+        const solved = statusNotification(p, true);
+        expect(solved).toMatchObject({ level: 'info', icon: '✅', dedupe: 'status-solved:offline:hue.0.lampe:123' });
+        expect(solved.text).toContain('Wieder in Ordnung');
+    });
+    it('finds the instance and its switch', () => {
+        expect(notifyInstance({})).toBe('vis-3d.0');
+        expect(notifyInstance({ stateId: 'vis-3d.1.notifications.list' })).toBe('vis-3d.1');
+        expect(notifyInstance({ stateId: '0_userdata.0.x' })).toBe('vis-3d.0');
+        expect(notifyEnabledId({})).toBe('vis-3d.0.notifications.enabled');
     });
 });

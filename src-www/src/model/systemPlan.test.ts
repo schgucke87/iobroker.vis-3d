@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthSource, Problem } from './health';
-import { adminInstanceUrl, datapointStatus, widgetCells, widgetNodeSize, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
+import { adminInstanceUrl, datapointStatus, widgetCells, widgetNodeSize, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, planMutes, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
 
 const sources: HealthSource[] = [
     { id: 'zigbee.0.a.available', kind: 'reachable', title: 'A', deviceId: 'zigbee.0.a' },
@@ -218,5 +218,21 @@ describe('device node with any datapoint', () => {
         const n = { id: 'd', kind: 'device' as const, x: 0, y: 0, w: 8, h: 3, stateId: 'ping.0.nas' };
         expect(nodeState(n, ctx)).toMatchObject({ status: 'error', text: 'gestört' });
         expect(nodeState({ ...n, stateId: undefined }, ctx).text).toBe('kein Gerät gewählt');
+    });
+});
+
+describe('planMutes', () => {
+    const node = (extra: object) => ({ id: 'n', x: 0, y: 0, w: 4, h: 2, ...extra });
+    const plan = (nodes: object[]) => ({ version: 1 as const, pages: [{ id: 'p', title: 'P', links: [], nodes }] }) as never;
+    const lamp: Problem = { key: 'offline:hue.0.lampe', kind: 'offline', title: 'Lampe', detail: 'x', deviceId: 'hue.0.lampe', sourceId: 'hue.0.lampe.reachable' };
+    it('mutes the problems of a node with notifications off', () => {
+        expect(planMutes(plan([node({ kind: 'device', deviceId: 'hue.0.lampe' })]), lamp)).toBe(false);
+        expect(planMutes(plan([node({ kind: 'device', deviceId: 'hue.0.lampe', noNotify: true })]), lamp)).toBe(true);
+        expect(planMutes(plan([node({ kind: 'group', prefix: 'hue.0', noNotify: true })]), lamp)).toBe(true);
+        expect(planMutes(plan([node({ kind: 'group', prefix: 'zigbee.0', noNotify: true })]), lamp)).toBe(false);
+        // a host's own status datapoint
+        const host: Problem = { key: 'offline:plan:ping.0.nas', kind: 'offline', title: 'NAS', detail: 'x', sourceId: 'ping.0.nas' };
+        expect(planMutes(plan([node({ kind: 'host', stateId: 'ping.0.nas', noNotify: true })]), host)).toBe(true);
+        expect(planMutes(null, lamp)).toBe(false);
     });
 });

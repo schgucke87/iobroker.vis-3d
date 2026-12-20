@@ -545,6 +545,16 @@ Bis 50 MB je Datei. Klappt ein Bild nicht, kommt die Nachricht trotzdem (mit War
 `vis-3d.0.notifications.list` (höchstens 100). Welche Nachrichten ein Gerät schon gesehen hat, merkt sich jedes Gerät
 selbst; **Leeren** in der Liste löscht den Verlauf für alle.
 
+**Systemstatus als Benachrichtigung:** Neue Probleme (Adapter gestoppt, Gerät offline, Batterie schwach, Gerätefehler)
+kommen automatisch als Benachrichtigung – jedes Auftreten einmal, auch wenn mehrere Bildschirme offen sind; Probleme, die schon
+vor dem ersten Start der Instanz bestanden, werden nicht nachgeschickt. Gestaltung → Systemstatus: „Neue Probleme als
+Benachrichtigung“ (Standard an) und „Auch melden, wenn ein Problem behoben ist“ (Standard aus). Für ein einzelnes Gerät, einen
+Adapter, eine Gerätegruppe oder einen Host: im **Systemplan** den Knoten wählen und **„Benachrichtigen“** ausschalten.
+Die Meldungen schickt ein geöffneter vis-3d-Bildschirm (der Systemstatus wird im Browser ausgewertet).
+
+**Alle Benachrichtigungen abschalten:** im Glocken-Menü der Schalter **An/Aus** (gilt für alle Geräte und alle Absender;
+Datenpunkt `vis-3d.0.notifications.enabled`) – solange er aus ist, werden neue Nachrichten verworfen.
+
 Wer in 0.75.0 das globale Hilfsskript (`vis3dNotify`) angelegt hat: Die Instanz übernimmt dessen Nachrichten beim ersten
 Start, das Skript kann danach gelöscht werden.
 

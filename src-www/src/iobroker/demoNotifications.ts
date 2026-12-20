@@ -37,3 +37,26 @@ export function demoNextNotification(listJson: unknown): string {
 }
 
 export const DEMO_NOTIFY_ID = DEFAULT_NOTIFY_ID;
+
+export const DEMO_NOTIFY_ON = 'vis-3d.0.notifications.enabled';
+
+/** sendTo('vis-3d.0', 'notify', …) as the adapter answers it (without media files). */
+export function demoNotify(listJson: unknown, raw: unknown, on: boolean, sent: Set<string>): { list?: string; result: Record<string, unknown> } {
+    if (!on) return { result: { result: 'off' } };
+    const msg = (typeof raw === 'string' ? { text: raw } : (raw ?? {})) as Record<string, unknown>;
+    const dedupe = typeof msg.dedupe === 'string' ? msg.dedupe : undefined;
+    if (dedupe) {
+        if (sent.has(dedupe)) return { result: { result: 'duplicate' } };
+        sent.add(dedupe);
+    }
+    let list: unknown[] = [];
+    try {
+        list = JSON.parse(String(listJson ?? '[]'));
+    } catch {
+        list = [];
+    }
+    const id = `n${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    const entry: Record<string, unknown> = { id, ts: Date.now() };
+    for (const k of ['title', 'text', 'level', 'icon', 'url', 'image', 'video']) if (typeof msg[k] === 'string' && msg[k]) entry[k] = msg[k];
+    return { list: JSON.stringify([entry, ...(Array.isArray(list) ? list : [])].slice(0, 100)), result: { result: 'ok', id } };
+}

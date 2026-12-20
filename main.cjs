@@ -6,6 +6,7 @@
  *   sendTo('vis-3d.0', 'notify', { title, text, level, icon, url, image, video }, res => …)
  *   sendTo('vis-3d.0', 'notify', 'Nur ein Text')
  *   sendTo('vis-3d.0', 'clear')
+ *   setState('vis-3d.0.notifications.enabled', false)   – switches all notifications off
  *   setState('vis-3d.0.notifications.send', 'Text' | '{"title":"…","image":"…"}')
  *
  * Pictures and videos (a file on this server, a Buffer, base64, an http(s) address or a
@@ -26,6 +27,10 @@ class Vis3d extends utils.Adapter {
         this.queue = Promise.resolve();
         /** The list as last written (see change). */
         this.current = null;
+        /** Notifications on (vis-3d.0.notifications.enabled). */
+        this.enabled = true;
+        /** Messages sent with a "dedupe" key (e.g. by every screen showing the system status): sent once. */
+        this.sent = { start: 0, keys: [] };
         this.on('ready', () => this.onReady());
         this.on('message', obj => this.onMessage(obj));
         this.on('stateChange', (id, state) => this.onStateChange(id, state));
@@ -60,8 +65,27 @@ class Vis3d extends utils.Adapter {
             common: { name: { en: 'Delete all notifications', de: 'Alle Benachrichtigungen löschen' }, type: 'boolean', role: 'button', read: false, write: true },
             native: {},
         });
+        await this.setObjectNotExistsAsync('notifications.enabled', {
+            type: 'state',
+            common: { name: { en: 'Notifications on', de: 'Benachrichtigungen an' }, type: 'boolean', role: 'switch.enable', read: true, write: true, def: true },
+            native: {},
+        });
+        await this.setObjectNotExistsAsync('notifications.sent', {
+            type: 'state',
+            common: { name: { en: 'Keys of notifications sent once', de: 'Schlüssel einmalig gesendeter Benachrichtigungen' }, type: 'string', role: 'json', read: true, write: false, def: '' },
+            native: {},
+        });
         const list = await this.getStateAsync(this.listId);
         if (!list) await this.setStateAsync(this.listId, '[]', true);
+        const on = await this.getStateAsync('notifications.enabled');
+        if (!on || on.val === null) await this.setStateAsync('notifications.enabled', true, true);
+        this.enabled = on?.val !== false;
+        this.sent = N.parseSent((await this.getStateAsync('notifications.sent'))?.val);
+        // problems that began before the first start are not sent afterwards (no flood when switching on)
+        if (!this.sent.start) {
+            this.sent.start = Date.now();
+            await this.saveSent();
+        }
     }
 
     /** vis-3d 0.75.0 kept the list with a helper script: its messages come along once. */
@@ -110,7 +134,15 @@ class Vis3d extends utils.Adapter {
 
     /** Stores a message; returns its id and what went wrong with its media (the text arrives anyway). */
     async notify(raw) {
-        const { message, media } = N.normalizeMessage(raw);
+        if (!this.enabled) return { result: 'off' };
+        const { message, media, dedupe, since } = N.normalizeMessage(raw);
+        if (dedupe) {
+            const seen = N.markSent(this.sent, dedupe, since);
+            if (seen !== 'new') {
+                await this.saveSent();
+                return { result: seen };
+            }
+        }
         const id = N.newId();
         const entry = { id, ts: Date.now(), ...message };
         const warnings = [];
@@ -125,6 +157,7 @@ class Vis3d extends utils.Adapter {
             throw new Error(warnings.length ? warnings.join('; ') : 'Leere Benachrichtigung (kein Text, Bild oder Video)');
         }
         await this.change(list => [entry, ...list]);
+        if (dedupe) await this.saveSent();
         for (const w of warnings) this.log.warn(`Benachrichtigung ${entry.title || entry.text || id}: ${w}`);
         return { result: 'ok', id, ...(warnings.length ? { warnings } : {}) };
     }
@@ -168,6 +201,10 @@ class Vis3d extends utils.Adapter {
         }
     }
 
+    async saveSent() {
+        await this.setStateAsync('notifications.sent', JSON.stringify(this.sent), true);
+    }
+
     async clear() {
         await this.change(() => []);
         return { result: 'ok' };
@@ -195,6 +232,10 @@ class Vis3d extends utils.Adapter {
                 if (state.val === null || state.val === '') return;
                 const res = await this.notify(state.val);
                 await this.setStateAsync('notifications.send', { val: state.val, ack: true, q: res.warnings ? 0x40 : 0 });
+            } else if (own === 'notifications.enabled') {
+                this.enabled = state.val !== false;
+                await this.setStateAsync('notifications.enabled', this.enabled, true);
+                this.log.info(`Benachrichtigungen ${this.enabled ? 'an' : 'aus'}`);
             } else if (own === 'notifications.clear') {
                 if (state.val) await this.clear();
             } else if (own === this.listId) {

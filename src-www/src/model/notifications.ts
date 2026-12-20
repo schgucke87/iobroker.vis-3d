@@ -129,3 +129,41 @@ sendTo('vis-3d.0', 'notify', {
 
 sendTo('vis-3d.0', 'notify', { title: 'Garten', text: 'Bewegung', video: '/opt/iobroker/clip.mp4' }, res => log(JSON.stringify(res)));
 `;
+
+/** The vis-3d instance that takes the notifications ("vis-3d.0"), from the list's datapoint. */
+export function notifyInstance(s: NotificationSettings | undefined): string {
+    const m = /^(vis-3d\.\d+)\./.exec(notifyStateId(s));
+    return m ? m[1] : 'vis-3d.0';
+}
+/** Switch for all notifications (kept by the adapter). */
+export const notifyEnabledId = (s: NotificationSettings | undefined) => `${notifyInstance(s)}.notifications.enabled`;
+
+/** What the system status sends about a problem (sent once per occurrence, whichever screen sends it first). */
+export interface StatusProblem {
+    key: string;
+    kind: 'adapter' | 'offline' | 'battery' | 'error';
+    title: string;
+    detail: string;
+    room?: string;
+    since?: number;
+}
+
+const STATUS_LOOK: Record<StatusProblem['kind'], { icon: string; level: NotificationLevel }> = {
+    adapter: { icon: '🧩', level: 'alarm' },
+    offline: { icon: '📡', level: 'warn' },
+    battery: { icon: '🪫', level: 'warn' },
+    error: { icon: '⚠️', level: 'alarm' },
+};
+
+export function statusNotification(p: StatusProblem, solved = false) {
+    const occurrence = `${p.key}:${p.since ?? 0}`;
+    if (solved) return { title: p.title, text: `Wieder in Ordnung (war: ${p.detail})`, level: 'info' as const, icon: '✅', dedupe: `status-solved:${occurrence}` };
+    return {
+        title: p.title,
+        text: [p.detail, p.room].filter(Boolean).join(' · '),
+        level: STATUS_LOOK[p.kind].level,
+        icon: STATUS_LOOK[p.kind].icon,
+        dedupe: `status:${occurrence}`,
+        ...(p.since ? { since: p.since } : {}),
+    };
+}

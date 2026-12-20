@@ -4,7 +4,7 @@ import type { Backend, DatapointInfo, EnumInfo, HistoryOptions, InstanceInfo, St
 import { DemoRobot, demoRobotStates } from './demoRobot';
 import { DEMO_PLAYERS, DemoPlayer, demoLmsQuery, demoPlayerStates } from './demoPlayer';
 import { DemoUnraid, demoUnraidStates } from './demoUnraid';
-import { DEMO_NOTIFY_ID, demoNextNotification, demoNotifications } from './demoNotifications';
+import { DEMO_NOTIFY_ID, DEMO_NOTIFY_ON, demoNextNotification, demoNotifications, demoNotify } from './demoNotifications';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
 /**
@@ -165,6 +165,7 @@ const POINTS: DemoPoint[] = [
     // an Unraid server shaped like the unraid adapter's (see demoUnraid)
     // notifications as the vis-3d helper script keeps them
     P('', 'vis-3d Benachrichtigungen', 'json', 'string', demoNotifications(), '', '', { id: DEMO_NOTIFY_ID, write: true }),
+    P('', 'Benachrichtigungen an', 'switch.enable', 'boolean', true, '', '', { id: DEMO_NOTIFY_ON, write: true }),
     ...demoUnraidStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write, ...(r.unit ? { unit: r.unit } : {}) })),
     ...INSTANCES.flatMap(i => [
         P('', `${i.name} läuft`, 'indicator.state', 'boolean', i.alive, '', '', { id: `system.adapter.${i.id}.alive`, write: false, age: i.alive ? 60 * 48 : 40 }),
@@ -213,6 +214,8 @@ export class DemoBackend implements Backend {
     private robot: DemoRobot;
     private players: DemoPlayer[];
     private unraid: DemoUnraid;
+    /** Notifications sent once (dedupe keys), as the adapter remembers them. */
+    private notifySent = new Set<string>();
     private subs = new Set<{ ids: Set<string>; cb: (id: string, s: StateInfo | null) => void }>();
 
     constructor() {
@@ -364,6 +367,11 @@ export class DemoBackend implements Backend {
     /** squeezeboxrpc: the server's CLI queries, answered by the demo library. */
     async sendTo(instance: string, command: string, message: unknown): Promise<unknown> {
         await new Promise(r => setTimeout(r, 150));
+        if (instance === 'vis-3d.0' && command === 'notify') {
+            const r = demoNotify(this.states.get(DEMO_NOTIFY_ID)?.val, message, this.states.get(DEMO_NOTIFY_ON)?.val !== false, this.notifySent);
+            if (r.list) this.set(DEMO_NOTIFY_ID, r.list);
+            return r.result;
+        }
         if (instance === 'squeezeboxrpc.0' && command === 'cmdGeneral') {
             const cmd = (message as { cmdArray?: unknown })?.cmdArray;
             if (!Array.isArray(cmd)) return 'error: cmdArray is not an array';

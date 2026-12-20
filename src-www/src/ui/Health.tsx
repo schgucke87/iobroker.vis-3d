@@ -1,4 +1,5 @@
 import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { notifyInstance, statusNotification } from '../model/notifications';
 import { bodyPortal } from './bodyPortal';
 import { create } from 'zustand';
 import { getBackend, setExtraSubscriptions, useConnection } from '../iobroker/connect';
@@ -16,7 +17,7 @@ import {
     hiddenLabel,
 } from '../model/health';
 import { useEditor } from '../model/store';
-import { planCovers, REPORTING_KINDS } from '../model/systemPlan';
+import { planCovers, planMutes, REPORTING_KINDS } from '../model/systemPlan';
 import { usePlan, usePlanLoader } from './planStore';
 import { dreameDevice, robotErrorId } from '../model/robot';
 import { energySocIds } from '../model/energy';
@@ -268,6 +269,45 @@ export function HealthMonitor() {
             publish({ raw: [] });
         };
     }, [sources, settingsKey, datapoints]);
+
+    // problems as notifications: each occurrence once (the adapter drops what another screen already sent)
+    const notifyOn = enabled && healthSettings(project).notify !== false;
+    const notifySolved = !!healthSettings(project).notifySolved;
+    useEffect(() => {
+        const sendTo = backend?.sendTo?.bind(backend);
+        if (!notifyOn || !sendTo) return;
+        const sent = new Set<string>();
+        let prev: Map<string, Problem> | null = null;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const send = (msg: ReturnType<typeof statusNotification>) => {
+            if (sent.has(msg.dedupe)) return;
+            sent.add(msg.dedupe);
+            const instance = notifyInstance(useEditor.getState().project.style?.notifications);
+            void sendTo(instance, 'notify', msg).catch(() => sent.delete(msg.dedupe));
+        };
+        // looked at once the list has settled (it is rebuilt now and then, empty for a moment)
+        const run = () => {
+            timer = undefined;
+            const st = useHealth.getState();
+            if (st.datapoints === null || !st.sources.length) return;
+            const plan = usePlan.getState().plan;
+            const ignored = new Set(healthSettings(useEditor.getState().project).ignore ?? []);
+            const now = new Map(st.all.map(p => [p.key, p]));
+            for (const p of st.problems) if (!p.acked && !planMutes(plan, p)) send(statusNotification(p));
+            if (prev && notifySolved)
+                for (const [k, p] of prev)
+                    if (!now.has(k) && !ignored.has(k) && !p.acked && !planMutes(plan, p) && (!st.planFilter || st.planFilter(p))) send(statusNotification(p, true));
+            prev = now;
+        };
+        const off = useHealth.subscribe((s, o) => {
+            if (s.all !== o.all && !timer) timer = setTimeout(run, 3000);
+        });
+        timer = setTimeout(run, 3000);
+        return () => {
+            off();
+            clearTimeout(timer);
+        };
+    }, [notifyOn, notifySolved, backend]);
 
     return <HealthDialog />;
 }
@@ -613,6 +653,20 @@ export function HealthSettingsPanel() {
             <div className="hint-small">Erkennt gestoppte Adapter, nicht erreichbare Geräte, schwache Batterien und Gerätefehler (z. B. Saugroboter). Ist der Device-Watcher-Adapter installiert, werden seine Listen verwendet.</div>
             {settings.enabled !== false && (
                 <>
+                    <label className="field check">
+                        <input type="checkbox" checked={settings.notify !== false} onChange={e => update({ notify: e.target.checked ? undefined : false })} />
+                        <span>Neue Probleme als Benachrichtigung (🔔)</span>
+                    </label>
+                    {settings.notify !== false && (
+                        <label className="field check">
+                            <input type="checkbox" checked={!!settings.notifySolved} onChange={e => update({ notifySolved: e.target.checked || undefined })} />
+                            <span>Auch melden, wenn ein Problem behoben ist</span>
+                        </label>
+                    )}
+                    <div className="hint-small">
+                        Jedes Problem einmal, auch wenn mehrere Bildschirme offen sind. Für ein einzelnes Gerät, einen Adapter oder eine Gruppe abschalten: im Systemplan den
+                        Knoten wählen und „Benachrichtigen“ ausschalten. Alle Benachrichtigungen lassen sich in der Glocke abschalten.
+                    </div>
                     <h4 className="sub-head">Melden</h4>
                     {PROBLEM_GROUPS.map(g => (
                         <Fragment key={g.kind}>

@@ -38,6 +38,8 @@ export interface PlanNode {
     item?: MenuItem;
     /** adapter / device / group: its problems are not reported in the system status (with "only what the plan covers"). */
     noReport?: boolean;
+    /** adapter / device / group / host: its problems send no notification. */
+    noNotify?: boolean;
     /** A link opened from the node, e.g. the device's web interface. */
     url?: string;
 }
@@ -506,4 +508,9 @@ export function widgetCells(n: { w: number; h: number }, cell: MenuCellSize): { 
 export function widgetNodeSize(w: number, h: number, cell: MenuCellSize): { w: number; h: number } {
     const px = (cells: number, size: number) => cells * size + (cells - 1) * cell.gap;
     return { w: Math.max(2, Math.round(px(w, cell.w) / PLAN_CELL)), h: Math.max(2, Math.round(px(h, cell.h) / PLAN_CELL)) };
+}
+
+/** Whether a node of the plan has notifications switched off for this problem. */
+export function planMutes(plan: SystemPlan | null, p: Problem): boolean {
+    return !!plan?.pages.some(pg => pg.nodes.some(n => n.noNotify && nodeCovers(n, p)));
 }

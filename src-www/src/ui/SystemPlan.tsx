@@ -669,6 +669,7 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
             {n.kind === 'device' && <DeviceField node={n} ctx={ctx} datapoints={datapoints} onChange={set} />}
             <LinkField node={n} onChange={set} />
             {REPORTING_KINDS.has(n.kind) && <ReportField node={n} onChange={set} />}
+            {(REPORTING_KINDS.has(n.kind) || (n.kind === 'host' && n.stateId)) && <NotifyField node={n} onChange={set} />}
             <div className="row">
                 <button onClick={duplicate}>Duplizieren</button>
                 <button className="danger" onClick={() => deleteNode(page.id, n.id)}>
@@ -725,6 +726,24 @@ function ReportField({ node: n, onChange }: { node: PlanNode; onChange: (p: Part
                 {planOnly
                     ? 'Probleme dieses Knotens erscheinen in der Liste, am Statusknopf und als ⚠ in 3D. Ohne Haken zeigt nur der Plan sie an.'
                     : 'Wirkt, wenn unter Stil → Systemstatus „Nur melden, was im Systemplan eingerichtet ist“ an ist.'}
+            </div>
+        </>
+    );
+}
+
+/** "Notify": problems of this node become notifications (default on). */
+function NotifyField({ node: n, onChange }: { node: PlanNode; onChange: (p: Partial<PlanNode>) => void }) {
+    const on = useEditor(s => s.project.style?.health?.notify !== false);
+    return (
+        <>
+            <label className="field check">
+                <input type="checkbox" checked={!n.noNotify} onChange={e => onChange({ noNotify: e.target.checked ? undefined : true })} />
+                <span>Benachrichtigen 🔔</span>
+            </label>
+            <div className="hint-small">
+                {on
+                    ? 'Neue Probleme dieses Knotens kommen als Benachrichtigung. Ohne Haken erscheinen sie nur im Systemstatus.'
+                    : 'Wirkt, wenn unter Stil → Systemstatus „Neue Probleme als Benachrichtigung“ an ist.'}
             </div>
         </>
     );

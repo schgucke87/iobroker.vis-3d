@@ -646,6 +646,10 @@ export interface HealthSettings {
     delay?: Partial<Record<'adapter' | 'offline' | 'battery' | 'error', number>>;
     /** Report only problems of system plan nodes (adapter, device, group) that have reporting on. */
     planOnly?: boolean;
+    /** New problems are sent as notifications (default on; single nodes of the system plan can be muted). */
+    notify?: boolean;
+    /** Also a notification when a problem is over (default off). */
+    notifySolved?: boolean;
 }
 
 export interface ProjectStyle {

@@ -10,6 +10,7 @@ import {
     NOTIFY_LEVELS,
     notifyKeep,
     NOTIFY_EXAMPLE,
+    notifyEnabledId,
     notifyStateId,
     notifyTime,
     parseNotifications,
@@ -50,23 +51,27 @@ const NO_SETTINGS: NotificationSettings = {};
 const settingsOf = (p: Project): NotificationSettings => p.style?.notifications ?? NO_SETTINGS;
 
 /** The messages of the configured datapoint (the newest `keep`), or null when the bell is off. */
-function useNotifications(): { list: Notification[]; settings: NotificationSettings; id: string } | null {
+function useNotifications(): { list: Notification[]; settings: NotificationSettings; id: string; onId: string; on: boolean } | null {
     const settings = useEditor(s => settingsOf(s.project));
     const id = notifyStateId(settings);
     const raw = useConnection(s => s.values[id]?.val);
+    // the adapter's switch for all notifications (missing: on)
+    const onId = notifyEnabledId(settings);
+    const on = useConnection(s => s.values[onId]?.val) !== false;
     const list = useMemo(() => parseNotifications(raw).slice(0, notifyKeep(settings)), [raw, settings]);
     if (settings.enabled === false) return null;
-    return { list, settings, id };
+    return { list, settings, id, onId, on };
 }
 
 /** Subscribes the list and pops up new messages; mounted once by the view. */
 export function NotificationMonitor() {
     const n = useNotifications();
     const id = n?.id;
+    const onId = n?.onId;
     useEffect(() => {
-        setExtraSubscriptions(id ? [id] : [], 'notify');
+        setExtraSubscriptions(id && onId ? [id, onId] : [], 'notify');
         return () => setExtraSubscriptions([], 'notify');
-    }, [id]);
+    }, [id, onId]);
     // a message newer than the newest one so far (not the ones there at the start)
     const newest = n?.list[0];
     const last = useRef<number | null>(null);
@@ -78,7 +83,7 @@ export function NotificationMonitor() {
             if (useConnection.getState().values[n.id] !== undefined) last.current = ts;
             return;
         }
-        if (ts > last.current && newest && n.settings.toast !== false && !useNotify.getState().open) useNotify.setState({ toast: newest });
+        if (ts > last.current && newest && n.on && n.settings.toast !== false && !useNotify.getState().open) useNotify.setState({ toast: newest });
         last.current = Math.max(last.current, ts);
     }, [newest, n]);
     return (
@@ -100,7 +105,7 @@ export function NotificationBell({ className = '' }: { className?: string }) {
     const alarm = n.list.some(m => m.ts > seen && m.level === 'alarm');
     return (
         <button
-            className={`notify-bell${unread ? ' unread' : ''}${alarm ? ' alarm' : ''}${open ? ' active' : ''} ${className}`}
+            className={`notify-bell${unread ? ' unread' : ''}${alarm ? ' alarm' : ''}${open ? ' active' : ''}${n.on ? '' : ' off'} ${className}`}
             onClick={e => {
                 const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
                 useNotify.setState(s => ({ open: s.open ? null : r, toast: null }));
@@ -108,7 +113,7 @@ export function NotificationBell({ className = '' }: { className?: string }) {
             title={unread ? `${unread} neue Benachrichtigung${unread === 1 ? '' : 'en'}` : 'Benachrichtigungen'}
             aria-label="Benachrichtigungen"
         >
-            <span aria-hidden>🔔</span>
+            <span aria-hidden>{n.on ? '🔔' : '🔕'}</span>
             {unread > 0 && <span className="notify-badge">{unread > 99 ? '99+' : unread}</span>}
         </button>
     );
@@ -152,7 +157,16 @@ function NotificationPanel() {
         <div className="notify-backdrop" onPointerDown={e => e.target === e.currentTarget && close()}>
             <div ref={ref} className="notify-panel" role="dialog" aria-label="Benachrichtigungen" style={{ left: pos?.left ?? -9999, top: pos?.top ?? at.bottom + 6 }}>
                 <header>
-                    <strong>🔔 Benachrichtigungen</strong>
+                    <strong>{n.on ? '🔔' : '🔕'} Benachrichtigungen</strong>
+                    <button
+                        className={`notify-switch${n.on ? ' on' : ''}`}
+                        role="switch"
+                        aria-checked={n.on}
+                        onClick={() => setStateValue(n.onId, !n.on)}
+                        title={n.on ? 'Alle Benachrichtigungen ausschalten (für alle Geräte und Absender)' : 'Benachrichtigungen wieder einschalten'}
+                    >
+                        {n.on ? 'An' : 'Aus'}
+                    </button>
                     {n.list.length > 0 && (
                         <button
                             className={confirm ? 'danger' : ''}
@@ -171,6 +185,7 @@ function NotificationPanel() {
                         ×
                     </button>
                 </header>
+                {!n.on && <div className="notify-off">Benachrichtigungen sind aus – neue Nachrichten (auch vom Systemstatus) werden verworfen.</div>}
                 <div className="notify-list">
                     {n.list.length === 0 ? (
                         <div className="notify-empty">Keine Benachrichtigungen.</div>

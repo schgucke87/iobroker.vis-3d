@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.76.0",
+    "version": "0.77.0",
     "news": {
+      "0.77.0": {
+        "en": "Notifications: can be switched off globally in the bell menu; system status problems are sent as notifications (once per occurrence, optionally also when solved), can be muted per device/adapter/group in the system plan",
+        "de": "Benachrichtigungen: global abschaltbar im Glocken-Menü; Systemstatus-Probleme kommen als Benachrichtigung (einmal je Auftreten, optional auch „wieder in Ordnung“), pro Gerät/Adapter/Gruppe im Systemplan abschaltbar"
+      },
       "0.76.0": {
         "en": "Own adapter process for notifications: sendTo('vis-3d.0', 'notify', …) from scripts, photos/videos as file, web address, buffer or camera of the cameras adapter; datapoint notifications.send for Blockly/Node-RED. The helper script of 0.75.0 is no longer needed (its messages are taken over)",
         "de": "Eigener Adapter-Prozess für Benachrichtigungen: sendTo('vis-3d.0', 'notify', …) aus Skripten, Fotos/Videos als Datei, Web-Adresse, Buffer oder Kamera des cameras-Adapters; Datenpunkt notifications.send für Blockly/Node-RED. Das Hilfsskript aus 0.75.0 wird nicht mehr gebraucht (seine Nachrichten werden übernommen)"
@@ -78,10 +82,6 @@
       "0.68.2": {
         "en": "Appliances: running animation also with reduced motion (Windows: animation effects off) – calmer instead of none",
         "de": "Haushaltsgeräte: Laufanimation auch bei „weniger Bewegung“ (Windows: Animationseffekte aus) – ruhiger statt gar nicht"
-      },
-      "0.68.1": {
-        "en": "Robot vacuum: errors from status.error (e.g. fresh water tank empty) shown in red on the label, tile/menu and in the system status; interrupted cleaning instead of standby",
-        "de": "Saugroboter: Fehler aus status.error (z. B. Frischwassertank leer) rot am Label, in Kachel/Menü und im Systemstatus; unterbrochene Reinigung statt Standby"
       }
     },
     "titleLang": {
@@ -205,6 +205,38 @@
         "role": "button",
         "read": false,
         "write": true
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.enabled",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Notifications on",
+          "de": "Benachrichtigungen an"
+        },
+        "type": "boolean",
+        "role": "switch.enable",
+        "read": true,
+        "write": true,
+        "def": true
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.sent",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Keys of notifications sent once",
+          "de": "Schlüssel einmalig gesendeter Benachrichtigungen"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false,
+        "def": ""
       },
       "native": {}
     }

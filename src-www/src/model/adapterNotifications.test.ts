@@ -49,4 +49,15 @@ describe('adapter notifications', () => {
         expect(N.parseList('kaputt')).toEqual([]);
         expect(N.parseList('[{"ts":1},{"x":1},null]')).toEqual([{ ts: 1 }]);
     });
+    it('sends a message with a dedupe key once, and not for what began before', () => {
+        const sent = N.parseSent('');
+        expect(N.markSent(sent, 'a', 500, 1000)).toBe('old'); // the first ever: started before
+        expect(sent.start).toBe(1000);
+        expect(N.markSent(sent, 'b', 1500, 2000)).toBe('new');
+        expect(N.markSent(sent, 'b', 1500, 3000)).toBe('duplicate');
+        expect(N.markSent(sent, 'c', undefined, 3000)).toBe('new');
+        expect(N.parseSent(JSON.stringify(sent))).toEqual(sent);
+        expect(N.parseSent('kaputt')).toEqual({ start: 0, keys: [] });
+        expect(N.normalizeMessage({ text: 'x', dedupe: 'k', since: 5 })).toMatchObject({ dedupe: 'k', since: 5 });
+    });
 });
