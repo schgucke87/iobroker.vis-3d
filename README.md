@@ -621,7 +621,9 @@ location ~ ^/vis-3d/(manifest\.webmanifest|sw\.js|icons/) {
 Das Logo (ein Haus in Explosionsdarstellung) wird von `scripts/logo.py` als SVG erzeugt
 (`admin/vis-3d.svg`, `src-www/public/icons/logo*.svg`); die PNG-Symbole der Web-App (icon-192/-512 aus `logo.svg`,
 icon-maskable-512 und apple-touch-icon aus `logo-maskable.svg`) sind daraus gerendert. Breiter Grundriss und wenig Abstand
-zwischen den Teilen, damit das Symbol das quadratische Icon auch in kleinen Größen füllt.
+zwischen den Teilen, damit das Symbol das quadratische Icon auch in kleinen Größen füllt. Beim Build bekommen die
+Icon-Adressen in `index.html` und im Manifest einen Fingerabdruck (`?v=…`), damit Geräte nach einer Änderung nicht das
+alte Icon aus dem Zwischenspeicher nehmen.
 
 ## Entwicklung
 

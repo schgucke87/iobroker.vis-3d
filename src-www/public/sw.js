@@ -4,7 +4,7 @@
  * ioBroker is briefly unreachable. Live data (socket.io), the ioBroker
  * libraries and project files are never cached.
  */
-const CACHE = 'vis3d-v3';
+const CACHE = 'vis3d-v4';
 const scopePath = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', () => self.skipWaiting());

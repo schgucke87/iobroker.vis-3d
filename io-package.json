@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.79.1",
+    "version": "0.79.2",
     "news": {
+      "0.79.2": {
+        "en": "App icon: Android and browsers pick up the new logo (icon addresses with a fingerprint instead of an old cached copy)",
+        "de": "App-Icon: Android und Browser übernehmen das neue Logo (Icon-Adressen mit Fingerabdruck statt altem Zwischenspeicher)"
+      },
       "0.79.1": {
         "en": "New app logo: the house fills the icon better (wider, more compact), also at small sizes",
         "de": "Neues App-Logo: das Haus füllt das Icon besser aus (breiter, kompakter), auch in kleinen Größen"
@@ -78,10 +82,6 @@
       "0.69.1": {
         "en": "System status tile: no longer cut off (name and problem on two lines, 1×1 just the count); a robot shown by several objects is reported once",
         "de": "Systemstatus-Kachel: nicht mehr abgeschnitten (Name und Fehler zweizeilig, 1×1 nur Anzahl); ein Saugroboter in mehreren Objekten wird nur einmal gemeldet"
-      },
-      "0.69.0": {
-        "en": "Emoji picker in all symbol fields (categories, search, recently used)",
-        "de": "Emoji-Wähler in allen Symbol-Feldern (Kategorien, Suche, zuletzt verwendet)"
       }
     },
     "titleLang": {
