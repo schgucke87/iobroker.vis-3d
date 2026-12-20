@@ -4,6 +4,7 @@
  * (flying to that storey); the home button brings the widget page back.
  */
 import { useEffect, useState, type CSSProperties } from 'react';
+import { NotificationBell } from './Notifications';
 import { EmojiInput } from './EmojiPicker';
 import { create } from 'zustand';
 import { useEditor } from '../model/store';
@@ -196,6 +197,7 @@ export function HomeDashboard() {
                         </span>
                     </div>
                     <div className="home-dash-actions">
+                        <NotificationBell />
                         <MenuEditButton target={{ kind: 'home', page: page.id }} />
                         <button className="home-dash-3d" onClick={() => enter3D(null)} title="Das Gebäude in 3D zeigen">
                             🧊 3D

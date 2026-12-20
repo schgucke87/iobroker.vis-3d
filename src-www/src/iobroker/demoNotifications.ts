@@ -1,0 +1,39 @@
+import { DEFAULT_NOTIFY_ID } from '../model/notifications';
+
+/** A drawn "doorbell camera" picture for the demo (no network needed). */
+const DOOR_PICTURE =
+    'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">` +
+            `<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9cc3e6"/><stop offset="1" stop-color="#dfeaf4"/></linearGradient></defs>` +
+            `<rect width="640" height="400" fill="url(#s)"/><rect y="290" width="640" height="110" fill="#8a8f96"/>` +
+            `<rect x="230" y="90" width="180" height="210" fill="#6b4a2e" rx="6"/><circle cx="385" cy="200" r="7" fill="#e3c26b"/>` +
+            `<circle cx="150" cy="180" r="34" fill="#f1c9a5"/><rect x="112" y="214" width="76" height="110" rx="26" fill="#3d7be0"/>` +
+            `<rect x="20" y="20" width="230" height="34" rx="6" fill="rgba(0,0,0,.45)"/>` +
+            `<text x="34" y="44" font-family="sans-serif" font-size="18" fill="#fff">Haustür · Kamera</text></svg>`,
+    );
+
+const minutes = (n: number) => Date.now() - n * 60000;
+
+/** The list datapoint as the helper script would leave it. */
+export function demoNotifications(): string {
+    return JSON.stringify([
+        { id: 'd3', ts: minutes(12), title: 'Haustür', text: 'Es hat geklingelt.', level: 'warn', icon: '🔔', image: DOOR_PICTURE },
+        { id: 'd2', ts: minutes(95), title: 'Waschmaschine', text: 'Die Wäsche ist fertig – bitte ausräumen.', icon: '🫧' },
+        { id: 'd1', ts: minutes(60 * 26), title: 'Rauchmelder Schlafzimmer', text: 'Batterie bei 8 % – bald wechseln.', level: 'alarm' },
+    ]);
+}
+
+/** One more message a little after the start, so the bell and the pop-up can be seen. */
+export function demoNextNotification(listJson: unknown): string {
+    let list: unknown[] = [];
+    try {
+        list = JSON.parse(String(listJson ?? '[]'));
+    } catch {
+        list = [];
+    }
+    if (!Array.isArray(list)) list = [];
+    return JSON.stringify([{ id: `n${Date.now()}`, ts: Date.now(), title: 'Post', text: 'Der Briefkasten wurde geöffnet.', icon: '📬' }, ...list].slice(0, 100));
+}
+
+export const DEMO_NOTIFY_ID = DEFAULT_NOTIFY_ID;

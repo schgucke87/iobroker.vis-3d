@@ -500,6 +500,37 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
 - Viewer-Modus ohne Editor (`index.html`) und Editor (`index.html?edit=1`); in der Ansicht lassen sich **Tageszeit
   und Wetter** direkt umschalten (nur für diesen Bildschirm); die Ansicht startet mit dem ganzen Gebäude
   und klappt dann in die Explosionsansicht auf
+- **🔔 Benachrichtigungen** aus eigenen Skripten (siehe unten): Glocke oben in der Ansicht und auf der Startseite mit
+  Zahl der ungelesenen Nachrichten, Verlauf der letzten Nachrichten (Länge einstellbar), Fotos (antippen = groß) und Videos,
+  neue Nachrichten werden kurz eingeblendet
+
+## Benachrichtigungen aus Skripten
+
+vis-3d hat keinen eigenen Serverprozess – die Nachrichten speichert ein kleines Hilfsskript im **JavaScript-Adapter**:
+
+1. Im Editor unter **Gestaltung → Benachrichtigungen** auf **📋 Skript kopieren** tippen.
+2. Im JavaScript-Adapter unter **global** ein neues Skript anlegen, einfügen, speichern und starten.
+3. In jedem eigenen Skript verschicken:
+
+```js
+vis3dNotify('Die Waschmaschine ist fertig');
+
+vis3dNotify({
+    title: 'Haustür',
+    text: 'Es hat geklingelt',
+    level: 'warn',                       // 'info' | 'warn' | 'alarm'
+    icon: '🔔',                          // optional, sonst nach level
+    image: '/opt/iobroker/snapshot.jpg', // Datei auf dem ioBroker-Server, Buffer oder https://…
+});
+
+vis3dNotify({ title: 'Garten', text: 'Bewegung erkannt', video: '/opt/iobroker/clip.mp4' });
+```
+
+Die Nachrichten stehen als JSON-Liste im Datenpunkt `0_userdata.0.vis3d.notifications` (wird bei der ersten Nachricht
+angelegt, in den Einstellungen änderbar); es werden höchstens 100 aufbewahrt. Fotos und Videos von der Festplatte des
+Servers kopiert das Skript in den Dateispeicher `0_userdata.0/vis3d/notifications/`, damit der Browser sie laden kann, und
+löscht sie wieder, wenn ihre Nachricht aus dem Verlauf fällt. Welche Nachrichten ein Gerät schon gesehen hat, merkt sich
+jedes Gerät selbst; **Leeren** in der Liste löscht den Verlauf für alle.
 
 ## Leistung (Handy & Tablet)
 

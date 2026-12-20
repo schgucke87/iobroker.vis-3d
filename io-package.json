@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.74.0",
+    "version": "0.75.0",
     "news": {
+      "0.75.0": {
+        "en": "Notifications: bell with history (adjustable length), messages with photo/video from own scripts via vis3dNotify() (helper script for the javascript adapter), new messages pop up briefly",
+        "de": "Benachrichtigungen: Glocke mit Verlauf (Länge einstellbar), Nachrichten mit Foto/Video aus eigenen Skripten über vis3dNotify() (Hilfsskript für den JavaScript-Adapter), neue Nachrichten werden kurz eingeblendet"
+      },
       "0.74.0": {
         "en": "Widget editor on phones: full screen, widget picker as a dropdown, options folded away, grid fits the width; swiping scrolls, press and hold to move",
         "de": "Widget-Editor auf dem Smartphone: Vollbild, Widget-Auswahl als Auswahlfeld, Optionen eingeklappt, Raster passt sich der Breite an; Wischen scrollt, Gedrückthalten und Ziehen verschiebt"
@@ -78,10 +82,6 @@
       "0.68.0": {
         "en": "New widgets: energy flow and PV system (power, share of kWp, house/battery/grid split, today's yield, autarky)",
         "de": "Neue Widgets: Energiefluss und PV-Anlage (Leistung, Anteil an kWp, Aufteilung Haus/Akku/Netz, Ertrag heute, Autarkie)"
-      },
-      "0.67.0": {
-        "en": "Start page: adjustable background transparency (3D building shows through, optionally blurred)",
-        "de": "Startseite: Transparenz des Hintergrunds einstellbar (3D-Gebäude scheint durch, optional weichgezeichnet)"
       }
     },
     "titleLang": {

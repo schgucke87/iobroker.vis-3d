@@ -18,6 +18,7 @@ import { ViewerQuick } from './ui/ViewerQuick';
 import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
 import { EnergyCard } from './ui/Energy';
+import { NotificationBell, NotificationMonitor } from './ui/Notifications';
 import { ObjectMenuPopup } from './ui/ObjectMenu';
 import { ViewerMenuDesigner } from './ui/MenuEdit';
 import { RobotPickBar } from './view3d/RobotControl';
@@ -465,6 +466,7 @@ function ViewerApp() {
             <div className="viewer-left">
                 <div className="viewer-top">
                     <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`}>✎ Bearbeiten</a>
+                    <NotificationBell />
                     <ViewerQuick />
                     <InstallButton />
                 </div>
@@ -472,6 +474,7 @@ function ViewerApp() {
             </div>
             <HomeDashboard />
             <ObjectMenuPopup />
+            <NotificationMonitor />
             <ViewerMenuDesigner />
             <RobotPickBar />
         </div>

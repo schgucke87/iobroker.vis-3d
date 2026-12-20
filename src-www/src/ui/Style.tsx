@@ -1,4 +1,5 @@
 import { useEditor } from '../model/store';
+import { NotificationSettingsPanel } from './Notifications';
 import { FLOOR_DEFAULT_COLOR, FLOOR_MATERIALS, GROUND_DEFAULT_COLOR, GROUND_MATERIALS, projectStyle, SKY_MODES, SWATCHES } from '../model/style';
 import type { FloorMaterial, GroundMaterial, SkyMode } from '../model/types';
 import { energyPoints } from '../model/energy';
@@ -121,6 +122,9 @@ export function StylePanel() {
             </Section>
             <Section id="style.health" icon="🩺" title="Systemstatus" summary={style.health?.enabled === false ? 'aus' : 'an'}>
                 <HealthSettingsPanel />
+            </Section>
+            <Section id="style.notifications" icon="🔔" title="Benachrichtigungen" summary={style.notifications?.enabled === false ? 'aus' : 'an'}>
+                <NotificationSettingsPanel />
             </Section>
             <Section id="style.meters" icon="📈" title="Zählerstände" summary={meters ? `${meters} Zähler` : 'keine'}>
                 <MeterSettings />

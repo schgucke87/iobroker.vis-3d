@@ -1,0 +1,338 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { create } from 'zustand';
+import { useEditor } from '../model/store';
+import type { Project } from '../model/types';
+import { setExtraSubscriptions, setStateValue, useConnection } from '../iobroker/connect';
+import {
+    DEFAULT_NOTIFY_ID,
+    DEFAULT_NOTIFY_KEEP,
+    MAX_NOTIFY_KEEP,
+    NOTIFY_LEVELS,
+    notifyKeep,
+    notifyScript,
+    notifyStateId,
+    notifyTime,
+    parseNotifications,
+    unreadCount,
+    type Notification,
+    type NotificationSettings,
+} from '../model/notifications';
+import { bodyPortal } from './bodyPortal';
+
+const SEEN_KEY = 'vis3d.notify.seen';
+const readSeen = () => {
+    try {
+        return Number(localStorage.getItem(SEEN_KEY)) || 0;
+    } catch {
+        return 0;
+    }
+};
+
+/** Per device: when the bell was last looked at; the open panel; the message popping up. */
+const useNotify = create<{ seen: number; open: DOMRect | null; toast: Notification | null; picture: string | null }>(() => ({
+    seen: readSeen(),
+    open: null,
+    toast: null,
+    picture: null,
+}));
+
+const markSeen = (ts: number) => {
+    if (ts <= useNotify.getState().seen) return;
+    useNotify.setState({ seen: ts });
+    try {
+        localStorage.setItem(SEEN_KEY, String(ts));
+    } catch {
+        /* this device forgets it */
+    }
+};
+
+const NO_SETTINGS: NotificationSettings = {};
+const settingsOf = (p: Project): NotificationSettings => p.style?.notifications ?? NO_SETTINGS;
+
+/** The messages of the configured datapoint (the newest `keep`), or null when the bell is off. */
+function useNotifications(): { list: Notification[]; settings: NotificationSettings; id: string } | null {
+    const settings = useEditor(s => settingsOf(s.project));
+    const id = notifyStateId(settings);
+    const raw = useConnection(s => s.values[id]?.val);
+    const list = useMemo(() => parseNotifications(raw).slice(0, notifyKeep(settings)), [raw, settings]);
+    if (settings.enabled === false) return null;
+    return { list, settings, id };
+}
+
+/** Subscribes the list and pops up new messages; mounted once by the view. */
+export function NotificationMonitor() {
+    const n = useNotifications();
+    const id = n?.id;
+    useEffect(() => {
+        setExtraSubscriptions(id ? [id] : [], 'notify');
+        return () => setExtraSubscriptions([], 'notify');
+    }, [id]);
+    // a message newer than the newest one so far (not the ones there at the start)
+    const newest = n?.list[0];
+    const last = useRef<number | null>(null);
+    useEffect(() => {
+        if (!n) return;
+        const ts = newest?.ts ?? 0;
+        if (last.current === null) {
+            // the first value: what is there already does not pop up
+            if (useConnection.getState().values[n.id] !== undefined) last.current = ts;
+            return;
+        }
+        if (ts > last.current && newest && n.settings.toast !== false && !useNotify.getState().open) useNotify.setState({ toast: newest });
+        last.current = Math.max(last.current, ts);
+    }, [newest, n]);
+    return (
+        <>
+            <NotificationToast />
+            <NotificationPanel />
+            <PictureView />
+        </>
+    );
+}
+
+/** The bell with the number of unread messages; opens the list. */
+export function NotificationBell({ className = '' }: { className?: string }) {
+    const n = useNotifications();
+    const seen = useNotify(s => s.seen);
+    const open = useNotify(s => !!s.open);
+    if (!n) return null;
+    const unread = unreadCount(n.list, seen);
+    const alarm = n.list.some(m => m.ts > seen && m.level === 'alarm');
+    return (
+        <button
+            className={`notify-bell${unread ? ' unread' : ''}${alarm ? ' alarm' : ''}${open ? ' active' : ''} ${className}`}
+            onClick={e => {
+                const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                useNotify.setState(s => ({ open: s.open ? null : r, toast: null }));
+            }}
+            title={unread ? `${unread} neue Benachrichtigung${unread === 1 ? '' : 'en'}` : 'Benachrichtigungen'}
+            aria-label="Benachrichtigungen"
+        >
+            <span aria-hidden>🔔</span>
+            {unread > 0 && <span className="notify-badge">{unread > 99 ? '99+' : unread}</span>}
+        </button>
+    );
+}
+
+function NotificationPanel() {
+    const n = useNotifications();
+    const at = useNotify(s => s.open);
+    const ref = useRef<HTMLDivElement>(null);
+    const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+    const [confirm, setConfirm] = useState(false);
+    const close = () => {
+        useNotify.setState({ open: null });
+        setConfirm(false);
+    };
+    // what is shown counts as read; marked as new while the list is open
+    const newest = n?.list[0]?.ts ?? 0;
+    const [seenBefore, setSeenBefore] = useState(0);
+    useEffect(() => {
+        if (at) setSeenBefore(useNotify.getState().seen);
+    }, [at]);
+    useEffect(() => {
+        if (at && newest) markSeen(newest);
+    }, [at, newest]);
+    useEffect(() => {
+        if (!at) return;
+        // Escape closes the picture first, then the list
+        const key = (e: KeyboardEvent) => e.key === 'Escape' && !useNotify.getState().picture && close();
+        window.addEventListener('keydown', key);
+        return () => window.removeEventListener('keydown', key);
+    }, [at]);
+    // below the bell, kept on screen
+    useLayoutEffect(() => {
+        if (!at || !ref.current) return setPos(null);
+        const w = ref.current.offsetWidth;
+        const m = 8;
+        setPos({ left: Math.min(Math.max(m, at.left), window.innerWidth - w - m), top: at.bottom + 6 });
+    }, [at, n?.list.length]);
+    if (!at || !n) return null;
+    return bodyPortal(
+        <div className="notify-backdrop" onPointerDown={e => e.target === e.currentTarget && close()}>
+            <div ref={ref} className="notify-panel" role="dialog" aria-label="Benachrichtigungen" style={{ left: pos?.left ?? -9999, top: pos?.top ?? at.bottom + 6 }}>
+                <header>
+                    <strong>🔔 Benachrichtigungen</strong>
+                    {n.list.length > 0 && (
+                        <button
+                            className={confirm ? 'danger' : ''}
+                            onClick={() => {
+                                if (!confirm) return setConfirm(true);
+                                setStateValue(n.id, '[]');
+                                setConfirm(false);
+                            }}
+                            onBlur={() => setConfirm(false)}
+                            title="Alle Benachrichtigungen löschen (für alle Geräte)"
+                        >
+                            {confirm ? 'Wirklich leeren?' : 'Leeren'}
+                        </button>
+                    )}
+                    <button className="ai-close" onClick={close} aria-label="Schließen">
+                        ×
+                    </button>
+                </header>
+                <div className="notify-list">
+                    {n.list.length === 0 ? (
+                        <div className="notify-empty">Keine Benachrichtigungen.</div>
+                    ) : (
+                        n.list.map(m => <NotificationRow key={m.id} m={m} unread={m.ts > seenBefore} />)
+                    )}
+                </div>
+            </div>
+        </div>,
+    );
+}
+
+function NotificationRow({ m, compact, unread }: { m: Notification; unread?: boolean; compact?: boolean }) {
+    const [, tick] = useState(0);
+    useEffect(() => {
+        const t = setInterval(() => tick(x => x + 1), 60000);
+        return () => clearInterval(t);
+    }, []);
+    const icon = m.icon || NOTIFY_LEVELS[m.level ?? 'info'].icon;
+    return (
+        <div className={`notify-item level-${m.level ?? 'info'}${unread ? ' unread' : ''}`}>
+            <span className="notify-icon" aria-hidden>
+                {icon}
+            </span>
+            <div className="notify-body">
+                <div className="notify-line">
+                    <strong>{m.title || (m.text && compact ? m.text : NOTIFY_LEVELS[m.level ?? 'info'].label)}</strong>
+                    <time dateTime={new Date(m.ts).toISOString()} title={new Date(m.ts).toLocaleString('de-DE')}>
+                        {notifyTime(m.ts)}
+                    </time>
+                </div>
+                {m.text && !(compact && !m.title) && <div className="notify-text">{m.text}</div>}
+                {m.image && compact && (
+                    <span className="notify-picture">
+                        <img src={m.image} alt="" />
+                    </span>
+                )}
+                {m.image && !compact && (
+                    <button className="notify-picture" onClick={() => useNotify.setState({ picture: m.image! })} title="Groß anzeigen">
+                        <img src={m.image} alt={m.title || 'Bild'} loading="lazy" />
+                    </button>
+                )}
+                {m.video && !compact && <video className="notify-video" src={m.video} controls preload="metadata" playsInline />}
+                {m.video && compact && <span className="notify-text">🎬 Video</span>}
+                {m.url && !compact && (
+                    <a className="notify-link" href={m.url} target="_blank" rel="noopener noreferrer">
+                        Öffnen ↗
+                    </a>
+                )}
+            </div>
+        </div>
+    );
+}
+
+/** A new message for a moment at the top; a tap opens the list. */
+function NotificationToast() {
+    const toast = useNotify(s => s.toast);
+    useEffect(() => {
+        if (!toast) return;
+        const t = setTimeout(() => useNotify.setState({ toast: null }), toast.level === 'alarm' ? 15000 : 7000);
+        return () => clearTimeout(t);
+    }, [toast]);
+    if (!toast) return null;
+    return bodyPortal(
+        <div className={`notify-toast level-${toast.level ?? 'info'}`} role="status">
+            <button
+                className="notify-toast-open"
+                onClick={() => {
+                    const bell = document.querySelector('.notify-bell');
+                    const r = bell?.getBoundingClientRect() ?? new DOMRect(window.innerWidth / 2 - 170, 8, 0, 40);
+                    useNotify.setState({ toast: null, open: r });
+                }}
+            >
+                <NotificationRow m={toast} compact />
+            </button>
+            <button className="ai-close" onClick={() => useNotify.setState({ toast: null })} aria-label="Ausblenden">
+                ×
+            </button>
+        </div>,
+    );
+}
+
+function PictureView() {
+    const src = useNotify(s => s.picture);
+    useEffect(() => {
+        if (!src) return;
+        const key = (e: KeyboardEvent) => e.key === 'Escape' && useNotify.setState({ picture: null });
+        window.addEventListener('keydown', key);
+        return () => window.removeEventListener('keydown', key);
+    }, [src]);
+    if (!src) return null;
+    return bodyPortal(
+        <div className="camera-lightbox notify-lightbox" onClick={() => useNotify.setState({ picture: null })}>
+            <div className="camera-lightbox-head">
+                <strong>Bild</strong>
+                <button onClick={() => useNotify.setState({ picture: null })}>✕ Schließen</button>
+            </div>
+            <img src={src} alt="" />
+        </div>,
+    );
+}
+
+/** Gestaltung → Benachrichtigungen */
+export function NotificationSettingsPanel() {
+    const settings = useEditor(s => settingsOf(s.project));
+    const set = (patch: Partial<NotificationSettings>) => useEditor.getState().updateStyle({ notifications: { ...settingsOf(useEditor.getState().project), ...patch } });
+    const id = notifyStateId(settings);
+    const script = notifyScript(id);
+    const [copied, setCopied] = useState(false);
+    const [show, setShow] = useState(false);
+    const known = useConnection(s => s.values[id] !== undefined);
+    // the editor has no bell: look at the datapoint while the settings are open
+    useEffect(() => {
+        setExtraSubscriptions([id], 'notify-settings');
+        return () => setExtraSubscriptions([], 'notify-settings');
+    }, [id]);
+    return (
+        <div className="notify-settings">
+            <label className="field check">
+                <input type="checkbox" checked={settings.enabled !== false} onChange={e => set({ enabled: e.target.checked ? undefined : false })} />
+                <span>Glocke mit Benachrichtigungen zeigen</span>
+            </label>
+            <div className="hint-small">
+                Nachrichten aus eigenen Skripten (wie bei Telegram), auch mit Foto oder Video. Dazu einmal das Skript unten im JavaScript-Adapter als <b>globales</b> Skript
+                anlegen; danach in jedem Skript <code>vis3dNotify('Text')</code> oder <code>vis3dNotify(&#123; title, text, level, image, video &#125;)</code>.
+            </div>
+            <label className="field">
+                <span>Datenpunkt</span>
+                <input value={settings.stateId ?? ''} placeholder={DEFAULT_NOTIFY_ID} onChange={e => set({ stateId: e.target.value.trim() || undefined })} />
+            </label>
+            {settings.enabled !== false && <div className="hint-small">{known ? '✓ Datenpunkt gefunden.' : 'Datenpunkt noch nicht vorhanden – das Skript legt ihn bei der ersten Nachricht an.'}</div>}
+            <label className="field">
+                <span>Verlauf (Nachrichten)</span>
+                <input
+                    type="number"
+                    min={1}
+                    max={MAX_NOTIFY_KEEP}
+                    value={settings.keep ?? DEFAULT_NOTIFY_KEEP}
+                    onChange={e => {
+                        const v = Math.round(Number(e.target.value));
+                        if (v >= 1) set({ keep: Math.min(MAX_NOTIFY_KEEP, v) === DEFAULT_NOTIFY_KEEP ? undefined : Math.min(MAX_NOTIFY_KEEP, v) });
+                    }}
+                />
+            </label>
+            <label className="field check">
+                <input type="checkbox" checked={settings.toast !== false} onChange={e => set({ toast: e.target.checked ? undefined : false })} />
+                <span>Neue Nachrichten kurz einblenden</span>
+            </label>
+            <div className="row">
+                <button
+                    onClick={() =>
+                        void navigator.clipboard
+                            ?.writeText(script)
+                            .then(() => setCopied(true))
+                            .catch(() => setShow(true))
+                    }
+                >
+                    {copied ? '✓ Skript kopiert' : '📋 Skript kopieren'}
+                </button>
+                <button onClick={() => setShow(!show)}>{show ? 'Skript ausblenden' : 'Skript zeigen'}</button>
+            </div>
+            {show && <textarea className="notify-script" readOnly value={script} rows={14} onFocus={e => e.currentTarget.select()} />}
+        </div>
+    );
+}

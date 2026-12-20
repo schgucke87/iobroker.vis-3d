@@ -1,3 +1,4 @@
+import type { NotificationSettings } from './notifications';
 import type { WeatherMode } from './weather';
 /**
  * Project data model.
@@ -660,6 +661,8 @@ export interface ProjectStyle {
     menuEditInView?: boolean;
     /** System status: problems in the smart home (adapters, devices offline, low batteries); not merged from defaults. */
     health?: HealthSettings;
+    /** Notifications from scripts behind a bell. */
+    notifications?: NotificationSettings;
     wallInterior: string;
     wallExterior: string;
     floorColor: string;

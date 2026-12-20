@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { notifyKeep, notifyScript, notifyStateId, notifyTime, parseNotifications, safeMediaUrl, unreadCount, DEFAULT_NOTIFY_ID } from './notifications';
+
+describe('notifications', () => {
+    it('reads the list, newest first, and drops what cannot be shown', () => {
+        const raw = JSON.stringify([
+            { id: 'a', ts: 100, text: 'alt' },
+            { id: 'b', ts: 300, title: 'Tür', level: 'alarm', image: '/0_userdata.0/vis3d/notifications/b-image.jpg' },
+            { id: 'c', ts: 200 }, // nothing to show
+            { ts: 'x', text: 'no time' },
+            'junk',
+            { id: 'd', ts: 250, text: 'x', level: 'nonsense', video: 'javascript:alert(1)', url: 'javascript:alert(1)' },
+        ]);
+        const list = parseNotifications(raw);
+        expect(list.map(n => n.id)).toEqual(['b', 'd', 'a']);
+        expect(list[0].image).toBe('/0_userdata.0/vis3d/notifications/b-image.jpg');
+        expect(list[1].level).toBeUndefined();
+        expect(list[1].video).toBeUndefined();
+        expect(list[1].url).toBeUndefined();
+        expect(parseNotifications('kein json')).toEqual([]);
+        expect(parseNotifications(undefined)).toEqual([]);
+    });
+    it('lets only harmless addresses through', () => {
+        expect(safeMediaUrl('https://x.de/a.jpg', 'image')).toBe('https://x.de/a.jpg');
+        expect(safeMediaUrl('data:image/jpeg;base64,AAAA', 'image')).toBe('data:image/jpeg;base64,AAAA');
+        expect(safeMediaUrl('data:text/html,<b>', 'image')).toBeUndefined();
+        expect(safeMediaUrl('data:image/png;base64,AA', 'video')).toBeUndefined();
+        expect(safeMediaUrl('//evil.example/x', 'image')).toBeUndefined();
+        expect(safeMediaUrl('javascript:alert(1)', 'link')).toBeUndefined();
+        expect(safeMediaUrl('data:image/png;base64,AA', 'link')).toBeUndefined();
+    });
+    it('counts unread messages and limits the history', () => {
+        const list = parseNotifications([{ ts: 1, text: 'a' }, { ts: 5, text: 'b' }, { ts: 9, text: 'c' }]);
+        expect(unreadCount(list, 4)).toBe(2);
+        expect(notifyKeep({})).toBe(20);
+        expect(notifyKeep({ keep: 500 })).toBe(100);
+        expect(notifyKeep({ keep: 0 })).toBe(1);
+        expect(notifyStateId({ stateId: '  ' })).toBe(DEFAULT_NOTIFY_ID);
+    });
+    it('says how long ago', () => {
+        const now = new Date(2026, 11, 20, 12, 0).getTime();
+        expect(notifyTime(now - 20_000, now)).toBe('gerade eben');
+        expect(notifyTime(now - 5 * 60000, now)).toBe('vor 5 Min.');
+        expect(notifyTime(now - 3 * 3600000, now)).toBe('vor 3 Std.');
+        expect(notifyTime(new Date(2026, 11, 19, 18, 5).getTime(), now)).toBe('gestern 18:05');
+        expect(notifyTime(new Date(2026, 11, 2, 8, 30).getTime(), now)).toBe('2.12. 08:30');
+    });
+    it('fills the datapoint into the helper script', () => {
+        const s = notifyScript('0_userdata.0.haus.nachrichten');
+        expect(s).toContain("const VIS3D_NOTIFY_ID = '0_userdata.0.haus.nachrichten';");
+        expect(s).toContain('function vis3dNotify(msg)');
+        // the script must be valid JavaScript
+        expect(() => new Function(s)).not.toThrow();
+    });
+});

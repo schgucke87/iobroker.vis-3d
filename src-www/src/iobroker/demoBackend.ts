@@ -4,6 +4,7 @@ import type { Backend, DatapointInfo, EnumInfo, HistoryOptions, InstanceInfo, St
 import { DemoRobot, demoRobotStates } from './demoRobot';
 import { DEMO_PLAYERS, DemoPlayer, demoLmsQuery, demoPlayerStates } from './demoPlayer';
 import { DemoUnraid, demoUnraidStates } from './demoUnraid';
+import { DEMO_NOTIFY_ID, demoNextNotification, demoNotifications } from './demoNotifications';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
 /**
@@ -162,6 +163,8 @@ const POINTS: DemoPoint[] = [
     ...demoRobotStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write, ...(r.states ? { states: r.states } : {}) })),
     ...demoPlayerStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write })),
     // an Unraid server shaped like the unraid adapter's (see demoUnraid)
+    // notifications as the vis-3d helper script keeps them
+    P('', 'vis-3d Benachrichtigungen', 'json', 'string', demoNotifications(), '', '', { id: DEMO_NOTIFY_ID, write: true }),
     ...demoUnraidStates().map(r => P('', r.name, r.role, r.type, r.val, '', '', { id: r.id, write: !!r.write, ...(r.unit ? { unit: r.unit } : {}) })),
     ...INSTANCES.flatMap(i => [
         P('', `${i.name} läuft`, 'indicator.state', 'boolean', i.alive, '', '', { id: `system.adapter.${i.id}.alive`, write: false, age: i.alive ? 60 * 48 : 40 }),
@@ -230,6 +233,7 @@ export class DemoBackend implements Backend {
         this.meters();
         this.weather();
         setInterval(() => this.drift(), 4000);
+        setTimeout(() => this.set(DEMO_NOTIFY_ID, demoNextNotification(this.states.get(DEMO_NOTIFY_ID)?.val)), 25000);
         this.robot = new DemoRobot(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
         this.unraid = new DemoUnraid(id => this.states.get(id)?.val, (id, val) => this.set(id, val));
         this.players = DEMO_PLAYERS.map(d => new DemoPlayer(d, id => this.states.get(id)?.val, (id, val) => this.set(id, val)));
