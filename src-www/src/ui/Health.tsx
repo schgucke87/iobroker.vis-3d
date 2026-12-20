@@ -9,7 +9,7 @@ import {
     pruneAcks,
     solvedAcks,
     type HealthAcks,
-    DEFAULT_BATTERY_LIMIT, kindDelay, kindEnabled, MAX_DELAY_MIN, SOURCE_PROBLEM, healthProblems, healthSources, planSources, problemMatcher, PROBLEM_GROUPS, sinceText,
+    DEFAULT_BATTERY_LIMIT, kindDelay, kindEnabled, MAX_DELAY_MIN, SOURCE_PROBLEM, healthOptions, healthProblems, healthSources, planSources, problemMatcher, PROBLEM_GROUPS, sinceText,
     type HealthSource,
     type Problem,
     type ProblemKind,
@@ -19,8 +19,6 @@ import {
 import { useEditor } from '../model/store';
 import { planCovers, planMutes, REPORTING_KINDS } from '../model/systemPlan';
 import { usePlan, usePlanLoader } from './planStore';
-import { dreameDevice, robotErrorId } from '../model/robot';
-import { energySocIds } from '../model/energy';
 import type { HealthSettings, Project } from '../model/types';
 import { saveProjectChange } from '../storage/projectEdit';
 
@@ -154,21 +152,6 @@ const NO_SETTINGS: HealthSettings = {};
 const NO_KEYS: string[] = [];
 export const healthEnabled = (p: Project) => healthSettings(p).enabled !== false;
 
-/** Robots and batteries of the project that are not device batteries. */
-function projectOptions(p: Project) {
-    const robots: { statusId: string; errorId?: string; title: string; dreame?: boolean }[] = [];
-    const exclude: string[] = [];
-    exclude.push(...energySocIds(p.style?.energy));
-    for (const f of p.floors)
-        for (const o of Object.values(f.objects))
-            for (const b of o.behaviors ?? []) {
-                if (b.type !== 'robot') continue;
-                if (b.statusId) robots.push({ statusId: b.statusId, errorId: robotErrorId(b), title: o.name || 'Saugroboter', dreame: !!dreameDevice(b.statusId) });
-                if (b.batteryId) exclude.push(b.batteryId);
-            }
-    return { robots, exclude };
-}
-
 // loaded on demand: the plan brings the menu designer's property fields with it
 const SystemPlanView = lazy(() => import('./SystemPlan').then(m => ({ default: m.SystemPlanView })));
 
@@ -222,7 +205,7 @@ export function HealthMonitor() {
         };
     }, [backend, enabled]);
 
-    const optionsKey = JSON.stringify(projectOptions(project));
+    const optionsKey = JSON.stringify(healthOptions(project));
     const planKey = JSON.stringify(
         (plan?.pages ?? []).flatMap(pg => pg.nodes).filter(n => (n.kind === 'device' || n.kind === 'host') && n.stateId).map(n => ({ kind: n.kind, stateId: n.stateId, invert: n.invert, label: n.label, noReport: n.noReport })),
     );
@@ -270,8 +253,9 @@ export function HealthMonitor() {
         };
     }, [sources, settingsKey, datapoints]);
 
-    // problems as notifications: each occurrence once (the adapter drops what another screen already sent)
-    const notifyOn = enabled && healthSettings(project).notify !== false;
+    // problems as notifications: with ioBroker the adapter process watches and sends them itself
+    // (also with no screen open); only the demo, which has no adapter, sends them from here
+    const notifyOn = enabled && healthSettings(project).notify !== false && backend?.kind === 'demo';
     const notifySolved = !!healthSettings(project).notifySolved;
     useEffect(() => {
         const sendTo = backend?.sendTo?.bind(backend);
@@ -664,8 +648,9 @@ export function HealthSettingsPanel() {
                         </label>
                     )}
                     <div className="hint-small">
-                        Jedes Problem einmal, auch wenn mehrere Bildschirme offen sind. Für ein einzelnes Gerät, einen Adapter oder eine Gruppe abschalten: im Systemplan den
-                        Knoten wählen und „Benachrichtigen“ ausschalten. Alle Benachrichtigungen lassen sich in der Glocke abschalten.
+                        Die vis-3d-Instanz überwacht den Systemstatus selbst und meldet jedes Problem einmal – auch wenn kein Bildschirm offen ist. Für ein einzelnes
+                        Gerät, einen Adapter oder eine Gruppe abschalten: im Systemplan den Knoten wählen und „Benachrichtigen“ ausschalten. Alle Benachrichtigungen
+                        lassen sich in der Glocke abschalten.
                     </div>
                     <h4 className="sub-head">Melden</h4>
                     {PROBLEM_GROUPS.map(g => (

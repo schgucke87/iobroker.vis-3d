@@ -1,6 +1,6 @@
 {
   "name": "iobroker.vis-3d",
-  "version": "0.77.0",
+  "version": "0.78.0",
   "description": "3D-Visualisierung für ioBroker mit Wand-Editor, Modell-Import und datenpunktgesteuerten Objekten",
   "author": "schgucke87",
   "license": "MIT",
@@ -31,7 +31,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "build": "tsc --noEmit -p tsconfig.json && vite build && vite build -c vite.server.config.ts",
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json",

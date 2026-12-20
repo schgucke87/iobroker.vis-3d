@@ -4,3 +4,4 @@ www/
 *.log
 .idea/
 .vscode/
+lib/status-core.cjs

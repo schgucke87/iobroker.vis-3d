@@ -12,10 +12,14 @@
  * Pictures and videos (a file on this server, a Buffer, base64, an http(s) address or a
  * camera of the cameras adapter) are copied into the instance's file storage, where the
  * browser loads them from the web adapter; they are deleted when their message drops out.
+ *
+ * It also watches the system status (lib/statusWatcher.cjs) and sends its problems as
+ * notifications, also when no vis-3d screen is open.
  */
 const fs = require('node:fs');
 const utils = require('@iobroker/adapter-core');
 const N = require('./lib/notifications.cjs');
+const { StatusWatcher } = require('./lib/statusWatcher.cjs');
 
 /** The list written by the helper script of vis-3d 0.75.0 (taken over once). */
 const HELPER_LIST = '0_userdata.0.vis3d.notifications';
@@ -45,6 +49,8 @@ class Vis3d extends utils.Adapter {
         await this.ensureObjects();
         await this.subscribeStatesAsync('notifications.*');
         await this.takeOverHelperList().catch(e => this.log.warn(`Übernahme der alten Benachrichtigungen: ${e.message ?? e}`));
+        this.watcher = new StatusWatcher(this, msg => this.notify(msg));
+        await this.watcher.start().catch(e => this.log.warn(`Systemstatus: ${e.message ?? e}`));
         this.log.info('bereit – Benachrichtigungen mit sendTo(\'' + this.namespace + '\', \'notify\', …)');
     }
 
@@ -138,7 +144,8 @@ class Vis3d extends utils.Adapter {
         const { message, media, dedupe, since } = N.normalizeMessage(raw);
         if (dedupe) {
             const seen = N.markSent(this.sent, dedupe, since);
-            if (seen !== 'new') {
+            if (seen === 'duplicate') return { result: seen };
+            if (seen === 'old') {
                 await this.saveSent();
                 return { result: seen };
             }
@@ -225,6 +232,11 @@ class Vis3d extends utils.Adapter {
     }
 
     async onStateChange(id, state) {
+        // a datapoint the system status watches
+        if (!id.startsWith(`${this.namespace}.`)) {
+            this.watcher?.onStateChange(id, state);
+            return;
+        }
         if (!state || state.ack) return;
         const own = id.slice(this.namespace.length + 1);
         try {
@@ -249,7 +261,11 @@ class Vis3d extends utils.Adapter {
     }
 
     onUnload(cb) {
-        cb();
+        try {
+            this.watcher?.stop();
+        } finally {
+            cb();
+        }
     }
 }
 

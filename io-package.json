@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.77.0",
+    "version": "0.78.0",
     "news": {
+      "0.78.0": {
+        "en": "System status in the adapter: the vis-3d instance watches the system status itself (same rules as the display) and reports problems also when no screen is open",
+        "de": "Systemstatus im Adapter: die vis-3d-Instanz überwacht den Systemstatus selbst (gleiche Regeln wie die Anzeige) und meldet Probleme auch, wenn kein Bildschirm offen ist"
+      },
       "0.77.0": {
         "en": "Notifications: can be switched off globally in the bell menu; system status problems are sent as notifications (once per occurrence, optionally also when solved), can be muted per device/adapter/group in the system plan",
         "de": "Benachrichtigungen: global abschaltbar im Glocken-Menü; Systemstatus-Probleme kommen als Benachrichtigung (einmal je Auftreten, optional auch „wieder in Ordnung“), pro Gerät/Adapter/Gruppe im Systemplan abschaltbar"
@@ -78,10 +82,6 @@
       "0.68.3": {
         "en": "Floors widget: optional two columns from 2 cells width",
         "de": "Stockwerke-Widget: optional zweispaltig ab 2 Zellen Breite"
-      },
-      "0.68.2": {
-        "en": "Appliances: running animation also with reduced motion (Windows: animation effects off) – calmer instead of none",
-        "de": "Haushaltsgeräte: Laufanimation auch bei „weniger Bewegung“ (Windows: Animationseffekte aus) – ruhiger statt gar nicht"
       }
     },
     "titleLang": {

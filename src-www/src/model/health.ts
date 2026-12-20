@@ -2,7 +2,9 @@ import type { DatapointInfo, InstanceInfo, StateInfo, StateValue } from '../iobr
 import { isTruthy } from '../iobroker/backend';
 import { dreameDevice, robotFaultText, robotStatusText } from './robot';
 import { unraidInstances, unraidProblems, unraidProblemSource, unraidServer } from './unraid';
-import type { HealthSettings } from './types';
+import type { HealthSettings, Project } from './types';
+import { energySocIds } from './energy';
+import { robotErrorId } from './robot';
 
 /**
  * System status: finds the datapoints that tell about problems in the smart
@@ -433,3 +435,18 @@ export function hiddenLabel(settings: HealthSettings, key: string): string {
 }
 
 const PROBLEM_KIND_LABELS: Record<string, string> = { adapter: 'Adapter', offline: 'Nicht erreichbar', battery: 'Batterie', error: 'Gerätefehler', connection: 'Verbindung' };
+
+/** Robots and batteries of the project that are not device batteries (energy storage, robots). */
+export function healthOptions(p: Project) {
+    const robots: { statusId: string; errorId?: string; title: string; dreame?: boolean }[] = [];
+    const exclude: string[] = [];
+    exclude.push(...energySocIds(p.style?.energy));
+    for (const f of p.floors ?? [])
+        for (const o of Object.values(f.objects ?? {}))
+            for (const b of o.behaviors ?? []) {
+                if (b.type !== 'robot') continue;
+                if (b.statusId) robots.push({ statusId: b.statusId, errorId: robotErrorId(b), title: o.name || 'Saugroboter', dreame: !!dreameDevice(b.statusId) });
+                if (b.batteryId) exclude.push(b.batteryId);
+            }
+    return { robots, exclude };
+}

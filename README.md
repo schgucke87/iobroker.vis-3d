@@ -545,12 +545,14 @@ Bis 50 MB je Datei. Klappt ein Bild nicht, kommt die Nachricht trotzdem (mit War
 `vis-3d.0.notifications.list` (höchstens 100). Welche Nachrichten ein Gerät schon gesehen hat, merkt sich jedes Gerät
 selbst; **Leeren** in der Liste löscht den Verlauf für alle.
 
-**Systemstatus als Benachrichtigung:** Neue Probleme (Adapter gestoppt, Gerät offline, Batterie schwach, Gerätefehler)
-kommen automatisch als Benachrichtigung – jedes Auftreten einmal, auch wenn mehrere Bildschirme offen sind; Probleme, die schon
-vor dem ersten Start der Instanz bestanden, werden nicht nachgeschickt. Gestaltung → Systemstatus: „Neue Probleme als
+**Systemstatus als Benachrichtigung:** Die vis-3d-Instanz überwacht den Systemstatus selbst – mit denselben Regeln wie die
+Anzeige (Arten, Wartezeiten, ausgeblendete und quittierte Probleme, Systemplan) – und schickt neue Probleme (Adapter gestoppt,
+Gerät offline, Batterie schwach, Gerätefehler) als Benachrichtigung, **auch wenn kein Bildschirm offen ist**. Jedes Auftreten
+kommt einmal; Probleme, die schon vor dem ersten Start der Instanz bestanden, werden nicht nachgeschickt. Gestaltung → Systemstatus: „Neue Probleme als
 Benachrichtigung“ (Standard an) und „Auch melden, wenn ein Problem behoben ist“ (Standard aus). Für ein einzelnes Gerät, einen
 Adapter, eine Gerätegruppe oder einen Host: im **Systemplan** den Knoten wählen und **„Benachrichtigen“** ausschalten.
-Die Meldungen schickt ein geöffneter vis-3d-Bildschirm (der Systemstatus wird im Browser ausgewertet).
+Einstellungen und Systemplan liest die Instanz jede Minute neu ein, neue Geräte/Datenpunkte spätestens nach 30 Minuten
+(oder sofort nach einem Neustart der Instanz).
 
 **Alle Benachrichtigungen abschalten:** im Glocken-Menü der Schalter **An/Aus** (gilt für alle Geräte und alle Absender;
 Datenpunkt `vis-3d.0.notifications.enabled`) – solange er aus ist, werden neue Nachrichten verworfen.
@@ -660,6 +662,9 @@ src-www/src/
   assets/     eingebaute Modelle, Import (Loader, Normalisierung, GLB-Export, Vorschaubilder), Asset-Speicher (IndexedDB)
   iobroker/   Backend-Schnittstelle, Websocket-Verbindung (socket-client), Demo-Datenpunkte, Live-Werte
   storage/    Persistenz (ioBroker-Dateisystem bzw. Browser)
+  server/     Systemstatus für den Adapter-Prozess (gebaut nach lib/status-core.cjs)
+main.cjs      Adapter-Prozess: Benachrichtigungen (sendTo), Systemstatus-Überwachung
+lib/          notifications.cjs, statusWatcher.cjs und die gebaute status-core.cjs
 ```
 
 Wände werden parametrisch als Graph gespeichert (Knoten + Wände mit Stärke, Höhe und Öffnungen). Alle Geometrie – Gehrungen, Raumpolygone, 3D-Meshes – wird daraus abgeleitet.
