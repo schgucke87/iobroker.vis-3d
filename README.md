@@ -505,7 +505,8 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   und klappt dann in die Explosionsansicht auf
 - **🔔 Benachrichtigungen** aus eigenen Skripten (siehe unten): Glocke oben in der Ansicht und auf der Startseite mit
   Zahl der ungelesenen Nachrichten, Verlauf der letzten Nachrichten (Länge einstellbar), Fotos (antippen = groß) und Videos
-  (spielen stumm in Endlosschleife, Ton über die Steuerleiste),
+  (spielen stumm in Endlosschleife, Ton über die Steuerleiste); auf dem Smartphone fast bildschirmfüllend; ein Tipp auf eine
+  Push-Benachrichtigung öffnet vis-3d direkt mit der Liste,
   neue Nachrichten werden kurz eingeblendet
 
 ## Benachrichtigungen aus Skripten

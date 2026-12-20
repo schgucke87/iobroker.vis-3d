@@ -81,7 +81,8 @@ export function NotificationMonitor() {
         // opened from a push (sw.js): #benachrichtigungen; vis-3d already open: a message of the service worker
         if (location.hash === '#benachrichtigungen') {
             history.replaceState(null, '', location.pathname + location.search);
-            setTimeout(openList, 600);
+            // at once: the list does not wait for the 3D house
+            requestAnimationFrame(openList);
         }
         const onMessage = (e: MessageEvent) => (e.data as { type?: string })?.type === 'vis3d-open-notifications' && openList();
         navigator.serviceWorker?.addEventListener('message', onMessage);

@@ -2108,3 +2108,22 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .push-device { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; }
 .push-device > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .push-device small { color: var(--muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* phones: the list nearly full screen (also in landscape) */
+@media (max-width: 600px), (max-height: 500px) {
+    .notify-panel {
+        left: 8px !important;
+        right: 8px;
+        top: calc(8px + env(safe-area-inset-top, 0px)) !important;
+        bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+        width: auto;
+        max-height: none;
+        border-radius: 14px;
+    }
+    .notify-panel .notify-list { flex: 1; }
+    .notify-panel header { padding: 12px 14px; }
+    .notify-panel header strong { font-size: 16px; }
+    .notify-panel header button { min-height: 36px; }
+    .notify-picture img { max-height: 40vh; }
+    .notify-video { max-height: 45vh; }
+}
