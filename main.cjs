@@ -13,13 +13,15 @@
  * camera of the cameras adapter) are copied into the instance's file storage, where the
  * browser loads them from the web adapter; they are deleted when their message drops out.
  *
- * It also watches the system status (lib/statusWatcher.cjs) and sends its problems as
+ * Every message also goes out as Web Push to the devices that switched push on in
+ * vis-3d (lib/push.cjs). It also watches the system status (lib/statusWatcher.cjs) and sends its problems as
  * notifications, also when no vis-3d screen is open.
  */
 const fs = require('node:fs');
 const utils = require('@iobroker/adapter-core');
 const N = require('./lib/notifications.cjs');
 const { StatusWatcher } = require('./lib/statusWatcher.cjs');
+const { Push, deviceId } = require('./lib/push.cjs');
 
 /** The list written by the helper script of vis-3d 0.75.0 (taken over once). */
 const HELPER_LIST = '0_userdata.0.vis3d.notifications';
@@ -49,6 +51,11 @@ class Vis3d extends utils.Adapter {
         await this.ensureObjects();
         await this.subscribeStatesAsync('notifications.*');
         await this.takeOverHelperList().catch(e => this.log.warn(`Übernahme der alten Benachrichtigungen: ${e.message ?? e}`));
+        this.push = new Push(this, utils.getAbsoluteInstanceDataDir(this));
+        await this.push.init().catch(e => {
+            this.log.warn(`Push nicht verfügbar: ${e.message ?? e}`);
+            this.push = null;
+        });
         this.watcher = new StatusWatcher(this, msg => this.notify(msg));
         await this.watcher.start().catch(e => this.log.warn(`Systemstatus: ${e.message ?? e}`));
         this.log.info('bereit – Benachrichtigungen mit sendTo(\'' + this.namespace + '\', \'notify\', …)');
@@ -79,6 +86,12 @@ class Vis3d extends utils.Adapter {
         await this.setObjectNotExistsAsync('notifications.sent', {
             type: 'state',
             common: { name: { en: 'Keys of notifications sent once', de: 'Schlüssel einmalig gesendeter Benachrichtigungen' }, type: 'string', role: 'json', read: true, write: false, def: '' },
+            native: {},
+        });
+        await this.setObjectNotExistsAsync('push', { type: 'channel', common: { name: { en: 'Push to devices', de: 'Push an Geräte' } }, native: {} });
+        await this.setObjectNotExistsAsync('push.devices', {
+            type: 'state',
+            common: { name: { en: 'Devices with push', de: 'Geräte mit Push' }, type: 'number', role: 'value', read: true, write: false, def: 0 },
             native: {},
         });
         const list = await this.getStateAsync(this.listId);
@@ -165,6 +178,8 @@ class Vis3d extends utils.Adapter {
         }
         await this.change(list => [entry, ...list]);
         if (dedupe) await this.saveSent();
+        // to the phones and tablets (in the background: the answer does not wait for the push services)
+        if (this.push) void this.push.send(entry).catch(e => this.log.warn(`Push: ${e.message ?? e}`));
         for (const w of warnings) this.log.warn(`Benachrichtigung ${entry.title || entry.text || id}: ${w}`);
         return { result: 'ok', id, ...(warnings.length ? { warnings } : {}) };
     }
@@ -223,12 +238,36 @@ class Vis3d extends utils.Adapter {
         try {
             if (obj.command === 'notify' || obj.command === 'send') res = await this.notify(obj.message);
             else if (obj.command === 'clear') res = await this.clear();
+            else if (obj.command.startsWith('push')) res = await this.onPushCommand(obj.command, obj.message);
             else res = { error: `Unbekannter Befehl "${obj.command}" (notify, clear)` };
         } catch (e) {
             res = { error: e.message ?? String(e) };
             this.log.warn(`sendTo ${obj.command}: ${res.error}`);
         }
         if (obj.callback) this.sendTo(obj.from, obj.command, res, obj.callback);
+    }
+
+    /** Devices signing up for push (from vis-3d's bell). */
+    async onPushCommand(command, msg) {
+        if (!this.push) return { error: 'Push ist auf diesem ioBroker nicht verfügbar (siehe Log)' };
+        switch (command) {
+            case 'pushKey':
+                return { publicKey: this.push.publicKey };
+            case 'pushSubscribe':
+                return this.push.subscribe(msg);
+            case 'pushUnsubscribe':
+                return this.push.unsubscribe(msg);
+            case 'pushList':
+                return { devices: this.push.list() };
+            case 'pushTest': {
+                const id = msg?.id ?? (msg?.endpoint ? deviceId(msg.endpoint) : undefined);
+                if (!id) return { error: 'Welches Gerät? (id oder endpoint)' };
+                const r = await this.push.send({ id: `test${Date.now()}`, ts: Date.now(), title: 'vis-3d', text: 'Push funktioniert ✓', icon: '🔔' }, id);
+                return r.sent ? { result: 'ok' } : { error: r.failed ? 'Der Push-Dienst hat die Nachricht abgelehnt (siehe Log)' : 'Gerät nicht angemeldet' };
+            }
+            default:
+                return { error: `Unbekannter Befehl "${command}"` };
+        }
     }
 
     async onStateChange(id, state) {

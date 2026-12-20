@@ -1,6 +1,6 @@
 {
   "name": "iobroker.vis-3d",
-  "version": "0.78.0",
+  "version": "0.79.0",
   "description": "3D-Visualisierung für ioBroker mit Wand-Editor, Modell-Import und datenpunktgesteuerten Objekten",
   "author": "schgucke87",
   "license": "MIT",
@@ -60,6 +60,7 @@
     "zustand": "^5.1.0"
   },
   "dependencies": {
-    "@iobroker/adapter-core": "^3.5.0"
+    "@iobroker/adapter-core": "^3.5.0",
+    "web-push": "^3.6.7"
   }
 }

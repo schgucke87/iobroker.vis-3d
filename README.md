@@ -554,6 +554,16 @@ Adapter, eine Gerätegruppe oder einen Host: im **Systemplan** den Knoten wähle
 Einstellungen und Systemplan liest die Instanz jede Minute neu ein, neue Geräte/Datenpunkte spätestens nach 30 Minuten
 (oder sofort nach einem Neustart der Instanz).
 
+**📱 Push aufs Handy (auch bei geschlossener App):** im Glocken-Menü unter **„Push auf diesem Gerät“** einschalten – der
+Browser fragt dann nach der Erlaubnis. Pro Gerät wählbar: alle Nachrichten, nur Warnungen und Alarme oder nur Alarme; **Test**
+schickt eine Probe-Nachricht. Alarme bleiben stehen, bis man sie wegwischt; ein Tipp öffnet vis-3d mit der Liste. Die
+angemeldeten Geräte stehen unter Gestaltung → Benachrichtigungen (dort auch entfernen). Voraussetzungen:
+
+- vis-3d über **HTTPS** aufrufen (Web-Adapter mit Zertifikat, Reverse-Proxy oder ioBroker.pro) – Browser erlauben Push nur dort
+- **iPhone/iPad:** ab iOS 16.4 und nur für die als App installierte vis-3d (Safari → Teilen → „Zum Home-Bildschirm“)
+- der ioBroker-Server braucht **Internet**: er schickt über die Push-Dienste von Apple, Google bzw. Mozilla (Web Push mit
+  eigenen VAPID-Schlüsseln, die nur im Datenordner der Instanz liegen); Bilder lädt das Handy über die vis-3d-Adresse nach
+
 **Alle Benachrichtigungen abschalten:** im Glocken-Menü der Schalter **An/Aus** (gilt für alle Geräte und alle Absender;
 Datenpunkt `vis-3d.0.notifications.enabled`) – solange er aus ist, werden neue Nachrichten verworfen.
 

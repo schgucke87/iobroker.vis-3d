@@ -4,7 +4,7 @@
  * ioBroker is briefly unreachable. Live data (socket.io), the ioBroker
  * libraries and project files are never cached.
  */
-const CACHE = 'vis3d-v2';
+const CACHE = 'vis3d-v3';
 const scopePath = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -49,5 +49,50 @@ self.addEventListener('fetch', event => {
                 return res;
             })
             .catch(() => caches.match(req, { ignoreSearch: true }).then(hit => hit || caches.match(scopePath + 'index.html'))),
+    );
+});
+
+/*
+ * Web Push from the vis-3d adapter (lib/push.cjs): shown by the operating system,
+ * also when vis-3d is closed. A tap opens vis-3d with the bell's list.
+ */
+self.addEventListener('push', event => {
+    let m = {};
+    try {
+        m = event.data ? event.data.json() : {};
+    } catch {
+        m = { title: 'vis-3d', body: event.data ? event.data.text() : '' };
+    }
+    const abs = p => (typeof p === 'string' && p ? new URL(p, self.location.origin).href : undefined);
+    const options = {
+        body: m.body || '',
+        icon: scopePath + 'icons/icon-192.png',
+        badge: scopePath + 'icons/icon-192.png',
+        tag: m.id || undefined,
+        timestamp: m.ts || Date.now(),
+        // an alarm stays until it is swiped away
+        requireInteraction: m.level === 'alarm',
+        renotify: m.level === 'alarm',
+        data: { url: scopePath + 'index.html#benachrichtigungen', link: m.url },
+    };
+    const image = abs(m.image);
+    if (image) options.image = image;
+    event.waitUntil(self.registration.showNotification(m.title || 'vis-3d', options));
+});
+
+self.addEventListener('notificationclick', event => {
+    event.notification.close();
+    const target = new URL(event.notification.data?.url || scopePath + 'index.html', self.location.origin).href;
+    event.waitUntil(
+        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+            // vis-3d open already: to the front, with the list
+            for (const c of list) {
+                if (new URL(c.url).pathname.startsWith(scopePath) && 'focus' in c) {
+                    c.postMessage({ type: 'vis3d-open-notifications' });
+                    return c.focus();
+                }
+            }
+            return self.clients.openWindow(target);
+        }),
     );
 });

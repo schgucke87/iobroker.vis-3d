@@ -60,4 +60,14 @@ describe('adapter notifications', () => {
         expect(N.parseSent('kaputt')).toEqual({ start: 0, keys: [] });
         expect(N.normalizeMessage({ text: 'x', dedupe: 'k', since: 5 })).toMatchObject({ dedupe: 'k', since: 5 });
     });
+    it('builds a short push from a message', () => {
+        const P = createRequire(import.meta.url)('../../../lib/push.cjs');
+        const out = P.pushPayload({ id: 'a', ts: 5, title: 'Haustür', text: 'x'.repeat(3000), level: 'warn', icon: '🔔', image: '/vis-3d.0/notifications/a.jpg' });
+        expect(out).toMatchObject({ id: 'a', title: '🔔 Haustür', level: 'warn', image: '/vis-3d.0/notifications/a.jpg', ts: 5 });
+        expect(out.body).toHaveLength(1000);
+        // data: pictures are too big for a push; a video only as a hint
+        expect(P.pushPayload({ id: 'b', ts: 1, image: 'data:image/png;base64,AAAA', video: '/v.mp4', level: 'alarm' })).toEqual({ id: 'b', ts: 1, title: 'Alarm', body: '🎬 Video', level: 'alarm' });
+        expect(P.deviceId('https://fcm.googleapis.com/x')).toMatch(/^[0-9a-f]{16}$/);
+    });
 });
+

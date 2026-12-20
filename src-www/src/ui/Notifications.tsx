@@ -19,6 +19,7 @@ import {
     type NotificationSettings,
 } from '../model/notifications';
 import { bodyPortal } from './bodyPortal';
+import { PushDeviceList, PushSection, refreshPush } from './PushSettings';
 
 const SEEN_KEY = 'vis3d.notify.seen';
 const readSeen = () => {
@@ -68,6 +69,24 @@ export function NotificationMonitor() {
     const n = useNotifications();
     const id = n?.id;
     const onId = n?.onId;
+    // push: the sign-up kept up to date; a tap on a push opens the list
+    const enabled = !!n;
+    useEffect(() => {
+        if (!enabled) return;
+        void refreshPush();
+        const openList = () => {
+            const bell = document.querySelector('.notify-bell');
+            useNotify.setState({ open: bell?.getBoundingClientRect() ?? new DOMRect(12, 12, 0, 36), toast: null });
+        };
+        // opened from a push (sw.js): #benachrichtigungen; vis-3d already open: a message of the service worker
+        if (location.hash === '#benachrichtigungen') {
+            history.replaceState(null, '', location.pathname + location.search);
+            setTimeout(openList, 600);
+        }
+        const onMessage = (e: MessageEvent) => (e.data as { type?: string })?.type === 'vis3d-open-notifications' && openList();
+        navigator.serviceWorker?.addEventListener('message', onMessage);
+        return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+    }, [enabled]);
     useEffect(() => {
         setExtraSubscriptions(id && onId ? [id, onId] : [], 'notify');
         return () => setExtraSubscriptions([], 'notify');
@@ -193,6 +212,7 @@ function NotificationPanel() {
                         n.list.map(m => <NotificationRow key={m.id} m={m} unread={m.ts > seenBefore} />)
                     )}
                 </div>
+                <PushSection />
             </div>
         </div>,
     );
@@ -347,6 +367,7 @@ export function NotificationSettingsPanel() {
                 <button onClick={() => setShow(!show)}>{show ? 'Beispiele ausblenden' : 'Beispiele zeigen'}</button>
             </div>
             {show && <textarea className="notify-script" readOnly value={NOTIFY_EXAMPLE} rows={11} onFocus={e => e.currentTarget.select()} />}
+            <PushDeviceList />
         </div>
     );
 }
