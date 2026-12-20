@@ -248,7 +248,7 @@ function NotificationRow({ m, compact, unread }: { m: Notification; unread?: boo
                         <img src={m.image} alt={m.title || 'Bild'} loading="lazy" />
                     </button>
                 )}
-                {m.video && !compact && <video className="notify-video" src={m.video} controls preload="metadata" playsInline />}
+                {m.video && !compact && <LoopVideo src={m.video} />}
                 {m.video && compact && <span className="notify-text">🎬 Video</span>}
                 {m.url && !compact && (
                     <a className="notify-link" href={m.url} target="_blank" rel="noopener noreferrer">
@@ -258,6 +258,29 @@ function NotificationRow({ m, compact, unread }: { m: Notification; unread?: boo
             </div>
         </div>
     );
+}
+
+/**
+ * A message's video: plays by itself, over and over – muted, as browsers only start
+ * videos on their own without sound (the controls turn it on). Only while it is in
+ * view, so a long list does not keep a phone busy.
+ */
+function LoopVideo({ src }: { src: string }) {
+    const ref = useRef<HTMLVideoElement>(null);
+    useEffect(() => {
+        const v = ref.current;
+        if (!v) return;
+        // set before playing: React gives the muted attribute only as a property
+        v.muted = true;
+        if (typeof IntersectionObserver === 'undefined') return;
+        const io = new IntersectionObserver(([e]) => {
+            if (e.isIntersecting) void v.play().catch(() => undefined);
+            else v.pause();
+        });
+        io.observe(v);
+        return () => io.disconnect();
+    }, [src]);
+    return <video ref={ref} className="notify-video" src={src} autoPlay muted loop playsInline controls preload="auto" />;
 }
 
 /** A new message for a moment at the top; a tap opens the list. */

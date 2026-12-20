@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.79.2",
+    "version": "0.79.3",
     "news": {
+      "0.79.3": {
+        "en": "Videos in the notification list play automatically in a loop (muted, sound via the controls; only while visible)",
+        "de": "Videos in der Benachrichtigungsliste spielen automatisch in Endlosschleife (stumm, Ton über die Steuerleiste; nur solange sichtbar)"
+      },
       "0.79.2": {
         "en": "App icon: Android and browsers pick up the new logo (icon addresses with a fingerprint instead of an old cached copy)",
         "de": "App-Icon: Android und Browser übernehmen das neue Logo (Icon-Adressen mit Fingerabdruck statt altem Zwischenspeicher)"
@@ -78,10 +82,6 @@
       "0.70.0": {
         "en": "System plan: a link per node (e.g. a device's web interface, an instance's admin page), opens in a new tab",
         "de": "Systemplan: Link je Knoten (z. B. Webinterface eines Geräts, Admin-Seite einer Instanz), öffnet in neuem Tab"
-      },
-      "0.69.1": {
-        "en": "System status tile: no longer cut off (name and problem on two lines, 1×1 just the count); a robot shown by several objects is reported once",
-        "de": "Systemstatus-Kachel: nicht mehr abgeschnitten (Name und Fehler zweizeilig, 1×1 nur Anzahl); ein Saugroboter in mehreren Objekten wird nur einmal gemeldet"
       }
     },
     "titleLang": {
