@@ -11,8 +11,8 @@ def iso(x, y, z):
     # nearer points (larger x + z) lie lower on the screen: seen from the front, above
     return ((x - z) * C, -y + (x + z) * Sn)
 
-W, D, H = 1.5, 1.05, 0.42         # footprint (x, z) and storey height
-GAP = 0.78                       # air between the parts
+W, D, H = 2.1, 1.25, 0.42         # footprint (x, z) and storey height – wide, so the icon fills its square
+GAP = 0.42                       # air between the parts
 x0, x1, z0, z1 = -W / 2, W / 2, -D / 2, D / 2
 
 shapes = []                      # (kind, points-in-model, attrs)
@@ -46,7 +46,7 @@ def storey(y, plan, windows_z1, windows_x1, door=False):
     for zc in windows_x1:
         window_on_x1(y + 0.17, zc, 0.2, 0.18)
     if door:
-        face([(0.38, y, z1), (0.58, y, z1), (0.58, y + 0.32, z1), (0.38, y + 0.32, z1)], '#2d4f9e')
+        face([(0.5, y, z1), (0.7, y, z1), (0.7, y + 0.32, z1), (0.5, y + 0.32, z1)], '#2d4f9e')
 
 def roof(y):
     ov, ridge = 0.1, 0.62
@@ -64,7 +64,7 @@ def roof(y):
     face([(rx1, y, rz1), (rx1, y + ridge, 0), (rx1, y + ridge + 0.06, 0), (rx1, y + 0.06, rz1)], '#9b3a27')
     face([(rx1, y, rz0), (rx1, y + ridge, 0), (rx1, y + ridge + 0.06, 0), (rx1, y + 0.06, rz0)], '#9b3a27')
     # chimney on the front slope
-    cx, cz, cw = -0.42, 0.18, 0.14
+    cx, cz, cw = -0.62, 0.18, 0.14
     base = y + ridge * (1 - (cz + cw) / rz1) - 0.02
     top = base + 0.3
     face([(cx, base, cz + cw), (cx + cw, base, cz + cw), (cx + cw, top, cz + cw), (cx, top, cz + cw)], '#f4f6fb')
@@ -80,15 +80,15 @@ y0 = 0.0
 y1 = y0 + H + GAP
 y2 = y1 + H + GAP
 guides([(y0 + H, y1), (y1 + H, y2)])
-storey(y0, [((-0.05, z0), (-0.05, z1)), ((-0.05, 0.08), (x1, 0.08))], [-0.45], [-0.25, 0.25], door=True)
-storey(y1, [((0.2, z0), (0.2, z1)), ((x0, -0.08), (0.2, -0.08))], [-0.45, 0.0], [-0.25, 0.25])
+storey(y0, [((0.05, z0), (0.05, z1)), ((0.05, 0.08), (x1, 0.08))], [-0.7, -0.25], [-0.3, 0.3], door=True)
+storey(y1, [((0.3, z0), (0.3, z1)), ((x0, -0.08), (0.3, -0.08))], [-0.7, -0.25, 0.6], [-0.3, 0.3])
 roof(y2)
 
 def render(maskable=False):
     pts = [iso(*p) for kind, ps, _ in shapes for p in ps]
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     w, h = max(xs) - min(xs), max(ys) - min(ys)
-    box = 512 * (0.56 if maskable else 0.74)
+    box = 512 * (0.6 if maskable else 0.8)
     s = box / max(w, h)
     ox = 256 - (min(xs) + w / 2) * s
     oy = 256 - (min(ys) + h / 2) * s + (6 if not maskable else 4)

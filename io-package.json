@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.79.0",
+    "version": "0.79.1",
     "news": {
+      "0.79.1": {
+        "en": "New app logo: the house fills the icon better (wider, more compact), also at small sizes",
+        "de": "Neues App-Logo: das Haus füllt das Icon besser aus (breiter, kompakter), auch in kleinen Größen"
+      },
       "0.79.0": {
         "en": "Push to phones: notifications as real Web Push (also with the app closed), switched on per device in the bell menu with level (all / warnings / alarms only) and test; needs HTTPS, on iPhone/iPad the installed app from iOS 16.4",
         "de": "Push aufs Handy: Benachrichtigungen als echtes Web-Push (auch bei geschlossener App), pro Gerät im Glocken-Menü einschaltbar mit Stufe (alle / Warnungen / nur Alarme) und Test; braucht HTTPS, auf iPhone/iPad die installierte App ab iOS 16.4"
@@ -78,10 +82,6 @@
       "0.69.0": {
         "en": "Emoji picker in all symbol fields (categories, search, recently used)",
         "de": "Emoji-Wähler in allen Symbol-Feldern (Kategorien, Suche, zuletzt verwendet)"
-      },
-      "0.68.4": {
-        "en": "Floors widget: own symbol per floor or no symbols",
-        "de": "Stockwerke-Widget: eigene Symbole je Stockwerk oder ohne Symbole"
       }
     },
     "titleLang": {
