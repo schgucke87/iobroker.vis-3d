@@ -119,11 +119,37 @@ def render(maskable=False):
 </defs>'''
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">\n%s\n%s\n%s\n</svg>\n' % (defs, bg, '\n'.join(out))
 
+def render_badge(size=96):
+    """Android's small notification icon (status bar, always-on display): only its shape counts –
+    the exploded house as a white silhouette on transparent ground. Shown at about 24 px, so the
+    parts float further apart than in the logo, and thin cuts mark the edges of the storeys."""
+    step, extra = H + GAP, 0.42
+    lift = lambda p: (p[0], p[1] + extra * min(2, int((p[1] + 1e-6) // step)), p[2])
+    polys = [[lift(p) for p in ps] for kind, ps, attrs in shapes if kind == 'poly' and not any(c in attrs for c in ('#ffd27a', '#2d4f9e', '#9b3a27'))]
+    pts = [iso(*p) for ps in polys for p in ps]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    s = size * 0.94 / max(w, h)
+    ox = size / 2 - (min(xs) + w / 2) * s
+    oy = size / 2 - (min(ys) + h / 2) * s
+    P = lambda p: (ox + iso(*p)[0] * s, oy + iso(*p)[1] * s)
+    fill = ['<polygon points="%s" fill="#fff"/>' % ' '.join('%.2f,%.2f' % P(p) for p in ps) for ps in polys]
+    # cuts: the front edges of each storey's top – a little 3D at that size
+    cut = []
+    for i in range(2):
+        top = i * step + H
+        for a, b in [((x0, top, z1), (x1, top, z1)), ((x1, top, z0), (x1, top, z1))]:
+            (ax, ay), (bx, by) = P(lift(a)), P(lift(b))
+            cut.append('<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="#000" stroke-width="%.2f" stroke-linecap="round"/>' % (ax, ay, bx, by, size * 0.045))
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d">\n<mask id="m"><rect width="%d" height="%d" fill="#000"/>\n%s\n%s\n</mask>\n'
+            '<rect width="%d" height="%d" fill="#fff" mask="url(#m)"/>\n</svg>\n') % (size, size, size, size, '\n'.join(fill), '\n'.join(cut), size, size)
+
 if __name__ == '__main__':
-    # usage: python3 scripts/logo.py  -> admin/vis-3d.svg, src-www/public/icons/logo.svg, logo-maskable.svg
+    # usage: python3 scripts/logo.py  -> admin/vis-3d.svg, src-www/public/icons/logo.svg, logo-maskable.svg, badge.svg
     import os
     root = os.path.join(os.path.dirname(__file__), '..')
     open(os.path.join(root, 'admin', 'vis-3d.svg'), 'w').write(render())
     open(os.path.join(root, 'src-www', 'public', 'icons', 'logo.svg'), 'w').write(render())
     open(os.path.join(root, 'src-www', 'public', 'icons', 'logo-maskable.svg'), 'w').write(render(maskable=True))
+    open(os.path.join(root, 'src-www', 'public', 'icons', 'badge.svg'), 'w').write(render_badge())
     print('logo written')

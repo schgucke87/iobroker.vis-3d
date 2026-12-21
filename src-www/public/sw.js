@@ -4,7 +4,9 @@
  * ioBroker is briefly unreachable. Live data (socket.io), the ioBroker
  * libraries and project files are never cached.
  */
-const CACHE = 'vis3d-v4';
+const CACHE = 'vis3d-v5';
+/** A mark for the app: "open the notification list" (see notificationclick). */
+const SIGNAL = 'vis3d-signal';
 const scopePath = new URL(self.registration.scope).pathname;
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -12,7 +14,7 @@ self.addEventListener('activate', event => {
     event.waitUntil(
         caches
             .keys()
-            .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+            .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== SIGNAL).map(k => caches.delete(k))))
             .then(() => self.clients.claim()),
     );
 });
@@ -67,7 +69,8 @@ self.addEventListener('push', event => {
     const options = {
         body: m.body || '',
         icon: scopePath + 'icons/icon-192.png',
-        badge: scopePath + 'icons/icon-192.png',
+        // Android's small icon (status bar, always-on display): only its shape counts – white on transparent
+        badge: scopePath + 'icons/badge-96.png',
         tag: m.id || undefined,
         timestamp: m.ts || Date.now(),
         // an alarm stays until it is swiped away
@@ -84,7 +87,16 @@ self.addEventListener('notificationclick', event => {
     event.notification.close();
     const target = new URL(event.notification.data?.url || scopePath + 'index.html', self.location.origin).href;
     event.waitUntil(
-        self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+        (async () => {
+            // the app looks for this mark when it comes to the front: a message to an app
+            // that Android keeps asleep in the background can get lost
+            try {
+                const c = await caches.open(SIGNAL);
+                await c.put(scopePath + '__open-notifications', new Response(String(Date.now())));
+            } catch {
+                /* the message below still tries */
+            }
+            const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
             // vis-3d open already: to the front, with the list
             for (const c of list) {
                 if (new URL(c.url).pathname.startsWith(scopePath) && 'focus' in c) {
@@ -93,6 +105,6 @@ self.addEventListener('notificationclick', event => {
                 }
             }
             return self.clients.openWindow(target);
-        }),
+        })(),
     );
 });

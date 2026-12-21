@@ -64,6 +64,21 @@ function useNotifications(): { list: Notification[]; settings: NotificationSetti
     return { list, settings, id, onId, on };
 }
 
+/** Whether a tap on a push left its mark (sw.js) in the last two minutes; the mark is used up. */
+async function takePushMark(): Promise<boolean> {
+    if (typeof caches === 'undefined') return false;
+    try {
+        const c = await caches.open('vis3d-signal');
+        const key = new URL('./__open-notifications', document.baseURI).href;
+        const res = await c.match(key);
+        if (!res) return false;
+        await c.delete(key);
+        return Date.now() - Number(await res.text()) < 2 * 60 * 1000;
+    } catch {
+        return false;
+    }
+}
+
 /** Subscribes the list and pops up new messages; mounted once by the view. */
 export function NotificationMonitor() {
     const n = useNotifications();
@@ -86,7 +101,19 @@ export function NotificationMonitor() {
         }
         const onMessage = (e: MessageEvent) => (e.data as { type?: string })?.type === 'vis3d-open-notifications' && openList();
         navigator.serviceWorker?.addEventListener('message', onMessage);
-        return () => navigator.serviceWorker?.removeEventListener('message', onMessage);
+        navigator.serviceWorker?.startMessages?.();
+        // the mark of a tap on a push (sw.js): found when the app comes to the front, also if
+        // Android kept it asleep and the message got lost
+        const checkMark = () => void takePushMark().then(found => found && openList());
+        checkMark();
+        const onVisible = () => document.visibilityState === 'visible' && checkMark();
+        document.addEventListener('visibilitychange', onVisible);
+        window.addEventListener('focus', checkMark);
+        return () => {
+            navigator.serviceWorker?.removeEventListener('message', onMessage);
+            document.removeEventListener('visibilitychange', onVisible);
+            window.removeEventListener('focus', checkMark);
+        };
     }, [enabled]);
     useEffect(() => {
         setExtraSubscriptions(id && onId ? [id, onId] : [], 'notify');
