@@ -2,8 +2,10 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { useEditor } from '../model/store';
 import type { Project } from '../model/types';
-import { setExtraSubscriptions, setStateValue, useConnection } from '../iobroker/connect';
+import { getBackend, setExtraSubscriptions, setStateValue, useConnection } from '../iobroker/connect';
+import { guessDeviceName } from '../model/push';
 import {
+    actionState,
     DEFAULT_NOTIFY_ID,
     DEFAULT_NOTIFY_KEEP,
     MAX_NOTIFY_KEEP,
@@ -11,6 +13,7 @@ import {
     notifyKeep,
     NOTIFY_EXAMPLE,
     notifyEnabledId,
+    notifyInstance,
     notifyStateId,
     notifyTime,
     parseNotifications,
@@ -31,7 +34,15 @@ const readSeen = () => {
 };
 
 /** Per device: when the bell was last looked at; the open panel; the message popping up. */
-const useNotify = create<{ seen: number; open: DOMRect | null; toast: Notification | null; picture: string | null }>(() => ({
+const useNotify = create<{
+    seen: number;
+    open: DOMRect | null;
+    toast: Notification | null;
+    picture: string | null;
+    /** What a quick action did (shown at its message). */
+    actionResult: { id: string; ok: boolean; text: string } | null;
+}>(() => ({
+    actionResult: null,
     seen: readSeen(),
     open: null,
     toast: null,
@@ -65,17 +76,24 @@ function useNotifications(): { list: Notification[]; settings: NotificationSetti
 }
 
 /** Whether a tap on a push left its mark (sw.js) in the last two minutes; the mark is used up. */
-async function takePushMark(): Promise<boolean> {
-    if (typeof caches === 'undefined') return false;
+async function takePushMark(): Promise<{ action: { id: string; action: number } | null } | null> {
+    if (typeof caches === 'undefined') return null;
     try {
         const c = await caches.open('vis3d-signal');
         const key = new URL('./__open-notifications', document.baseURI).href;
         const res = await c.match(key);
-        if (!res) return false;
+        if (!res) return null;
         await c.delete(key);
-        return Date.now() - Number(await res.text()) < 2 * 60 * 1000;
+        const text = await res.text();
+        let mark: { ts?: number; action?: { id: string; action: number } | null };
+        try {
+            mark = text.trim().startsWith('{') ? JSON.parse(text) : { ts: Number(text) };
+        } catch {
+            return null;
+        }
+        return Date.now() - Number(mark.ts) < 2 * 60 * 1000 ? { action: mark.action ?? null } : null;
     } catch {
-        return false;
+        return null;
     }
 }
 
@@ -99,12 +117,24 @@ export function NotificationMonitor() {
             // at once: the list does not wait for the 3D house
             requestAnimationFrame(openList);
         }
-        const onMessage = (e: MessageEvent) => (e.data as { type?: string })?.type === 'vis3d-open-notifications' && openList();
+        const onMessage = (e: MessageEvent) => {
+            const d = e.data as { type?: string; action?: { id: string; action: number } | null };
+            if (d?.type !== 'vis3d-open-notifications') return;
+            openList();
+            // the mark is meant for the same tap
+            void takePushMark();
+            void runPushAction(d.action);
+        };
         navigator.serviceWorker?.addEventListener('message', onMessage);
         navigator.serviceWorker?.startMessages?.();
         // the mark of a tap on a push (sw.js): found when the app comes to the front, also if
         // Android kept it asleep and the message got lost
-        const checkMark = () => void takePushMark().then(found => found && openList());
+        const checkMark = () =>
+            void takePushMark().then(mark => {
+                if (!mark) return;
+                openList();
+                void runPushAction(mark.action);
+            });
         checkMark();
         const onVisible = () => document.visibilityState === 'visible' && checkMark();
         document.addEventListener('visibilitychange', onVisible);
@@ -283,7 +313,79 @@ function NotificationRow({ m, compact, unread }: { m: Notification; unread?: boo
                         Öffnen ↗
                     </a>
                 )}
+                {!compact && <ActionButtons m={m} />}
             </div>
+        </div>
+    );
+}
+
+/** Quick actions run here or from a push: once per message and action on this device (the adapter checks too). */
+const handledActions = new Set<string>();
+
+async function runAction(id: string, index: number): Promise<{ ok: boolean; text: string }> {
+    const b = getBackend();
+    if (!b?.sendTo) return { ok: false, text: 'Keine Verbindung zu ioBroker' };
+    const instance = notifyInstance(useEditor.getState().project.style?.notifications);
+    try {
+        const res = (await b.sendTo(instance, 'action', { id, action: index, device: guessDeviceName(navigator.userAgent) })) as { error?: string };
+        return res?.error ? { ok: false, text: res.error } : { ok: true, text: 'ausgeführt' };
+    } catch (e) {
+        return { ok: false, text: String((e as Error)?.message ?? e) };
+    }
+}
+
+/** A tap on an action button of a push (sw.js): runs it once, the result in a pop-up. */
+async function runPushAction(a: { id: string; action: number } | null | undefined) {
+    if (!a || typeof a.id !== 'string' || !Number.isInteger(a.action)) return;
+    const key = `${a.id}:${a.action}`;
+    if (handledActions.has(key)) return;
+    handledActions.add(key);
+    const r = await runAction(a.id, a.action);
+    useNotify.setState({ actionResult: { id: a.id, ...r } });
+}
+
+function ActionButtons({ m }: { m: Notification }) {
+    const [, tick] = useState(0);
+    const [pending, setPending] = useState<number | null>(null);
+    const [busy, setBusy] = useState(false);
+    const result = useNotify(s => (s.actionResult?.id === m.id ? s.actionResult : null));
+    const state = actionState(m);
+    // the time left counts down; the buttons go when it is over
+    useEffect(() => {
+        if (state?.kind !== 'open' || state.left === undefined) return;
+        const t = setTimeout(() => tick(x => x + 1), Math.min(state.left + 50, 30000));
+        return () => clearTimeout(t);
+    });
+    useEffect(() => {
+        if (pending === null) return;
+        const t = setTimeout(() => setPending(null), 4000);
+        return () => clearTimeout(t);
+    }, [pending]);
+    if (!state || !m.actions) return null;
+    if (state.kind === 'done' && m.done) {
+        const by = m.done.by ? ` · ${m.done.by}` : '';
+        return <div className="notify-done">✓ {m.done.label} · {notifyTime(m.done.ts)}{by}</div>;
+    }
+    if (state.kind === 'expired') return <div className="notify-done expired">Schnellaktion abgelaufen</div>;
+    const press = async (i: number) => {
+        const a = m.actions![i];
+        if (a.confirm && pending !== i) return setPending(i);
+        setPending(null);
+        setBusy(true);
+        handledActions.add(`${m.id}:${i}`);
+        const r = await runAction(m.id, i);
+        setBusy(false);
+        useNotify.setState({ actionResult: { id: m.id, ...r } });
+    };
+    return (
+        <div className="notify-actions">
+            {m.actions.map((a, i) => (
+                <button key={i} className={pending === i ? 'danger' : 'primary'} disabled={busy} onClick={() => void press(i)}>
+                    {a.icon && <span aria-hidden>{a.icon} </span>}
+                    {pending === i ? `Wirklich: ${a.label}?` : a.label}
+                </button>
+            ))}
+            {result && <span className={result.ok ? 'notify-action-ok' : 'notify-action-bad'}>{result.ok ? '✓ ' : ''}{result.text}</span>}
         </div>
     );
 }
@@ -335,6 +437,11 @@ function NotificationToast() {
             <button className="ai-close" onClick={() => useNotify.setState({ toast: null })} aria-label="Ausblenden">
                 ×
             </button>
+            {toast.actions && (
+                <div className="notify-toast-actions">
+                    <ActionButtons m={toast} />
+                </div>
+            )}
         </div>,
     );
 }

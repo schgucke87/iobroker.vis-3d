@@ -531,6 +531,33 @@ sendTo('vis-3d.0', 'notify', { title: 'Garten', text: 'Bewegung', video: '/opt/i
 sendTo('vis-3d.0', 'clear');           // alle Nachrichten löschen
 ```
 
+**Schnellaktionen** – z. B. es klingelt, die Nachricht bietet „Haustür öffnen“ an:
+
+```js
+sendTo('vis-3d.0', 'notify', {
+    title: 'Haustür', text: 'Es hat geklingelt', image: 'cameras.0.haustuer',
+    actions: [{ label: 'Haustür öffnen', icon: '🔓', stateId: 'hm-rpc.0.ABC123.1.OPEN', value: true, confirm: true }],
+    validFor: 300,   // Sekunden, so lange gehen die Knöpfe (Standard 30 Minuten, 0 = immer)
+});
+```
+
+Bis zu drei Knöpfe je Nachricht: in der Liste der Glocke, im kurz eingeblendeten Hinweis und – die ersten zwei – in der
+Push-Benachrichtigung (Android, Windows/Mac; iPhone/iPad zeigen bei Web-Push keine Knöpfe). `confirm: true` fragt in vis-3d
+einmal nach („Wirklich: Haustür öffnen?“). Ausgeführt wird immer von der vis-3d-Instanz: sie setzt den im Skript angegebenen
+Datenpunkt (`value`, Standard `true`) – ein Browser kann nichts anderes schalten –, und jede Aktion geht **einmal**; danach
+zeigen alle Geräte „✓ Haustür öffnen · 12:03 · iPhone“. Jede benutzte Aktion steht außerdem als JSON in
+`vis-3d.0.notifications.action` (`id`, `action`, `actionId`, `label`, `device`, `ts`) – Aktionen ohne `stateId` (nur `label`
+und optional `id`) lassen sich so im eigenen Skript auswerten:
+
+```js
+on({ id: 'vis-3d.0.notifications.action', change: 'any' }, obj => {
+    const a = JSON.parse(obj.state.val);
+    if (a.actionId === 'licht-an') setState('hue.0.flur.on', true);
+});
+```
+
+Ein Tipp auf einen Knopf in der Push-Benachrichtigung öffnet vis-3d kurz; die App löst die Aktion über ihre Verbindung aus.
+
 **Fotos und Videos** (`image`, `video`) kopiert der Adapter in seinen Dateispeicher (`vis-3d.0/notifications/`), von wo
 der Browser sie über den Web-Adapter lädt; fällt eine Nachricht aus dem Verlauf, wird ihre Datei gelöscht. Möglich sind:
 

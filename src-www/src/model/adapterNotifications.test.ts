@@ -69,5 +69,22 @@ describe('adapter notifications', () => {
         expect(P.pushPayload({ id: 'b', ts: 1, image: 'data:image/png;base64,AAAA', video: '/v.mp4', level: 'alarm' })).toEqual({ id: 'b', ts: 1, title: 'Alarm', body: '🎬 Video', level: 'alarm' });
         expect(P.deviceId('https://fcm.googleapis.com/x')).toMatch(/^[0-9a-f]{16}$/);
     });
+    it('takes quick actions from the script and checks them before they run', () => {
+        const { message } = N.normalizeMessage({ title: 'Haustür', actions: [{ label: 'Öffnen', stateId: 'hm-rpc.0.ABC.1.OPEN', confirm: 1 }, { label: 'Licht', stateId: 'bad id', value: false }, { label: 'x' }, { label: 'y' }] });
+        expect(message.actions).toEqual([{ label: 'Öffnen', stateId: 'hm-rpc.0.ABC.1.OPEN', value: true, confirm: true }, { label: 'Licht' }, { label: 'x' }]);
+        expect(message.validFor).toBe(N.DEFAULT_VALID_FOR);
+        expect(N.normalizeMessage({ text: 'x', actions: [{ label: 'a' }], validFor: 0 }).message.validFor).toBeUndefined();
+        const entry = { id: 'm', ts: 1000, actions: message.actions, validFor: 60 };
+        expect(N.actionBlocked(entry, 0, 2000)).toBeNull();
+        expect(N.actionBlocked(entry, 5, 2000)).toContain('nicht gefunden');
+        expect(N.actionBlocked(entry, 0, 1000 + 61_000)).toBe('abgelaufen');
+        expect(N.actionBlocked({ ...entry, done: { label: 'Öffnen' } }, 0, 2000)).toContain('schon');
+        const P = createRequire(import.meta.url)('../../../lib/push.cjs');
+        expect(P.pushPayload({ id: 'm', ts: 1, title: 'T', actions: [{ label: 'Öffnen', icon: '🔓' }, { label: 'B' }, { label: 'C' }] }).actions).toEqual([
+            { action: '0', title: '🔓 Öffnen' },
+            { action: '1', title: 'B' },
+        ]);
+        expect(P.pushPayload({ id: 'm', ts: 1, title: 'T', actions: [{ label: 'A' }], done: { label: 'A' } }).actions).toBeUndefined();
+    });
 });
 

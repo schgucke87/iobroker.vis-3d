@@ -4,7 +4,7 @@
  * ioBroker is briefly unreachable. Live data (socket.io), the ioBroker
  * libraries and project files are never cached.
  */
-const CACHE = 'vis3d-v5';
+const CACHE = 'vis3d-v6';
 /** A mark for the app: "open the notification list" (see notificationclick). */
 const SIGNAL = 'vis3d-signal';
 const scopePath = new URL(self.registration.scope).pathname;
@@ -76,8 +76,10 @@ self.addEventListener('push', event => {
         // an alarm stays until it is swiped away
         requireInteraction: m.level === 'alarm',
         renotify: m.level === 'alarm',
-        data: { url: scopePath + 'index.html#benachrichtigungen', link: m.url },
+        data: { url: scopePath + 'index.html#benachrichtigungen', link: m.url, id: m.id },
     };
+    // quick actions ("Haustür öffnen") as buttons – Android and desktop browsers show them
+    if (Array.isArray(m.actions) && m.actions.length) options.actions = m.actions.slice(0, 2);
     const image = abs(m.image);
     if (image) options.image = image;
     event.waitUntil(self.registration.showNotification(m.title || 'vis-3d', options));
@@ -85,6 +87,8 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
     event.notification.close();
+    // a quick action's button: the app runs it (through its connection to ioBroker)
+    const action = event.action && event.notification.data?.id ? { id: event.notification.data.id, action: Number(event.action) } : null;
     const target = new URL(event.notification.data?.url || scopePath + 'index.html', self.location.origin).href;
     event.waitUntil(
         (async () => {
@@ -92,7 +96,7 @@ self.addEventListener('notificationclick', event => {
             // that Android keeps asleep in the background can get lost
             try {
                 const c = await caches.open(SIGNAL);
-                await c.put(scopePath + '__open-notifications', new Response(String(Date.now())));
+                await c.put(scopePath + '__open-notifications', new Response(JSON.stringify({ ts: Date.now(), action })));
             } catch {
                 /* the message below still tries */
             }
@@ -100,7 +104,7 @@ self.addEventListener('notificationclick', event => {
             // vis-3d open already: to the front, with the list
             for (const c of list) {
                 if (new URL(c.url).pathname.startsWith(scopePath) && 'focus' in c) {
-                    c.postMessage({ type: 'vis3d-open-notifications' });
+                    c.postMessage({ type: 'vis3d-open-notifications', action });
                     return c.focus();
                 }
             }

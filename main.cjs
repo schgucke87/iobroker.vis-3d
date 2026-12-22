@@ -5,6 +5,7 @@
  *
  *   sendTo('vis-3d.0', 'notify', { title, text, level, icon, url, image, video }, res => …)
  *   sendTo('vis-3d.0', 'notify', 'Nur ein Text')
+ *   sendTo('vis-3d.0', 'notify', { …, actions: [{ label: 'Haustür öffnen', stateId: '…', value: true }] })
  *   sendTo('vis-3d.0', 'clear')
  *   setState('vis-3d.0.notifications.enabled', false)   – switches all notifications off
  *   setState('vis-3d.0.notifications.send', 'Text' | '{"title":"…","image":"…"}')
@@ -81,6 +82,18 @@ class Vis3d extends utils.Adapter {
         await this.setObjectNotExistsAsync('notifications.enabled', {
             type: 'state',
             common: { name: { en: 'Notifications on', de: 'Benachrichtigungen an' }, type: 'boolean', role: 'switch.enable', read: true, write: true, def: true },
+            native: {},
+        });
+        await this.setObjectNotExistsAsync('notifications.action', {
+            type: 'state',
+            common: {
+                name: { en: 'Last quick action used (JSON)', de: 'Zuletzt benutzte Schnellaktion (JSON)' },
+                type: 'string',
+                role: 'json',
+                read: true,
+                write: false,
+                def: '',
+            },
             native: {},
         });
         await this.setObjectNotExistsAsync('notifications.sent', {
@@ -223,6 +236,37 @@ class Vis3d extends utils.Adapter {
         }
     }
 
+    /**
+     * A quick action of a message (from vis-3d: list, pop-up or push): sets the datapoint the
+     * script gave – only that one – and reports it in notifications.action; once per message.
+     */
+    async runAction(msg) {
+        const id = msg?.id;
+        const index = Number(msg?.action);
+        let result = null;
+        await this.change(list => {
+            const entry = list.find(e => e.id === id);
+            const why = N.actionBlocked(entry, index);
+            if (why) {
+                result = { error: why };
+                return list;
+            }
+            const a = entry.actions[index];
+            result = { result: 'ok', entry, action: a };
+            return list.map(e => (e.id === id ? { ...e, done: { action: index, label: a.label, ts: Date.now(), ...(msg.device ? { by: String(msg.device).slice(0, 60) } : {}) } } : e));
+        });
+        if (result.error) return result;
+        const { entry, action } = result;
+        if (action.stateId) await this.setForeignStateAsync(action.stateId, action.value, false);
+        await this.setStateAsync(
+            'notifications.action',
+            JSON.stringify({ id, action: index, actionId: action.id, label: action.label, title: entry.title, stateId: action.stateId, device: msg.device, ts: Date.now() }),
+            true,
+        );
+        this.log.info(`Schnellaktion „${action.label}“ (${entry.title || entry.text || id})${action.stateId ? ` → ${action.stateId} = ${JSON.stringify(action.value)}` : ''}${msg.device ? ` von ${msg.device}` : ''}`);
+        return { result: 'ok' };
+    }
+
     async saveSent() {
         await this.setStateAsync('notifications.sent', JSON.stringify(this.sent), true);
     }
@@ -238,6 +282,7 @@ class Vis3d extends utils.Adapter {
         try {
             if (obj.command === 'notify' || obj.command === 'send') res = await this.notify(obj.message);
             else if (obj.command === 'clear') res = await this.clear();
+            else if (obj.command === 'action') res = await this.runAction(obj.message);
             else if (obj.command.startsWith('push')) res = await this.onPushCommand(obj.command, obj.message);
             else res = { error: `Unbekannter Befehl "${obj.command}" (notify, clear)` };
         } catch (e) {

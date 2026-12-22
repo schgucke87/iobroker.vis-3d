@@ -18,7 +18,17 @@ const minutes = (n: number) => Date.now() - n * 60000;
 /** The list datapoint as the helper script would leave it. */
 export function demoNotifications(): string {
     return JSON.stringify([
-        { id: 'd3', ts: minutes(12), title: 'Haustür', text: 'Es hat geklingelt.', level: 'warn', icon: '🔔', image: DOOR_PICTURE },
+        {
+            id: 'd3',
+            ts: minutes(12),
+            title: 'Haustür',
+            text: 'Es hat geklingelt.',
+            level: 'warn',
+            icon: '🔔',
+            image: DOOR_PICTURE,
+            actions: [{ label: 'Haustür öffnen', icon: '🔓', stateId: 'demo.0.tuer.haustuer_oeffner', value: true, confirm: true }],
+            validFor: 3600,
+        },
         { id: 'd2', ts: minutes(95), title: 'Waschmaschine', text: 'Die Wäsche ist fertig – bitte ausräumen.', icon: '🫧' },
         { id: 'd1', ts: minutes(60 * 26), title: 'Rauchmelder Schlafzimmer', text: 'Batterie bei 8 % – bald wechseln.', level: 'alarm' },
     ]);
@@ -59,4 +69,23 @@ export function demoNotify(listJson: unknown, raw: unknown, on: boolean, sent: S
     const entry: Record<string, unknown> = { id, ts: Date.now() };
     for (const k of ['title', 'text', 'level', 'icon', 'url', 'image', 'video']) if (typeof msg[k] === 'string' && msg[k]) entry[k] = msg[k];
     return { list: JSON.stringify([entry, ...(Array.isArray(list) ? list : [])].slice(0, 100)), result: { result: 'ok', id } };
+}
+
+/** sendTo('vis-3d.0', 'action', …) as the adapter answers it: the action once, while it is valid. */
+export function demoAction(listJson: unknown, raw: unknown, device?: string): { list?: string; set?: [string, unknown]; result: Record<string, unknown> } {
+    const msg = (raw ?? {}) as { id?: string; action?: number; device?: string };
+    let list: Record<string, unknown>[] = [];
+    try {
+        list = JSON.parse(String(listJson ?? '[]'));
+    } catch {
+        list = [];
+    }
+    const entry = list.find(e => e.id === msg.id);
+    const actions = entry?.actions as { label: string; stateId?: string; value?: unknown }[] | undefined;
+    const a = actions?.[Number(msg.action)];
+    if (!entry || !a) return { result: { error: 'Aktion nicht gefunden' } };
+    if (entry.done) return { result: { error: `schon ausgeführt: ${(entry.done as { label: string }).label}` } };
+    if (typeof entry.validFor === 'number' && Date.now() > (entry.ts as number) + entry.validFor * 1000) return { result: { error: 'abgelaufen' } };
+    entry.done = { action: Number(msg.action), label: a.label, ts: Date.now(), ...(msg.device || device ? { by: msg.device || device } : {}) };
+    return { list: JSON.stringify(list), ...(a.stateId ? { set: [a.stateId, a.value ?? true] as [string, unknown] } : {}), result: { result: 'ok' } };
 }

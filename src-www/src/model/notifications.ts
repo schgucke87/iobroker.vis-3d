@@ -21,6 +21,19 @@ export interface Notification {
     video?: string;
     /** A link opened from the message. */
     url?: string;
+    /** Quick actions ("Haustür öffnen"): run by the adapter, once. */
+    actions?: NotificationAction[];
+    /** Seconds the actions work after ts. */
+    validFor?: number;
+    /** The action used (by any device). */
+    done?: { action: number; label: string; ts: number; by?: string };
+}
+
+export interface NotificationAction {
+    label: string;
+    icon?: string;
+    /** Asks once more before it runs (e.g. a door opener). */
+    confirm?: boolean;
 }
 
 export interface NotificationSettings {
@@ -94,6 +107,19 @@ export function parseNotifications(raw: unknown): Notification[] {
         if (image) n.image = image;
         if (video) n.video = video;
         if (url) n.url = url;
+        if (Array.isArray(o.actions)) {
+            const actions = o.actions
+                .map(a => (a && typeof a === 'object' ? (a as Record<string, unknown>) : null))
+                .filter((a): a is Record<string, unknown> => !!a && !!str(a.label, 40))
+                .slice(0, 3)
+                .map(a => ({ label: str(a.label, 40)!, ...(str(a.icon, 16) ? { icon: str(a.icon, 16) } : {}), ...(a.confirm ? { confirm: true } : {}) }));
+            if (actions.length) n.actions = actions;
+        }
+        if (typeof o.validFor === 'number' && o.validFor > 0) n.validFor = o.validFor;
+        const d = o.done as Record<string, unknown> | undefined;
+        if (d && typeof d === 'object' && typeof d.action === 'number' && typeof d.ts === 'number') {
+            n.done = { action: d.action, label: str(d.label, 40) ?? '', ts: d.ts, ...(str(d.by, 60) ? { by: str(d.by, 60) } : {}) };
+        }
         if (!n.title && !n.text && !n.image && !n.video) continue;
         out.push(n);
     }
@@ -128,6 +154,13 @@ sendTo('vis-3d.0', 'notify', {
 });
 
 sendTo('vis-3d.0', 'notify', { title: 'Garten', text: 'Bewegung', video: '/opt/iobroker/clip.mp4' }, res => log(JSON.stringify(res)));
+
+// Schnellaktion: Knopf in Push, Liste und Hinweis – der Adapter schaltet den Datenpunkt
+sendTo('vis-3d.0', 'notify', {
+    title: 'Haustür', text: 'Es hat geklingelt', image: 'cameras.0.haustuer',
+    actions: [{ label: 'Haustür öffnen', icon: '🔓', stateId: 'hm-rpc.0.ABC123.1.OPEN', value: true, confirm: true }],
+    validFor: 300, // Sekunden (Standard 30 Minuten, 0 = immer)
+});
 `;
 
 /** The vis-3d instance that takes the notifications ("vis-3d.0"), from the list's datapoint. */
@@ -166,4 +199,15 @@ export function statusNotification(p: StatusProblem, solved = false) {
         dedupe: `status:${occurrence}`,
         ...(p.since ? { since: p.since } : {}),
     };
+}
+
+/** The quick actions' state: open (with the time left), used, or expired. */
+export function actionState(n: Notification, now = Date.now()): { kind: 'open'; left?: number } | { kind: 'done' } | { kind: 'expired' } | null {
+    if (!n.actions?.length) return null;
+    if (n.done) return { kind: 'done' };
+    if (n.validFor) {
+        const left = n.ts + n.validFor * 1000 - now;
+        return left > 0 ? { kind: 'open', left } : { kind: 'expired' };
+    }
+    return { kind: 'open' };
 }

@@ -2127,3 +2127,13 @@ body.robot-picking canvas { cursor: crosshair !important; }
     .notify-picture img { max-height: 40vh; }
     .notify-video { max-height: 45vh; }
 }
+/* quick actions */
+.notify-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 2px; }
+.notify-actions button { min-height: 34px; padding: 6px 12px; font-size: 13px; font-weight: 600; border-radius: 8px; }
+.notify-actions button.danger { background: #d9534f; border-color: #d9534f; color: #fff; }
+.notify-action-ok { font-size: 12px; color: #3bb273; }
+.notify-action-bad { font-size: 12px; color: #d9534f; }
+.notify-done { font-size: 12px; color: #3bb273; }
+.notify-done.expired { color: var(--muted); }
+.notify-toast { flex-wrap: wrap; }
+.notify-toast-actions { flex-basis: 100%; padding: 0 12px 10px 41px; }

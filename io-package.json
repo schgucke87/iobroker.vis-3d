@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.79.5",
+    "version": "0.80.0",
     "news": {
+      "0.80.0": {
+        "en": "Quick actions in notifications: e.g. “open front door” as a button in push, list and pop-up; the adapter sets the datapoint given in the script (once, with a validity and optional confirmation), every action also in notifications.action",
+        "de": "Schnellaktionen in Benachrichtigungen: z. B. „Haustür öffnen“ als Knopf in Push, Liste und Hinweis; der Adapter schaltet den im Skript angegebenen Datenpunkt (einmal, mit Gültigkeitsdauer und optionaler Rückfrage), jede Aktion auch in notifications.action"
+      },
       "0.79.5": {
         "en": "Push: own small notification icon for Android (status bar, always-on display) instead of a white square; tapping the notification opens the list also when vis-3d was asleep in the background",
         "de": "Push: eigenes kleines Benachrichtigungssymbol für Android (Statusleiste, Always-on-Display) statt weißem Quadrat; ein Tipp auf die Benachrichtigung öffnet die Liste auch, wenn vis-3d im Hintergrund schlief"
@@ -78,10 +82,6 @@
       "0.71.2": {
         "en": "System plan: widgets are shown at the node's size like in a menu (thermostat with ring, full tiles)",
         "de": "Systemplan: Widgets werden in der Größe des Knotens wie im Menü dargestellt (Thermostat mit Ring, volle Kacheln)"
-      },
-      "0.71.1": {
-        "en": "Compact widget group: can be sized to the height of its widgets (heading without a row of its own), no longer snaps back",
-        "de": "Widget-Gruppe kompakt: lässt sich auf die Höhe ihrer Widgets ziehen (Überschrift ohne eigene Reihe), springt nicht mehr zurück"
       }
     },
     "titleLang": {
@@ -264,6 +264,22 @@
         "read": true,
         "write": false,
         "def": 0
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.action",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Last quick action used (JSON)",
+          "de": "Zuletzt benutzte Schnellaktion (JSON)"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false,
+        "def": ""
       },
       "native": {}
     }

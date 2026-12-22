@@ -4,7 +4,7 @@ import type { Backend, DatapointInfo, EnumInfo, HistoryOptions, InstanceInfo, St
 import { DemoRobot, demoRobotStates } from './demoRobot';
 import { DEMO_PLAYERS, DemoPlayer, demoLmsQuery, demoPlayerStates } from './demoPlayer';
 import { DemoUnraid, demoUnraidStates } from './demoUnraid';
-import { DEMO_NOTIFY_ID, DEMO_NOTIFY_ON, demoNextNotification, demoNotifications, demoNotify } from './demoNotifications';
+import { DEMO_NOTIFY_ID, DEMO_NOTIFY_ON, demoAction, demoNextNotification, demoNotifications, demoNotify } from './demoNotifications';
 import { detectDevicesInObjects, type DetectionResult } from './devices';
 
 /**
@@ -370,6 +370,12 @@ export class DemoBackend implements Backend {
         if (instance === 'vis-3d.0' && command === 'notify') {
             const r = demoNotify(this.states.get(DEMO_NOTIFY_ID)?.val, message, this.states.get(DEMO_NOTIFY_ON)?.val !== false, this.notifySent);
             if (r.list) this.set(DEMO_NOTIFY_ID, r.list);
+            return r.result;
+        }
+        if (instance === 'vis-3d.0' && command === 'action') {
+            const r = demoAction(this.states.get(DEMO_NOTIFY_ID)?.val, message);
+            if (r.list) this.set(DEMO_NOTIFY_ID, r.list);
+            if (r.set) this.set(r.set[0], r.set[1] as StateValue);
             return r.result;
         }
         if (instance === 'squeezeboxrpc.0' && command === 'cmdGeneral') {

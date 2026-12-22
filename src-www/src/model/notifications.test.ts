@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { notifyEnabledId, notifyInstance, statusNotification, notifyKeep, notifyStateId, notifyTime, parseNotifications, safeMediaUrl, unreadCount, DEFAULT_NOTIFY_ID } from './notifications';
+import { actionState, notifyEnabledId, notifyInstance, statusNotification, notifyKeep, notifyStateId, notifyTime, parseNotifications, safeMediaUrl, unreadCount, DEFAULT_NOTIFY_ID } from './notifications';
 
 describe('notifications', () => {
     it('reads the list, newest first, and drops what cannot be shown', () => {
@@ -59,4 +59,16 @@ describe('notifications', () => {
         expect(notifyInstance({ stateId: '0_userdata.0.x' })).toBe('vis-3d.0');
         expect(notifyEnabledId({})).toBe('vis-3d.0.notifications.enabled');
     });
+    it('reads quick actions and their state', () => {
+        const [n] = parseNotifications([{ id: 'a', ts: 1000, title: 'Haustür', actions: [{ label: 'Öffnen', icon: '🔓', confirm: true, stateId: 'x.0.y' }, { label: '' }, 'junk'], validFor: 60 }]);
+        // the browser does not need the datapoint: the adapter runs the action
+        expect(n.actions).toEqual([{ label: 'Öffnen', icon: '🔓', confirm: true }]);
+        expect(actionState(n, 1000 + 30_000)).toEqual({ kind: 'open', left: 30_000 });
+        expect(actionState(n, 1000 + 61_000)).toEqual({ kind: 'expired' });
+        const [done] = parseNotifications([{ id: 'a', ts: 1000, title: 'x', actions: [{ label: 'Öffnen' }], done: { action: 0, label: 'Öffnen', ts: 2000, by: 'iPhone' } }]);
+        expect(actionState(done)).toEqual({ kind: 'done' });
+        expect(done.done?.by).toBe('iPhone');
+        expect(actionState(parseNotifications([{ ts: 1, text: 'ohne' }])[0])).toBeNull();
+    });
 });
+
