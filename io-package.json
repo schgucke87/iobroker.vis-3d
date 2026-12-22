@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.82.1",
+    "version": "0.82.2",
     "news": {
+      "0.82.2": {
+        "en": "Own web server: frame protection – other sites may no longer embed vis-3d (clickjacking protection)",
+        "de": "Eigener Webserver: Rahmenschutz – fremde Seiten dürfen vis-3d nicht mehr einbetten (Schutz vor Clickjacking)"
+      },
       "0.82.1": {
         "en": "Own web server behind a reverse proxy: X-Forwarded-For/-Proto/-Host take the last entry (the own proxy's) – addresses made up by the visitor no longer get around the lockout",
         "de": "Eigener Webserver hinter Reverse-Proxy: X-Forwarded-For/-Proto/-Host nehmen den letzten Eintrag (den des eigenen Proxys) – erfundene Adressen vom Besucher umgehen die Sperre nach Fehlversuchen nicht mehr"
@@ -78,10 +82,6 @@
       "0.73.0": {
         "en": "Energy flow: any number of datapoints – several PV systems, grid meters, batteries, house and consumers (wallbox, heat pump …) with own name and icon, each shown in the flow",
         "de": "Energiefluss: beliebig viele Datenpunkte – mehrere PV-Anlagen, Netzzähler, Speicher, Hausverbrauch und Verbraucher (Wallbox, Wärmepumpe …) mit eigenem Namen und Symbol, einzeln im Flussbild"
-      },
-      "0.72.0": {
-        "en": "Music widget: large player in its own window with big cover, seeking, large controls, volume, presets and library",
-        "de": "Musik-Widget: großer Player im eigenen Fenster mit großem Cover, Spulen, großen Tasten, Lautstärke, Presets und Bibliothek"
       }
     },
     "titleLang": {

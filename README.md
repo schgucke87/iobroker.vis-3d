@@ -535,7 +535,8 @@ Einstellungen der Instanz (Admin → Instanzen → vis-3d → ⚙):
 
 Sicherheit: Alles außer Anmeldeseite, Icons und Manifest verlangt eine Anmeldung – auch die Live-Verbindung zu ioBroker,
 die zusätzlich nur von Seiten dieses Servers angenommen wird. Das Sitzungs-Cookie ist `HttpOnly` und `SameSite=Lax`, über
-HTTPS `Secure`; im Server liegt nur ein Hash. Nach 5 falschen Anmeldungen innerhalb von 15 Minuten wartet die Adresse
+HTTPS `Secure`; im Server liegt nur ein Hash. Fremde Seiten dürfen vis-3d nicht in einen Rahmen einbetten (Schutz vor
+Clickjacking: `frame-ancestors 'self'`, die Anmeldeseite gar nicht). Nach 5 falschen Anmeldungen innerhalb von 15 Minuten wartet die Adresse
 15 Minuten. **Abmelden** gibt es oben in der Ansicht. Beispiel für nginx:
 
 ```nginx
