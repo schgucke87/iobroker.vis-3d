@@ -511,13 +511,17 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
 
 ## Eigener Webserver mit Anmeldung (für den Zugriff von außen)
 
-vis-3d ist immer über den Web-Adapter unter `/vis-3d/` erreichbar. Zusätzlich kann die vis-3d-Instanz die App auf einem
-**eigenen Port mit eigener Anmeldung** ausliefern – gedacht, um vis-3d über einen Reverse-Proxy (nginx, Caddy, Traefik,
+vis-3d ist standardmäßig über den Web-Adapter unter `/vis-3d/` erreichbar. Zusätzlich oder stattdessen kann die vis-3d-Instanz
+die App auf einem **eigenen Port mit eigener Anmeldung** ausliefern – gedacht, um vis-3d über einen Reverse-Proxy (nginx, Caddy, Traefik,
 Nginx Proxy Manager …) nach außen freizugeben, ohne den Login des Proxys oder den Web-Adapter zu öffnen.
 
 Einstellungen der Instanz (Admin → Instanzen → vis-3d → ⚙):
 
-- **Eigener Webserver** an, **Port** (Standard 8099) und **IP-Adresse**
+- **vis-3d ausliefern über**: **Web-Adapter** (Standard, nur `/vis-3d/`), **Nur eigenen Webserver** oder **Beide**.
+  Bei „Nur eigenen Webserver“ entfernt die Instanz die App aus dem Web-Adapter (`/vis-3d/` ist dann leer) – aber erst, wenn
+  der eigene Server läuft; fehlt z. B. das Passwort, bleibt vis-3d über den Web-Adapter erreichbar. Zurück auf
+  „Web-Adapter“ oder „Beide“ legt die Dateien wieder an. Projekt, Modelle und Medien (`vis-3d.0`) bleiben immer unberührt.
+- **Port** (Standard 8099) und **IP-Adresse** des eigenen Webservers
 - **HTTPS** mit einem ioBroker-Zertifikat (nicht nötig, wenn der Proxy HTTPS macht)
 - **Anmeldung verlangen** mit **Benutzer** und **Passwort** (mindestens 8 Zeichen, verschlüsselt gespeichert)
 - **Anmeldung gültig (Tage)**: so lange bleibt ein Gerät angemeldet – gezählt ab seiner letzten Nutzung

@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.81.0",
+    "version": "0.82.0",
     "news": {
+      "0.82.0": {
+        "en": "Setting “serve vis-3d through”: web adapter, own web server only or both; with “own web server only” vis-3d is removed from the web adapter (only once the own server runs) and put back when switching back",
+        "de": "Einstellung „vis-3d ausliefern über“: Web-Adapter, nur eigener Webserver oder beide; bei „nur eigener Webserver“ wird vis-3d aus dem Web-Adapter entfernt (erst wenn der eigene Server läuft) und beim Zurückschalten wieder angelegt"
+      },
       "0.81.0": {
         "en": "Own web server (optional): vis-3d on its own port with its own login (user/password, validity in days, lockout on failed attempts), optional HTTPS, for a reverse proxy without its login; settings page in the admin; logout in the view",
         "de": "Eigener Webserver (optional): vis-3d auf eigenem Port mit eigener Anmeldung (Benutzer/Passwort, Gültigkeit in Tagen, Sperre bei Fehlversuchen), optional HTTPS, für Reverse-Proxy ohne dessen Login; Einstellungsseite im Admin; Abmelden in der Ansicht"
@@ -78,10 +82,6 @@
       "0.71.4": {
         "en": "System plan: device nodes with any status datapoint like hosts; status texts like \"online\" are recognised",
         "de": "Systemplan: Geräte-Knoten mit beliebigem Status-Datenpunkt wie beim Host; Status-Texte wie „online“ werden erkannt"
-      },
-      "0.71.3": {
-        "en": "Fixed crash on older iPads (iOS 15, e.g. iPad Air 2): roof PV label drawn without roundRect",
-        "de": "Absturz auf älteren iPads (iOS 15, z. B. iPad Air 2) behoben: PV-Schild auf dem Dach ohne roundRect gezeichnet"
       }
     },
     "titleLang": {
@@ -139,7 +139,7 @@
     }
   },
   "native": {
-    "webEnabled": false,
+    "serve": "web",
     "bind": "0.0.0.0",
     "port": 8099,
     "secure": false,

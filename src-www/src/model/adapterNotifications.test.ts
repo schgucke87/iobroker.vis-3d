@@ -86,5 +86,12 @@ describe('adapter notifications', () => {
         ]);
         expect(P.pushPayload({ id: 'm', ts: 1, title: 'T', actions: [{ label: 'A' }], done: { label: 'A' } }).actions).toBeUndefined();
     });
+    it('knows where vis-3d is served (older settings had a checkbox)', () => {
+        const { serveMode } = createRequire(import.meta.url)('../../../lib/webFiles.cjs');
+        expect(serveMode({})).toBe('web');
+        expect(serveMode({ webEnabled: true })).toBe('both');
+        expect(serveMode({ serve: 'own', webEnabled: false })).toBe('own');
+        expect(serveMode({ serve: 'quatsch', webEnabled: true })).toBe('both');
+    });
 });
 

@@ -28,6 +28,7 @@ const N = require('./lib/notifications.cjs');
 const { StatusWatcher } = require('./lib/statusWatcher.cjs');
 const { Push, deviceId } = require('./lib/push.cjs');
 const { WebServer } = require('./lib/webServer.cjs');
+const { removeAppFiles, restoreAppFiles, serveMode } = require('./lib/webFiles.cjs');
 
 /** The list written by the helper script of vis-3d 0.75.0 (taken over once). */
 const HELPER_LIST = '0_userdata.0.vis3d.notifications';
@@ -68,7 +69,7 @@ class Vis3d extends utils.Adapter {
         });
         this.watcher = new StatusWatcher(this, msg => this.notify(msg));
         await this.watcher.start().catch(e => this.log.warn(`Systemstatus: ${e.message ?? e}`));
-        if (this.config.webEnabled) await this.startWeb();
+        await this.setupServing().catch(e => this.log.warn(`Webserver: ${e.message ?? e}`));
         this.log.info('bereit – Benachrichtigungen mit sendTo(\'' + this.namespace + '\', \'notify\', …)');
     }
 
@@ -313,12 +314,30 @@ class Vis3d extends utils.Adapter {
         if (obj.callback) this.sendTo(obj.from, obj.command, res, obj.callback);
     }
 
-    /** The own web server (instance settings): the app, a login and the ioBroker socket on its own port. */
+    /**
+     * Where vis-3d is served (instance settings): the web adapter (/vis-3d/), the own web
+     * server, or both. With the own server alone the app files leave the web adapter – but only
+     * once that server runs, so vis-3d never becomes unreachable through a wrong setting.
+     */
+    async setupServing() {
+        const mode = serveMode(this.config);
+        const own = mode !== 'web' && (await this.startWeb());
+        if (mode === 'own' && own) {
+            const n = await removeAppFiles(this);
+            if (n) this.log.info(`vis-3d nur über den eigenen Webserver: ${n} Dateien aus dem Web-Adapter (/vis-3d/) entfernt`);
+        } else {
+            if (mode === 'own') this.log.warn('Eigener Webserver läuft nicht – vis-3d bleibt über den Web-Adapter (/vis-3d/) erreichbar');
+            const n = await restoreAppFiles(this, `${__dirname}/www`);
+            if (n) this.log.info(`vis-3d wieder über den Web-Adapter (/vis-3d/) erreichbar: ${n} Dateien angelegt`);
+        }
+    }
+
+    /** The own web server (instance settings): the app, a login and the ioBroker socket on its own port; true when it runs. */
     async startWeb() {
         const c = this.config;
         if (c.auth !== false && (!c.username || !c.password)) {
             this.log.error('Webserver: Benutzer und Passwort fehlen (Einstellungen der Instanz) – nicht gestartet');
-            return;
+            return false;
         }
         let certificates;
         if (c.secure) {
@@ -327,7 +346,7 @@ class Vis3d extends utils.Adapter {
                 certificates = certs;
             } catch (e) {
                 this.log.error(`Webserver: HTTPS-Zertifikate nicht lesbar (${e.message ?? e}) – nicht gestartet`);
-                return;
+                return false;
             }
         }
         const { SocketWS } = require('@iobroker/ws-server-library');
@@ -338,7 +357,7 @@ class Vis3d extends utils.Adapter {
             await server.start();
         } catch (e) {
             this.log.error(`Webserver: Port ${c.port} nicht nutzbar (${e.code === 'EADDRINUSE' ? 'schon belegt' : (e.message ?? e)})`);
-            return;
+            return false;
         }
         // the socket of the ioBroker web adapters, with the rights of the chosen ioBroker user;
         // it only gets the upgrades the web server let through (login, same origin)
@@ -361,6 +380,7 @@ class Vis3d extends utils.Adapter {
         const where = `${c.secure ? 'https' : 'http'}://${!c.bind || c.bind === '0.0.0.0' ? '<ip>' : c.bind}:${c.port}/`;
         this.log.info(`Webserver: ${where}${c.auth === false ? ' (ohne Anmeldung)' : ''}`);
         if (c.auth === false) this.log.warn('Webserver: ohne Anmeldung – nur im eigenen Netz verwenden, nicht nach außen freigeben');
+        return true;
     }
 
     /** Devices signing up for push (from vis-3d's bell). */

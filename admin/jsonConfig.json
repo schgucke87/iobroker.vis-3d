@@ -5,8 +5,8 @@
         "_intro": {
             "type": "staticText",
             "text": {
-                "en": "vis-3d is always available through the web adapter at /vis-3d/. In addition, the instance can serve vis-3d on its own port with its own login – e.g. to put it behind a reverse proxy without the proxy's login.",
-                "de": "vis-3d ist immer über den Web-Adapter unter /vis-3d/ erreichbar. Zusätzlich kann die Instanz vis-3d auf einem eigenen Port mit eigener Anmeldung ausliefern – z. B. um es über einen Reverse-Proxy nach außen freizugeben, ohne den Login des Proxys zu nutzen."
+                "en": "vis-3d can be served by the web adapter (/vis-3d/), by the instance itself on its own port with its own login – e.g. behind a reverse proxy without the proxy's login – or by both.",
+                "de": "vis-3d kann über den Web-Adapter (/vis-3d/) ausgeliefert werden, von der Instanz selbst auf einem eigenen Port mit eigener Anmeldung – z. B. hinter einem Reverse-Proxy, ohne dessen Login – oder über beide."
             },
             "xs": 12,
             "sm": 12,
@@ -14,22 +14,50 @@
             "lg": 12,
             "xl": 12
         },
-        "webEnabled": {
-            "type": "checkbox",
+        "serve": {
+            "type": "select",
             "label": {
-                "en": "Own web server",
-                "de": "Eigener Webserver"
+                "en": "Serve vis-3d through",
+                "de": "vis-3d ausliefern über"
+            },
+            "options": [
+                {
+                    "label": {
+                        "en": "Web adapter (/vis-3d/)",
+                        "de": "Web-Adapter (/vis-3d/)"
+                    },
+                    "value": "web"
+                },
+                {
+                    "label": {
+                        "en": "Own web server only",
+                        "de": "Nur eigenen Webserver"
+                    },
+                    "value": "own"
+                },
+                {
+                    "label": {
+                        "en": "Both",
+                        "de": "Beide"
+                    },
+                    "value": "both"
+                }
+            ],
+            "defaultFunc": "data.webEnabled ? 'both' : 'web'",
+            "help": {
+                "en": "Own web server only: vis-3d is removed from the web adapter (once the own server runs); back to the web adapter puts it there again.",
+                "de": "Nur eigener Webserver: vis-3d wird aus dem Web-Adapter entfernt (sobald der eigene Server läuft); zurück auf Web-Adapter legt es dort wieder an."
             },
             "xs": 12,
             "sm": 12,
-            "md": 12,
-            "lg": 12,
-            "xl": 12
+            "md": 6,
+            "lg": 4,
+            "xl": 4
         },
         "_hdrServer": {
             "type": "header",
             "size": 5,
-            "hidden": "!data.webEnabled",
+            "hidden": "data.serve === 'web'",
             "text": {
                 "en": "Server",
                 "de": "Server"
@@ -43,7 +71,7 @@
         "bind": {
             "type": "ip",
             "listenOnAllPorts": true,
-            "hidden": "!data.webEnabled",
+            "hidden": "data.serve === 'web'",
             "label": {
                 "en": "IP address",
                 "de": "IP-Adresse"
@@ -58,7 +86,7 @@
             "type": "port",
             "min": 1,
             "max": 65535,
-            "hidden": "!data.webEnabled",
+            "hidden": "data.serve === 'web'",
             "label": {
                 "en": "Port",
                 "de": "Port"
@@ -71,7 +99,7 @@
         },
         "secure": {
             "type": "checkbox",
-            "hidden": "!data.webEnabled",
+            "hidden": "data.serve === 'web'",
             "label": {
                 "en": "HTTPS with an ioBroker certificate",
                 "de": "HTTPS mit ioBroker-Zertifikat"
@@ -89,7 +117,7 @@
         "certPublic": {
             "type": "certificate",
             "certType": "public",
-            "hidden": "!data.webEnabled || !data.secure",
+            "hidden": "data.serve === 'web' || !data.secure",
             "label": {
                 "en": "Public certificate",
                 "de": "Öffentliches Zertifikat"
@@ -103,7 +131,7 @@
         "certPrivate": {
             "type": "certificate",
             "certType": "private",
-            "hidden": "!data.webEnabled || !data.secure",
+            "hidden": "data.serve === 'web' || !data.secure",
             "label": {
                 "en": "Private key",
                 "de": "Privater Schlüssel"
@@ -117,7 +145,7 @@
         "certChained": {
             "type": "certificate",
             "certType": "chained",
-            "hidden": "!data.webEnabled || !data.secure",
+            "hidden": "data.serve === 'web' || !data.secure",
             "label": {
                 "en": "Chained certificate",
                 "de": "Zertifikatskette"
@@ -131,7 +159,7 @@
         "_hdrLogin": {
             "type": "header",
             "size": 5,
-            "hidden": "!data.webEnabled",
+            "hidden": "data.serve === 'web'",
             "text": {
                 "en": "Login",
                 "de": "Anmeldung"
@@ -144,7 +172,7 @@
         },
         "auth": {
             "type": "checkbox",
-            "hidden": "!data.webEnabled",
+            "hidden": "data.serve === 'web'",
             "label": {
                 "en": "Ask for a login",
                 "de": "Anmeldung verlangen"
@@ -161,12 +189,12 @@
         },
         "username": {
             "type": "text",
-            "hidden": "!data.webEnabled || !data.auth",
+            "hidden": "data.serve === 'web' || !data.auth",
             "label": {
                 "en": "User",
                 "de": "Benutzer"
             },
-            "validator": "!data.webEnabled || !data.auth || !!data.username",
+            "validator": "data.serve === 'web' || !data.auth || !!data.username",
             "validatorErrorText": "Bitte einen Benutzer eintragen",
             "xs": 12,
             "sm": 6,
@@ -178,12 +206,12 @@
             "type": "password",
             "repeat": true,
             "visible": true,
-            "hidden": "!data.webEnabled || !data.auth",
+            "hidden": "data.serve === 'web' || !data.auth",
             "label": {
                 "en": "Password",
                 "de": "Passwort"
             },
-            "validator": "!data.webEnabled || !data.auth || (data.password || '').length >= 8",
+            "validator": "data.serve === 'web' || !data.auth || (data.password || '').length >= 8",
             "validatorErrorText": "Mindestens 8 Zeichen",
             "xs": 12,
             "sm": 12,
@@ -195,7 +223,7 @@
             "type": "number",
             "min": 1,
             "max": 3650,
-            "hidden": "!data.webEnabled || !data.auth",
+            "hidden": "data.serve === 'web' || !data.auth",
             "label": {
                 "en": "Login valid for (days)",
                 "de": "Anmeldung gültig (Tage)"
@@ -213,7 +241,7 @@
         "_hdrMore": {
             "type": "header",
             "size": 5,
-            "hidden": "!data.webEnabled",
+            "hidden": "data.serve === 'web'",
             "text": {
                 "en": "Access",
                 "de": "Zugriff"
@@ -227,7 +255,7 @@
         "defaultUser": {
             "type": "user",
             "short": true,
-            "hidden": "!data.webEnabled",
+            "hidden": "data.serve === 'web'",
             "label": {
                 "en": "ioBroker user (rights of the app)",
                 "de": "ioBroker-Benutzer (Rechte der App)"
@@ -240,7 +268,7 @@
         },
         "trustProxy": {
             "type": "checkbox",
-            "hidden": "!data.webEnabled",
+            "hidden": "data.serve === 'web'",
             "label": {
                 "en": "Behind a reverse proxy (trust X-Forwarded-For/-Proto/-Host)",
                 "de": "Hinter einem Reverse-Proxy (X-Forwarded-For/-Proto/-Host vertrauen)"
