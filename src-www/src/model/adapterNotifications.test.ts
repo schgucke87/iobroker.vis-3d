@@ -93,5 +93,15 @@ describe('adapter notifications', () => {
         expect(serveMode({ serve: 'own', webEnabled: false })).toBe('own');
         expect(serveMode({ serve: 'quatsch', webEnabled: true })).toBe('both');
     });
+    it('takes the entry the own proxy added to X-Forwarded-…', () => {
+        const { lastForwarded } = createRequire(import.meta.url)('../../../lib/webServer.cjs');
+        // the client made up the first entries, the proxy appended the real address
+        expect(lastForwarded('1.2.3.4, 10.0.0.66')).toBe('10.0.0.66');
+        expect(lastForwarded('10.0.0.66')).toBe('10.0.0.66');
+        expect(lastForwarded(['1.1.1.1', '10.0.0.66'])).toBe('10.0.0.66');
+        expect(lastForwarded('http, https')).toBe('https');
+        expect(lastForwarded(undefined)).toBe('');
+        expect(lastForwarded(' , ')).toBe('');
+    });
 });
 

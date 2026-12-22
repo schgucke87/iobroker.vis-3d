@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.82.0",
+    "version": "0.82.1",
     "news": {
+      "0.82.1": {
+        "en": "Own web server behind a reverse proxy: X-Forwarded-For/-Proto/-Host take the last entry (the own proxy's) – addresses made up by the visitor no longer get around the lockout",
+        "de": "Eigener Webserver hinter Reverse-Proxy: X-Forwarded-For/-Proto/-Host nehmen den letzten Eintrag (den des eigenen Proxys) – erfundene Adressen vom Besucher umgehen die Sperre nach Fehlversuchen nicht mehr"
+      },
       "0.82.0": {
         "en": "Setting “serve vis-3d through”: web adapter, own web server only or both; with “own web server only” vis-3d is removed from the web adapter (only once the own server runs) and put back when switching back",
         "de": "Einstellung „vis-3d ausliefern über“: Web-Adapter, nur eigener Webserver oder beide; bei „nur eigener Webserver“ wird vis-3d aus dem Web-Adapter entfernt (erst wenn der eigene Server läuft) und beim Zurückschalten wieder angelegt"
@@ -78,10 +82,6 @@
       "0.72.0": {
         "en": "Music widget: large player in its own window with big cover, seeking, large controls, volume, presets and library",
         "de": "Musik-Widget: großer Player im eigenen Fenster mit großem Cover, Spulen, großen Tasten, Lautstärke, Presets und Bibliothek"
-      },
-      "0.71.4": {
-        "en": "System plan: device nodes with any status datapoint like hosts; status texts like \"online\" are recognised",
-        "de": "Systemplan: Geräte-Knoten mit beliebigem Status-Datenpunkt wie beim Host; Status-Texte wie „online“ werden erkannt"
       }
     },
     "titleLang": {

@@ -526,8 +526,12 @@ Einstellungen der Instanz (Admin → Instanzen → vis-3d → ⚙):
 - **Anmeldung verlangen** mit **Benutzer** und **Passwort** (mindestens 8 Zeichen, verschlüsselt gespeichert)
 - **Anmeldung gültig (Tage)**: so lange bleibt ein Gerät angemeldet – gezählt ab seiner letzten Nutzung
 - **ioBroker-Benutzer**: mit dessen Rechten die App Datenpunkte liest und schaltet
-- **Hinter einem Reverse-Proxy**: Client-Adresse, HTTPS und Host aus `X-Forwarded-For/-Proto/-Host` (nur einschalten,
-  wenn der Port ausschließlich über den Proxy erreichbar ist)
+- **Hinter einem Reverse-Proxy**: Client-Adresse (für die Sperre nach Fehlversuchen und das Log), HTTPS (für das
+  `Secure`-Cookie) und Host (für die Prüfung der Live-Verbindung) aus `X-Forwarded-For/-Proto/-Host` – jeweils der letzte
+  Eintrag, also der vom eigenen Proxy angehängte; so passt es für Proxys, die ersetzen (nginx mit `$remote_addr`), wie für
+  solche, die anhängen (Nginx Proxy Manager, Traefik, Caddy). Nur einschalten, wenn der Port ausschließlich über den Proxy
+  erreichbar ist (z. B. IP-Adresse `127.0.0.1`, wenn der Proxy auf demselben Rechner läuft, oder per Firewall) – sonst
+  könnte jemand die Kopfzeilen selbst schicken
 
 Sicherheit: Alles außer Anmeldeseite, Icons und Manifest verlangt eine Anmeldung – auch die Live-Verbindung zu ioBroker,
 die zusätzlich nur von Seiten dieses Servers angenommen wird. Das Sitzungs-Cookie ist `HttpOnly` und `SameSite=Lax`, über
