@@ -17,12 +17,17 @@
  * Every message also goes out as Web Push to the devices that switched push on in
  * vis-3d (lib/push.cjs). It also watches the system status (lib/statusWatcher.cjs) and sends its problems as
  * notifications, also when no vis-3d screen is open.
+ *
+ * Optionally it serves the app itself on its own port, with a login (lib/webServer.cjs) –
+ * for a reverse proxy without the proxy's login.
  */
 const fs = require('node:fs');
+const crypto = require('node:crypto');
 const utils = require('@iobroker/adapter-core');
 const N = require('./lib/notifications.cjs');
 const { StatusWatcher } = require('./lib/statusWatcher.cjs');
 const { Push, deviceId } = require('./lib/push.cjs');
+const { WebServer } = require('./lib/webServer.cjs');
 
 /** The list written by the helper script of vis-3d 0.75.0 (taken over once). */
 const HELPER_LIST = '0_userdata.0.vis3d.notifications';
@@ -42,6 +47,10 @@ class Vis3d extends utils.Adapter {
         this.on('message', obj => this.onMessage(obj));
         this.on('stateChange', (id, state) => this.onStateChange(id, state));
         this.on('unload', cb => this.onUnload(cb));
+        // the own web server's socket: changes to the browsers that subscribed them
+        this.on('objectChange', (id, obj) => this.web?.io?.publishAll('objectChange', id, obj));
+        this.on('fileChange', (id, fileName, size) => this.web?.io?.publishFileAll(id, fileName, size));
+        this.on('log', obj => this.web?.io?.sendLog(obj));
     }
 
     get listId() {
@@ -59,6 +68,7 @@ class Vis3d extends utils.Adapter {
         });
         this.watcher = new StatusWatcher(this, msg => this.notify(msg));
         await this.watcher.start().catch(e => this.log.warn(`Systemstatus: ${e.message ?? e}`));
+        if (this.config.webEnabled) await this.startWeb();
         this.log.info('bereit – Benachrichtigungen mit sendTo(\'' + this.namespace + '\', \'notify\', …)');
     }
 
@@ -99,6 +109,12 @@ class Vis3d extends utils.Adapter {
         await this.setObjectNotExistsAsync('notifications.sent', {
             type: 'state',
             common: { name: { en: 'Keys of notifications sent once', de: 'Schlüssel einmalig gesendeter Benachrichtigungen' }, type: 'string', role: 'json', read: true, write: false, def: '' },
+            native: {},
+        });
+        await this.setObjectNotExistsAsync('info', { type: 'channel', common: { name: { en: 'Information', de: 'Information' } }, native: {} });
+        await this.setObjectNotExistsAsync('info.connected', {
+            type: 'state',
+            common: { name: { en: 'Browsers connected to the own web server', de: 'Mit dem eigenen Webserver verbundene Browser' }, type: 'string', role: 'info.clients', read: true, write: false, def: '' },
             native: {},
         });
         await this.setObjectNotExistsAsync('push', { type: 'channel', common: { name: { en: 'Push to devices', de: 'Push an Geräte' } }, native: {} });
@@ -283,6 +299,11 @@ class Vis3d extends utils.Adapter {
             if (obj.command === 'notify' || obj.command === 'send') res = await this.notify(obj.message);
             else if (obj.command === 'clear') res = await this.clear();
             else if (obj.command === 'action') res = await this.runAction(obj.message);
+            else if (obj.command === 'im') {
+                // an instance message to a browser on the own web server's socket
+                this.web?.io?.publishInstanceMessageAll(obj.from, obj.message?.m, obj.message?.s, obj.message?.d);
+                return;
+            }
             else if (obj.command.startsWith('push')) res = await this.onPushCommand(obj.command, obj.message);
             else res = { error: `Unbekannter Befehl "${obj.command}" (notify, clear)` };
         } catch (e) {
@@ -290,6 +311,56 @@ class Vis3d extends utils.Adapter {
             this.log.warn(`sendTo ${obj.command}: ${res.error}`);
         }
         if (obj.callback) this.sendTo(obj.from, obj.command, res, obj.callback);
+    }
+
+    /** The own web server (instance settings): the app, a login and the ioBroker socket on its own port. */
+    async startWeb() {
+        const c = this.config;
+        if (c.auth !== false && (!c.username || !c.password)) {
+            this.log.error('Webserver: Benutzer und Passwort fehlen (Einstellungen der Instanz) – nicht gestartet');
+            return;
+        }
+        let certificates;
+        if (c.secure) {
+            try {
+                const [certs] = await this.getCertificatesAsync();
+                certificates = certs;
+            } catch (e) {
+                this.log.error(`Webserver: HTTPS-Zertifikate nicht lesbar (${e.message ?? e}) – nicht gestartet`);
+                return;
+            }
+        }
+        const { SocketWS } = require('@iobroker/ws-server-library');
+        const { SocketIO } = require('@iobroker/ws-server');
+        const socketIoJs = fs.readFileSync(require.resolve('@iobroker/ws-server-library/socket.io.js'));
+        const server = new WebServer(this, { wwwDir: `${__dirname}/www`, dataDir: utils.getAbsoluteInstanceDataDir(this), socketIoJs, certificates });
+        try {
+            await server.start();
+        } catch (e) {
+            this.log.error(`Webserver: Port ${c.port} nicht nutzbar (${e.code === 'EADDRINUSE' ? 'schon belegt' : (e.message ?? e)})`);
+            return;
+        }
+        // the socket of the ioBroker web adapters, with the rights of the chosen ioBroker user;
+        // it only gets the upgrades the web server let through (login, same origin)
+        const io = new SocketWS(
+            {
+                ttl: 3600,
+                port: Number(c.port),
+                secure: !!c.secure,
+                auth: false,
+                crossDomain: false,
+                forceWebSockets: true,
+                defaultUser: c.defaultUser || 'admin',
+                language: 'de',
+                secret: crypto.randomBytes(24).toString('hex'),
+            },
+            this,
+        );
+        io.start(server.gate, SocketIO, {});
+        this.web = { server, io };
+        const where = `${c.secure ? 'https' : 'http'}://${!c.bind || c.bind === '0.0.0.0' ? '<ip>' : c.bind}:${c.port}/`;
+        this.log.info(`Webserver: ${where}${c.auth === false ? ' (ohne Anmeldung)' : ''}`);
+        if (c.auth === false) this.log.warn('Webserver: ohne Anmeldung – nur im eigenen Netz verwenden, nicht nach außen freigeben');
     }
 
     /** Devices signing up for push (from vis-3d's bell). */
@@ -316,6 +387,7 @@ class Vis3d extends utils.Adapter {
     }
 
     async onStateChange(id, state) {
+        this.web?.io?.publishAll('stateChange', id, state);
         // a datapoint the system status watches
         if (!id.startsWith(`${this.namespace}.`)) {
             this.watcher?.onStateChange(id, state);
@@ -347,6 +419,8 @@ class Vis3d extends utils.Adapter {
     onUnload(cb) {
         try {
             this.watcher?.stop();
+            this.web?.io?.close();
+            this.web?.server.stop();
         } finally {
             cb();
         }

@@ -1,0 +1,259 @@
+{
+    "i18n": false,
+    "type": "panel",
+    "items": {
+        "_intro": {
+            "type": "staticText",
+            "text": {
+                "en": "vis-3d is always available through the web adapter at /vis-3d/. In addition, the instance can serve vis-3d on its own port with its own login – e.g. to put it behind a reverse proxy without the proxy's login.",
+                "de": "vis-3d ist immer über den Web-Adapter unter /vis-3d/ erreichbar. Zusätzlich kann die Instanz vis-3d auf einem eigenen Port mit eigener Anmeldung ausliefern – z. B. um es über einen Reverse-Proxy nach außen freizugeben, ohne den Login des Proxys zu nutzen."
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "webEnabled": {
+            "type": "checkbox",
+            "label": {
+                "en": "Own web server",
+                "de": "Eigener Webserver"
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "_hdrServer": {
+            "type": "header",
+            "size": 5,
+            "hidden": "!data.webEnabled",
+            "text": {
+                "en": "Server",
+                "de": "Server"
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "bind": {
+            "type": "ip",
+            "listenOnAllPorts": true,
+            "hidden": "!data.webEnabled",
+            "label": {
+                "en": "IP address",
+                "de": "IP-Adresse"
+            },
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "port": {
+            "type": "port",
+            "min": 1,
+            "max": 65535,
+            "hidden": "!data.webEnabled",
+            "label": {
+                "en": "Port",
+                "de": "Port"
+            },
+            "xs": 12,
+            "sm": 6,
+            "md": 3,
+            "lg": 2,
+            "xl": 2
+        },
+        "secure": {
+            "type": "checkbox",
+            "hidden": "!data.webEnabled",
+            "label": {
+                "en": "HTTPS with an ioBroker certificate",
+                "de": "HTTPS mit ioBroker-Zertifikat"
+            },
+            "help": {
+                "en": "Not needed behind a reverse proxy that does HTTPS",
+                "de": "Hinter einem Reverse-Proxy, der HTTPS macht, nicht nötig"
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 5,
+            "lg": 4,
+            "xl": 4
+        },
+        "certPublic": {
+            "type": "certificate",
+            "certType": "public",
+            "hidden": "!data.webEnabled || !data.secure",
+            "label": {
+                "en": "Public certificate",
+                "de": "Öffentliches Zertifikat"
+            },
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "certPrivate": {
+            "type": "certificate",
+            "certType": "private",
+            "hidden": "!data.webEnabled || !data.secure",
+            "label": {
+                "en": "Private key",
+                "de": "Privater Schlüssel"
+            },
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "certChained": {
+            "type": "certificate",
+            "certType": "chained",
+            "hidden": "!data.webEnabled || !data.secure",
+            "label": {
+                "en": "Chained certificate",
+                "de": "Zertifikatskette"
+            },
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_hdrLogin": {
+            "type": "header",
+            "size": 5,
+            "hidden": "!data.webEnabled",
+            "text": {
+                "en": "Login",
+                "de": "Anmeldung"
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "auth": {
+            "type": "checkbox",
+            "hidden": "!data.webEnabled",
+            "label": {
+                "en": "Ask for a login",
+                "de": "Anmeldung verlangen"
+            },
+            "help": {
+                "en": "Switch off only in your own network",
+                "de": "Nur im eigenen Netz ausschalten"
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "username": {
+            "type": "text",
+            "hidden": "!data.webEnabled || !data.auth",
+            "label": {
+                "en": "User",
+                "de": "Benutzer"
+            },
+            "validator": "!data.webEnabled || !data.auth || !!data.username",
+            "validatorErrorText": "Bitte einen Benutzer eintragen",
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "password": {
+            "type": "password",
+            "repeat": true,
+            "visible": true,
+            "hidden": "!data.webEnabled || !data.auth",
+            "label": {
+                "en": "Password",
+                "de": "Passwort"
+            },
+            "validator": "!data.webEnabled || !data.auth || (data.password || '').length >= 8",
+            "validatorErrorText": "Mindestens 8 Zeichen",
+            "xs": 12,
+            "sm": 12,
+            "md": 8,
+            "lg": 6,
+            "xl": 6
+        },
+        "loginDays": {
+            "type": "number",
+            "min": 1,
+            "max": 3650,
+            "hidden": "!data.webEnabled || !data.auth",
+            "label": {
+                "en": "Login valid for (days)",
+                "de": "Anmeldung gültig (Tage)"
+            },
+            "help": {
+                "en": "Since the last use of the device",
+                "de": "Ab der letzten Nutzung des Geräts"
+            },
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "_hdrMore": {
+            "type": "header",
+            "size": 5,
+            "hidden": "!data.webEnabled",
+            "text": {
+                "en": "Access",
+                "de": "Zugriff"
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 12,
+            "lg": 12,
+            "xl": 12
+        },
+        "defaultUser": {
+            "type": "user",
+            "short": true,
+            "hidden": "!data.webEnabled",
+            "label": {
+                "en": "ioBroker user (rights of the app)",
+                "de": "ioBroker-Benutzer (Rechte der App)"
+            },
+            "xs": 12,
+            "sm": 6,
+            "md": 4,
+            "lg": 3,
+            "xl": 3
+        },
+        "trustProxy": {
+            "type": "checkbox",
+            "hidden": "!data.webEnabled",
+            "label": {
+                "en": "Behind a reverse proxy (trust X-Forwarded-For/-Proto/-Host)",
+                "de": "Hinter einem Reverse-Proxy (X-Forwarded-For/-Proto/-Host vertrauen)"
+            },
+            "help": {
+                "en": "Only if the port is reachable through the proxy alone",
+                "de": "Nur wenn der Port ausschließlich über den Proxy erreichbar ist"
+            },
+            "xs": 12,
+            "sm": 12,
+            "md": 8,
+            "lg": 6,
+            "xl": 6
+        }
+    }
+}

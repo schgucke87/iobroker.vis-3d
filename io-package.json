@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.80.0",
+    "version": "0.81.0",
     "news": {
+      "0.81.0": {
+        "en": "Own web server (optional): vis-3d on its own port with its own login (user/password, validity in days, lockout on failed attempts), optional HTTPS, for a reverse proxy without its login; settings page in the admin; logout in the view",
+        "de": "Eigener Webserver (optional): vis-3d auf eigenem Port mit eigener Anmeldung (Benutzer/Passwort, Gültigkeit in Tagen, Sperre bei Fehlversuchen), optional HTTPS, für Reverse-Proxy ohne dessen Login; Einstellungsseite im Admin; Abmelden in der Ansicht"
+      },
       "0.80.0": {
         "en": "Quick actions in notifications: e.g. “open front door” as a button in push, list and pop-up; the adapter sets the datapoint given in the script (once, with a validity and optional confirmation), every action also in notifications.action",
         "de": "Schnellaktionen in Benachrichtigungen: z. B. „Haustür öffnen“ als Knopf in Push, Liste und Hinweis; der Adapter schaltet den im Skript angegebenen Datenpunkt (einmal, mit Gültigkeitsdauer und optionaler Rückfrage), jede Aktion auch in notifications.action"
@@ -78,10 +82,6 @@
       "0.71.3": {
         "en": "Fixed crash on older iPads (iOS 15, e.g. iPad Air 2): roof PV label drawn without roundRect",
         "de": "Absturz auf älteren iPads (iOS 15, z. B. iPad Air 2) behoben: PV-Schild auf dem Dach ohne roundRect gezeichnet"
-      },
-      "0.71.2": {
-        "en": "System plan: widgets are shown at the node's size like in a menu (thermostat with ring, full tiles)",
-        "de": "Systemplan: Widgets werden in der Größe des Knotens wie im Menü dargestellt (Thermostat mit Ring, volle Kacheln)"
       }
     },
     "titleLang": {
@@ -113,7 +113,7 @@
     "onlyWWW": false,
     "mode": "daemon",
     "messagebox": true,
-    "noConfig": true,
+    "noConfig": false,
     "singleton": true,
     "enabled": true,
     "compact": true,
@@ -133,9 +133,32 @@
       {
         "web": ">=6.0.0"
       }
-    ]
+    ],
+    "adminUI": {
+      "config": "json"
+    }
   },
-  "native": {},
+  "native": {
+    "webEnabled": false,
+    "bind": "0.0.0.0",
+    "port": 8099,
+    "secure": false,
+    "certPublic": "",
+    "certPrivate": "",
+    "certChained": "",
+    "auth": true,
+    "username": "",
+    "password": "",
+    "loginDays": 30,
+    "defaultUser": "admin",
+    "trustProxy": false
+  },
+  "encryptedNative": [
+    "password"
+  ],
+  "protectedNative": [
+    "password"
+  ],
   "objects": [],
   "instanceObjects": [
     {
@@ -277,6 +300,33 @@
         },
         "type": "string",
         "role": "json",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Information",
+          "de": "Information"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connected",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Browsers connected to the own web server",
+          "de": "Mit dem eigenen Webserver verbundene Browser"
+        },
+        "type": "string",
+        "role": "info.clients",
         "read": true,
         "write": false,
         "def": ""

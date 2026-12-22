@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { NotificationBell } from './Notifications';
+import { LogoutButton } from './LogoutButton';
 import { EmojiInput } from './EmojiPicker';
 import { create } from 'zustand';
 import { useEditor } from '../model/store';
@@ -198,6 +199,7 @@ export function HomeDashboard() {
                     </div>
                     <div className="home-dash-actions">
                         <NotificationBell />
+                        <LogoutButton />
                         <MenuEditButton target={{ kind: 'home', page: page.id }} />
                         <button className="home-dash-3d" onClick={() => enter3D(null)} title="Das Gebäude in 3D zeigen">
                             🧊 3D

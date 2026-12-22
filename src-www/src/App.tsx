@@ -19,6 +19,7 @@ import { nextTheme, setThemePref, THEME_LABELS, useTheme } from './ui/theme';
 import { projectStyle } from './model/style';
 import { EnergyCard } from './ui/Energy';
 import { NotificationBell, NotificationMonitor } from './ui/Notifications';
+import { LogoutButton } from './ui/LogoutButton';
 import { ObjectMenuPopup } from './ui/ObjectMenu';
 import { ViewerMenuDesigner } from './ui/MenuEdit';
 import { RobotPickBar } from './view3d/RobotControl';
@@ -469,6 +470,7 @@ function ViewerApp() {
                     <NotificationBell />
                     <ViewerQuick />
                     <InstallButton />
+                    <LogoutButton />
                 </div>
                 <FavoritesPanel inline />
             </div>

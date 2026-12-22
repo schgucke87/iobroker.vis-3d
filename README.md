@@ -509,6 +509,41 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Push-Benachrichtigung öffnet vis-3d direkt mit der Liste,
   neue Nachrichten werden kurz eingeblendet
 
+## Eigener Webserver mit Anmeldung (für den Zugriff von außen)
+
+vis-3d ist immer über den Web-Adapter unter `/vis-3d/` erreichbar. Zusätzlich kann die vis-3d-Instanz die App auf einem
+**eigenen Port mit eigener Anmeldung** ausliefern – gedacht, um vis-3d über einen Reverse-Proxy (nginx, Caddy, Traefik,
+Nginx Proxy Manager …) nach außen freizugeben, ohne den Login des Proxys oder den Web-Adapter zu öffnen.
+
+Einstellungen der Instanz (Admin → Instanzen → vis-3d → ⚙):
+
+- **Eigener Webserver** an, **Port** (Standard 8099) und **IP-Adresse**
+- **HTTPS** mit einem ioBroker-Zertifikat (nicht nötig, wenn der Proxy HTTPS macht)
+- **Anmeldung verlangen** mit **Benutzer** und **Passwort** (mindestens 8 Zeichen, verschlüsselt gespeichert)
+- **Anmeldung gültig (Tage)**: so lange bleibt ein Gerät angemeldet – gezählt ab seiner letzten Nutzung
+- **ioBroker-Benutzer**: mit dessen Rechten die App Datenpunkte liest und schaltet
+- **Hinter einem Reverse-Proxy**: Client-Adresse, HTTPS und Host aus `X-Forwarded-For/-Proto/-Host` (nur einschalten,
+  wenn der Port ausschließlich über den Proxy erreichbar ist)
+
+Sicherheit: Alles außer Anmeldeseite, Icons und Manifest verlangt eine Anmeldung – auch die Live-Verbindung zu ioBroker,
+die zusätzlich nur von Seiten dieses Servers angenommen wird. Das Sitzungs-Cookie ist `HttpOnly` und `SameSite=Lax`, über
+HTTPS `Secure`; im Server liegt nur ein Hash. Nach 5 falschen Anmeldungen innerhalb von 15 Minuten wartet die Adresse
+15 Minuten. **Abmelden** gibt es oben in der Ansicht. Beispiel für nginx:
+
+```nginx
+location / {
+    proxy_pass http://192.168.1.10:8099;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;        # Live-Verbindung (WebSocket)
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Push-Benachrichtigungen brauchen HTTPS – über den Proxy mit Zertifikat klappt das von unterwegs.
+
 ## Benachrichtigungen aus Skripten
 
 Die vis-3d-Instanz nimmt Nachrichten mit `sendTo` entgegen – aus dem JavaScript-Adapter wie bei Telegram:
