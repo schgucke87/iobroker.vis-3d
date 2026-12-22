@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.82.2",
+    "version": "0.83.0",
     "news": {
+      "0.83.0": {
+        "en": "System plan: adjustable lines – automatic as a tree with a shared trunk (no lines through nodes any more), angled or straight, sides at start/end selectable, bend movable by a handle",
+        "de": "Systemplan: Linienführung einstellbar – automatisch als Baum mit gemeinsamem Strang (keine Linien mehr durch Knoten), abgewinkelt oder gerade, Anschlussseiten am Start/Ziel wählbar, Knick per Griff verschieben"
+      },
       "0.82.2": {
         "en": "Own web server: frame protection – other sites may no longer embed vis-3d (clickjacking protection)",
         "de": "Eigener Webserver: Rahmenschutz – fremde Seiten dürfen vis-3d nicht mehr einbetten (Schutz vor Clickjacking)"
@@ -78,10 +82,6 @@
       "0.73.1": {
         "en": "Close buttons: dialogs opened from a widget (energy charts, weather history, Unraid, camera, music, big player, system status) sometimes reopened right after closing",
         "de": "Schließen-Knöpfe: Fenster, die aus einem Widget geöffnet werden (Energie-Auswertung, Wetter-Verlauf, Unraid, Kamera, Musik, großer Player, Systemstatus), öffneten sich beim Schließen manchmal sofort wieder"
-      },
-      "0.73.0": {
-        "en": "Energy flow: any number of datapoints – several PV systems, grid meters, batteries, house and consumers (wallbox, heat pump …) with own name and icon, each shown in the flow",
-        "de": "Energiefluss: beliebig viele Datenpunkte – mehrere PV-Anlagen, Netzzähler, Speicher, Hausverbrauch und Verbraucher (Wallbox, Wärmepumpe …) mit eigenem Namen und Symbol, einzeln im Flussbild"
       }
     },
     "titleLang": {

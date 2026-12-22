@@ -477,6 +477,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     `zigbee.0`: „42 Geräte · 2 offline“), jedes normale **Widget** aus dem Menü-Designer (dargestellt wie im Menü in der Größe des Knotens – ein großer Knoten
     zeigt z. B. das Thermostat mit Ring oder die volle Unraid-/Systemstatus-Kachel; beim Wechsel der Art bekommt der Knoten
     deren übliche Größe) und **Beschriftungen**.
+    Linienführung: automatisch (Knoten eingerückt unter oder rechts neben dem Ausgangsknoten hängen wie ein Baum an
+    einem gemeinsamen Strang und werden von der Seite angefahren), abgewinkelt oder gerade; Anschluss am Start und
+    am Ziel wählbar (oben, unten, links, rechts); den Knick am runden Griff verschieben – beim Baum zieht der ganze
+    gemeinsame Strang mit.
     Verbindungslinien zeigen die Abhängigkeit (Pfeil vom Gateway zum Gerät): normal grau, rot gestrichelt zu einem
     gestörten Knoten; fällt ein Knoten aus, wird alles dahinter grau dargestellt („über CCU“), damit die Ursache auffällt.
     Ein Tipp auf einen Knoten zeigt seine Meldungen zum Quittieren. **✨ Vorschlag** baut eine Seite aus ioBroker, „Alle

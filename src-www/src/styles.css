@@ -2138,3 +2138,6 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .notify-toast { flex-wrap: wrap; }
 .notify-toast-actions { flex-basis: 100%; padding: 0 12px 10px 41px; }
 .logout-link { background: var(--overlay); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; min-height: 32px; color: var(--text); text-decoration: none; font-size: 13px; display: inline-flex; align-items: center; white-space: nowrap; }
+.plan-bend { fill: var(--accent, #3b74e8); stroke: var(--panel, #fff); stroke-width: 2.5; pointer-events: all; }
+.plan-bend.x { cursor: ew-resize; }
+.plan-bend.y { cursor: ns-resize; }

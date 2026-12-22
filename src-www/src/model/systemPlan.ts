@@ -71,7 +71,17 @@ export interface PlanLink {
     from: string;
     /** … and the node that depends on it. */
     to: string;
+    /** Line: automatic (default), angled or straight. */
+    route?: LinkRoute;
+    /** Where the line leaves the first node and enters the second (default: chosen by their positions). */
+    fromSide?: LinkSide;
+    toSide?: LinkSide;
+    /** Position (cells) of the bent part: the middle segment of an angled line or the shared trunk of a tree. */
+    bend?: number;
 }
+
+export type LinkRoute = 'auto' | 'angled' | 'straight';
+export type LinkSide = 'top' | 'right' | 'bottom' | 'left';
 
 export interface PlanPage {
     id: string;
@@ -427,36 +437,104 @@ type Box = { x: number; y: number; w: number; h: number };
  *   shared by all targets of the row);
  * - side by side: a straight line between the borders.
  */
-export function linkPath(a: Box, b: Box, cell = 1): { x: number; y: number }[] {
-    const aBottom = a.y + a.h;
-    const bBottom = b.y + b.h;
-    const below = b.y >= aBottom;
-    const above = bBottom <= a.y;
-    if (below || above) {
-        const indent = b.x - a.x;
-        if (below && indent > 0 && indent <= 3 * cell && b.x - cell >= a.x) {
-            const sx = b.x - cell;
-            const cy = b.y + b.h / 2;
-            return [
-                { x: sx, y: aBottom },
-                { x: sx, y: cy },
-                { x: b.x, y: cy },
-            ];
-        }
-        const ax = a.x + a.w / 2;
-        const bx = b.x + b.w / 2;
-        const y1 = below ? aBottom : a.y;
-        const y2 = below ? b.y : bBottom;
-        if (Math.abs(ax - bx) < 0.5 * cell) return [{ x: bx, y: y1 }, { x: bx, y: y2 }];
-        const mid = (y1 + y2) / 2;
-        return [
-            { x: ax, y: y1 },
-            { x: ax, y: mid },
-            { x: bx, y: mid },
-            { x: bx, y: y2 },
-        ];
+type Pt = { x: number; y: number };
+
+/** The middle of a node's side. */
+function sidePoint(b: Box, side: LinkSide): Pt {
+    switch (side) {
+        case 'top':
+            return { x: b.x + b.w / 2, y: b.y };
+        case 'bottom':
+            return { x: b.x + b.w / 2, y: b.y + b.h };
+        case 'left':
+            return { x: b.x, y: b.y + b.h / 2 };
+        case 'right':
+            return { x: b.x + b.w, y: b.y + b.h / 2 };
     }
-    return [edgePoint(a, { x: b.x + b.w / 2, y: b.y + b.h / 2 }), edgePoint(b, { x: a.x + a.w / 2, y: a.y + a.h / 2 })];
+}
+const vertical = (s: LinkSide) => s === 'top' || s === 'bottom';
+
+/** The sides facing each other: above/below each other → top/bottom, else left/right. */
+function facingSides(a: Box, b: Box): [LinkSide, LinkSide] {
+    const below = b.y >= a.y + a.h;
+    const above = b.y + b.h <= a.y;
+    if (below) return ['bottom', 'top'];
+    if (above) return ['top', 'bottom'];
+    return b.x + b.w / 2 >= a.x + a.w / 2 ? ['right', 'left'] : ['left', 'right'];
+}
+
+/**
+ * A line between two nodes, with the part a user can move (`bend`): its axis, where it is
+ * now and where to show its handle. Boxes and the result in the same unit (pixels or cells).
+ */
+export interface LinkShape {
+    points: Pt[];
+    bend?: { axis: 'x' | 'y'; value: number; handle: Pt };
+}
+
+export function linkRoute(a: Box, b: Box, cell = 1, link: Pick<PlanLink, 'route' | 'fromSide' | 'toSide' | 'bend'> = {}): LinkShape {
+    const route = link.route ?? 'auto';
+    const bend = link.bend !== undefined ? link.bend * cell : undefined;
+    if (route === 'straight') {
+        const p1 = link.fromSide ? sidePoint(a, link.fromSide) : edgePoint(a, { x: b.x + b.w / 2, y: b.y + b.h / 2 });
+        const p2 = link.toSide ? sidePoint(b, link.toSide) : edgePoint(b, { x: a.x + a.w / 2, y: a.y + a.h / 2 });
+        return { points: [p1, p2] };
+    }
+    if (route === 'auto' && !link.fromSide && !link.toSide) {
+        const tree = treeRoute(a, b, cell, bend);
+        if (tree) return tree;
+    }
+    const [fs0, ts0] = facingSides(a, b);
+    const fs = link.fromSide ?? fs0;
+    const ts = link.toSide ?? ts0;
+    const p1 = sidePoint(a, fs);
+    const p2 = sidePoint(b, ts);
+    if (vertical(fs) && vertical(ts)) {
+        if (Math.abs(p1.x - p2.x) < 0.5 * cell && bend === undefined) return { points: [p1, { x: p1.x, y: p2.y }] };
+        const m = bend ?? (p1.y + p2.y) / 2;
+        return { points: [p1, { x: p1.x, y: m }, { x: p2.x, y: m }, p2], bend: { axis: 'y', value: m, handle: { x: (p1.x + p2.x) / 2, y: m } } };
+    }
+    if (!vertical(fs) && !vertical(ts)) {
+        if (Math.abs(p1.y - p2.y) < 0.5 * cell && bend === undefined) return { points: [p1, { x: p2.x, y: p1.y }] };
+        const m = bend ?? (p1.x + p2.x) / 2;
+        return { points: [p1, { x: m, y: p1.y }, { x: m, y: p2.y }, p2], bend: { axis: 'x', value: m, handle: { x: m, y: (p1.y + p2.y) / 2 } } };
+    }
+    // one corner
+    const corner = vertical(fs) ? { x: p1.x, y: p2.y } : { x: p2.x, y: p1.y };
+    return { points: [p1, corner, p2] };
+}
+
+/**
+ * A child below and beside its parent: a tree – down out of the parent, along a trunk next to
+ * the children and into each one from the side. Children stacked under each other share the
+ * trunk, so no line runs through the nodes above. Null when the nodes do not stand like that.
+ */
+function treeRoute(a: Box, b: Box, cell: number, bend?: number): LinkShape | null {
+    const aBottom = a.y + a.h;
+    if (b.y < aBottom) return null;
+    const indent = b.x - a.x;
+    // a column indented a little under the parent, or a child right beside the parent
+    const column = indent > 0 && indent <= 3 * cell && b.x - cell >= a.x;
+    const beside = b.x >= a.x + a.w + cell;
+    if (!column && !beside) return null;
+    const ax = a.x + a.w / 2;
+    const cy = b.y + b.h / 2;
+    const trunk = bend ?? b.x - cell;
+    if (trunk >= b.x) return null;
+    if (trunk >= a.x + cell / 2 && trunk <= a.x + a.w - cell / 2) {
+        // the trunk starts right under the parent
+        return { points: [{ x: trunk, y: aBottom }, { x: trunk, y: cy }, { x: b.x, y: cy }], bend: { axis: 'x', value: trunk, handle: { x: trunk, y: (aBottom + cy) / 2 } } };
+    }
+    const out = aBottom + cell;
+    return {
+        points: [{ x: ax, y: aBottom }, { x: ax, y: out }, { x: trunk, y: out }, { x: trunk, y: cy }, { x: b.x, y: cy }],
+        bend: { axis: 'x', value: trunk, handle: { x: trunk, y: (out + cy) / 2 } },
+    };
+}
+
+/** The line's points (see linkRoute). */
+export function linkPath(a: Box, b: Box, cell = 1, link?: Pick<PlanLink, 'route' | 'fromSide' | 'toSide' | 'bend'>): Pt[] {
+    return linkRoute(a, b, cell, link).points;
 }
 
 export const emptyPage = (title: string): PlanPage => ({ id: newId('p'), title, nodes: [], links: [] });

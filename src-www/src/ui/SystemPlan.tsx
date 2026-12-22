@@ -7,7 +7,7 @@ import { PROBLEM_GROUPS } from '../model/health';
 import {
     ALL_ADAPTERS,
     devicesUnder,
-    linkPath,
+    linkRoute,
     emptyPage,
     freeSpot,
     linkStatus,
@@ -31,6 +31,9 @@ import {
     type SystemPlan,
     adminInstanceUrl,
     planLinkUrl,
+    type LinkRoute,
+    type LinkSide,
+    type PlanLink,
 } from '../model/systemPlan';
 import type { MenuItem } from '../model/types';
 import { StateIdField } from './Datapoints';
@@ -249,7 +252,8 @@ function EditTools({ page, ctx }: { page: PlanPage; ctx: PlanContext }) {
 
 type Drag =
     | { mode: 'move' | 'size'; id: string; px: number; py: number; start: PlanNode; moved: boolean }
-    | { mode: 'link'; from: string; x: number; y: number };
+    | { mode: 'link'; from: string; x: number; y: number }
+    | { mode: 'bend'; ids: string[]; axis: 'x' | 'y' };
 
 function PlanCanvas({ page, states, editing, selected }: { page: PlanPage; states: Record<string, NodeState>; editing: boolean; selected: Selection }) {
     const wrap = useRef<HTMLDivElement>(null);
@@ -297,6 +301,13 @@ function PlanCanvas({ page, states, editing, selected }: { page: PlanPage; state
     };
     const onMove = (e: ReactPointerEvent) => {
         if (!drag) return;
+        if (drag.mode === 'bend') {
+            // the bent part of a line: on half cells
+            const p = toCanvas(e);
+            const bend = Math.round(((drag.axis === 'x' ? p.x : p.y) / PLAN_CELL) * 2) / 2;
+            updatePage(page.id, pg => ({ ...pg, links: pg.links.map(x => (drag.ids.includes(x.id) && x.bend !== bend ? { ...x, bend } : x)) }));
+            return;
+        }
         if (drag.mode === 'link') {
             const p = toCanvas(e);
             setDrag({ ...drag, x: p.x, y: p.y });
@@ -347,9 +358,8 @@ function PlanCanvas({ page, states, editing, selected }: { page: PlanPage; state
                             const a = byId.get(l.from);
                             const b = byId.get(l.to);
                             if (!a || !b) return null;
-                            const points = linkPath(box(a), box(b), PLAN_CELL)
-                                .map(p => `${p.x},${p.y}`)
-                                .join(' ');
+                            const shape = linkRoute(box(a), box(b), PLAN_CELL, l);
+                            const points = shape.points.map(p => `${p.x},${p.y}`).join(' ');
                             const st = linkStatus(l, states);
                             const sel = selected?.type === 'link' && selected.id === l.id;
                             return (
@@ -368,6 +378,46 @@ function PlanCanvas({ page, states, editing, selected }: { page: PlanPage; state
                                 </g>
                             );
                         })}
+                        {/* the selected line's handle on top of all lines (they can share a trunk) */}
+                        {editing &&
+                            selected?.type === 'link' &&
+                            (() => {
+                                const l = page.links.find(x => x.id === selected.id);
+                                const a = l && byId.get(l.from);
+                                const b = l && byId.get(l.to);
+                                if (!l || !a || !b) return null;
+                                const shape = linkRoute(box(a), box(b), PLAN_CELL, l);
+                                if (!shape.bend) return null;
+                                const bend = shape.bend;
+                                return (
+                                    <circle
+                                        className={`plan-bend ${bend.axis}`}
+                                        cx={bend.handle.x}
+                                        cy={bend.handle.y}
+                                        r={7}
+                                        onPointerDown={e => {
+                                            e.stopPropagation();
+                                            e.preventDefault();
+                                            (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
+                                            // a tree's trunk: the lines of the same node sharing it move along
+                                            const tree = (x: PlanLink) => !x.route && !x.fromSide && !x.toSide;
+                                            const ids = tree(l)
+                                                ? page.links
+                                                      .filter(x => x.from === l.from && tree(x))
+                                                      .filter(x => {
+                                                          const xb = byId.get(x.to);
+                                                          const sh = xb && linkRoute(box(a), box(xb), PLAN_CELL, x);
+                                                          return !!sh?.bend && sh.bend.axis === bend.axis && Math.abs(sh.bend.value - bend.value) < 0.5;
+                                                      })
+                                                      .map(x => x.id)
+                                                : [l.id];
+                                            setDrag({ mode: 'bend', ids: ids.includes(l.id) ? ids : [l.id], axis: bend.axis });
+                                        }}
+                                    >
+                                        <title>Knick verschieben</title>
+                                    </circle>
+                                );
+                            })()}
                         {fromNode && drag?.mode === 'link' && (
                             <line className="plan-link-draft" x1={center(fromNode).x} y1={center(fromNode).y} x2={drag.x} y2={drag.y} />
                         )}
@@ -573,6 +623,70 @@ function NodeDetails({ node, state }: { node: PlanNode | undefined; state: NodeS
     );
 }
 
+const SIDES: { value: LinkSide | ''; label: string }[] = [
+    { value: '', label: 'automatisch' },
+    { value: 'top', label: 'oben' },
+    { value: 'bottom', label: 'unten' },
+    { value: 'left', label: 'links' },
+    { value: 'right', label: 'rechts' },
+];
+
+/** How a line runs: automatic, angled or straight; the sides it leaves and enters; its bend. */
+function LinkLineFields({ page, link: l }: { page: PlanPage; link: PlanLink }) {
+    const set = (patch: Partial<PlanLink>) =>
+        updatePage(page.id, p => ({
+            ...p,
+            links: p.links.map(x => {
+                if (x.id !== l.id) return x;
+                const next = { ...x, ...patch };
+                for (const k of Object.keys(patch) as (keyof PlanLink)[]) if (next[k] === undefined || next[k] === '') delete next[k];
+                return next;
+            }),
+        }));
+    return (
+        <>
+            <label className="field">
+                <span>Linienführung</span>
+                <select value={l.route ?? 'auto'} onChange={e => set({ route: e.target.value === 'auto' ? undefined : (e.target.value as LinkRoute), bend: undefined })}>
+                    <option value="auto">Automatisch</option>
+                    <option value="angled">Abgewinkelt</option>
+                    <option value="straight">Gerade</option>
+                </select>
+            </label>
+            <label className="field">
+                <span>Anschluss Start</span>
+                <select value={l.fromSide ?? ''} onChange={e => set({ fromSide: (e.target.value || undefined) as LinkSide | undefined, bend: undefined })}>
+                    {SIDES.map(o => (
+                        <option key={o.value} value={o.value}>
+                            {o.label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <label className="field">
+                <span>Anschluss Ziel</span>
+                <select value={l.toSide ?? ''} onChange={e => set({ toSide: (e.target.value || undefined) as LinkSide | undefined, bend: undefined })}>
+                    {SIDES.map(o => (
+                        <option key={o.value} value={o.value}>
+                            {o.label}
+                        </option>
+                    ))}
+                </select>
+            </label>
+            <div className="hint-small">
+                Den Knick einer Linie am runden Griff verschieben (bei ausgewählter Verbindung). Automatisch: Knoten, die eingerückt unter oder rechts neben dem
+                Ausgangsknoten stehen, hängen wie ein Baum an einem gemeinsamen Strang.
+            </div>
+            {(l.bend !== undefined || l.route || l.fromSide || l.toSide) && (
+                <div className="row">
+                    {l.bend !== undefined && <button onClick={() => set({ bend: undefined })}>Knick zurücksetzen</button>}
+                    <button onClick={() => set({ route: undefined, fromSide: undefined, toSide: undefined, bend: undefined })}>Alles automatisch</button>
+                </div>
+            )}
+        </>
+    );
+}
+
 /** Edit mode: properties of the selected node or line. */
 function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNullable<Selection>; ctx: PlanContext }) {
     const datapoints = useHealth(s => s.datapoints);
@@ -591,6 +705,7 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
                 <div className="hint-small">
                     „{name(l.from)}“ → „{name(l.to)}“. Fällt der erste aus, wird der zweite grau dargestellt (die Ursache liegt dann beim ersten).
                 </div>
+                <LinkLineFields page={page} link={l} />
                 <div className="row">
                     <button onClick={() => updatePage(page.id, p => ({ ...p, links: p.links.map(x => (x.id === l.id ? { ...x, from: x.to, to: x.from } : x)) }))}>
                         ⇄ Richtung umkehren

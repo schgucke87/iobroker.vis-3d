@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthSource, Problem } from './health';
-import { adminInstanceUrl, datapointStatus, widgetCells, widgetNodeSize, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, planMutes, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
+import { adminInstanceUrl, datapointStatus, widgetCells, widgetNodeSize, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, planMutes, linkRoute, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
 
 const sources: HealthSource[] = [
     { id: 'zigbee.0.a.available', kind: 'reachable', title: 'A', deviceId: 'zigbee.0.a' },
@@ -234,5 +234,39 @@ describe('planMutes', () => {
         const host: Problem = { key: 'offline:plan:ping.0.nas', kind: 'offline', title: 'NAS', detail: 'x', sourceId: 'ping.0.nas' };
         expect(planMutes(plan([node({ kind: 'host', stateId: 'ping.0.nas', noNotify: true })]), host)).toBe(true);
         expect(planMutes(null, lamp)).toBe(false);
+    });
+});
+
+describe('line routes', () => {
+    // a parent and two children right beside it, stacked: like a music server and its players
+    const server = { x: 2, y: 1, w: 9, h: 3 };
+    const bad = { x: 13, y: 6, w: 6, h: 3 };
+    const garten = { x: 13, y: 11, w: 6, h: 3 };
+    it('hangs children beside the parent on a shared trunk, entering from the side', () => {
+        const a = linkRoute(server, bad);
+        const b = linkRoute(server, garten);
+        expect(a.points).toEqual([{ x: 6.5, y: 4 }, { x: 6.5, y: 5 }, { x: 12, y: 5 }, { x: 12, y: 7.5 }, { x: 13, y: 7.5 }]);
+        expect(b.points).toEqual([{ x: 6.5, y: 4 }, { x: 6.5, y: 5 }, { x: 12, y: 5 }, { x: 12, y: 12.5 }, { x: 13, y: 12.5 }]);
+        // nothing of the line to Garten runs through Bad
+        const inside = (p: { x: number; y: number }, n: typeof bad) => p.x > n.x && p.x < n.x + n.w && p.y > n.y && p.y < n.y + n.h;
+        expect(b.points.some(p => inside(p, bad))).toBe(false);
+        expect(a.bend).toMatchObject({ axis: 'x', value: 12 });
+        // the trunk moved
+        expect(linkRoute(server, bad, 1, { bend: 11.5 }).points[2]).toEqual({ x: 11.5, y: 5 });
+    });
+    it('angled and straight lines, sides chosen by hand', () => {
+        // angled: from the parent's bottom into the child's top, the middle part movable
+        const angled = linkRoute(server, bad, 1, { route: 'angled' });
+        expect(angled.points).toEqual([{ x: 6.5, y: 4 }, { x: 6.5, y: 5 }, { x: 16, y: 5 }, { x: 16, y: 6 }]);
+        expect(linkRoute(server, bad, 1, { route: 'angled', bend: 4.5 }).points[1]).toEqual({ x: 6.5, y: 4.5 });
+        // right side into the left side: the middle part is vertical
+        const sides = linkRoute(server, bad, 1, { fromSide: 'right', toSide: 'left' });
+        expect(sides.points).toEqual([{ x: 11, y: 2.5 }, { x: 12, y: 2.5 }, { x: 12, y: 7.5 }, { x: 13, y: 7.5 }]);
+        expect(sides.bend?.axis).toBe('x');
+        // bottom into the left side: one corner
+        expect(linkRoute(server, bad, 1, { fromSide: 'bottom', toSide: 'left' }).points).toEqual([{ x: 6.5, y: 4 }, { x: 6.5, y: 7.5 }, { x: 13, y: 7.5 }]);
+        // straight from border to border
+        expect(linkRoute(server, bad, 1, { route: 'straight' }).points).toHaveLength(2);
+        expect(linkRoute(server, bad, 1, { route: 'straight', fromSide: 'right', toSide: 'top' }).points).toEqual([{ x: 11, y: 2.5 }, { x: 16, y: 6 }]);
     });
 });
