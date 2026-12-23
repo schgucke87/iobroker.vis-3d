@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { MenuItem } from '../model/types';
+import type { MenuItem, Opening } from '../model/types';
+import { doorMenu, openMenuAt } from './ObjectMenu';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { blindClosedPct, blindText, blindValueFor, doorLockValues, doorState, tiltClosedPct, tiltValueFor } from '../model/doorBlind';
 import { StateIdField } from './Datapoints';
@@ -94,15 +95,26 @@ export function DoorTile({ item: i, live }: { item: MenuItem; live: boolean }) {
     );
 
     if (size === 'small') {
+        // like a tap on the door in the 3D view: its menu (state, lock, opener)
+        const showMenu = (e: { clientX: number; clientY: number }) => {
+            if (!live) return;
+            const door = {
+                id: i.id,
+                type: 'door',
+                stateId: i.contactId,
+                invert: i.contactInvert,
+                lockId: i.lockId,
+                lockInvert: i.lockInvert,
+                openerId: i.openerId,
+                menu: { title: i.label || 'Tür', icon: i.icon, cols: 2, items: [] },
+            } as unknown as Opening;
+            openMenuAt(doorMenu(door), e.clientX, e.clientY);
+        };
         return (
-            <button
-                className={`menu-item mi-door small tone-${st.tone}${armed ? ' armed' : ''}`}
-                onClick={() => (st.locked ? unlock() : lock())}
-                title={i.lockId ? (st.locked ? 'Tippen zum Aufschließen' : 'Tippen zum Abschließen') : undefined}
-            >
+            <button className={`menu-item mi-door small tone-${st.tone}`} onClick={showMenu} title="Tippen für Schloss und Türöffner">
                 <span className="mi-door-icon">{LOCK_ICON[st.tone]}</span>
                 <span className="mi-label">{i.label}</span>
-                <span className="mi-door-text">{armed === 'unlock' ? 'Aufschließen?' : st.text}</span>
+                <span className="mi-door-text">{st.text}</span>
             </button>
         );
     }
@@ -269,7 +281,7 @@ export function DoorItemProps({ item: i, onChange }: { item: MenuItem; onChange:
             </label>
             <div className="hint-small">
                 Schloss nach ioBroker-Art: true = entriegelt (sonst Haken setzen). Der Türöffner wird gehalten, solange man drückt. Aufschließen und Öffnen
-                fragen einmal nach („Wirklich?“). 1×1: Zustand, ein Tipp schließt ab/auf; 2×1 mit Knöpfen; ab 2 Zeilen mit großem Türöffner.
+                fragen einmal nach („Wirklich?“). 1×1: Zustand, ein Tipp öffnet das Tür-Menü wie in der 3D-Ansicht; 2×1 mit Knöpfen; ab 2 Zeilen mit großem Türöffner.
             </div>
         </>
     );

@@ -236,7 +236,8 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     im Widget eingetragen), ab 3×2 ein Balken, wohin der Strom gerade fließt (Haus / Akku / Netz), dazu Ertrag heute
     (aus den PV-Zählern) und Autarkie; nachts „keine Erzeugung“. Auch kompakt als 2×1 oder 1×1
 - **Haustür-Widget**: Schloss (ioBroker `switch.lock`: true = entriegelt, umkehrbar), optional Türkontakt und Türöffner.
-  Zustand farbig: grün verriegelt, orange entriegelt, rot offen. 1×1 Zustand – ein Tipp schließt ab bzw. auf; 2×1 mit
+  Zustand farbig: grün verriegelt, orange entriegelt, rot offen. 1×1 Zustand – ein Tipp öffnet das Tür-Menü wie in der
+  3D-Ansicht (Zustand, Abschließen, Aufschließen, Türöffner); 2×1 mit
   🔒 🔓 🚪; ab 2 Zeilen mit großem Türöffner. Aufschließen und Öffnen fragen einmal nach („Wirklich?“, abschaltbar),
   der Türöffner bleibt gedrückt, solange man hält.
 - **Jalousie-/Rollladen-Widget**: Position (0 = zu, 100 = offen, umkehrbar, eigener Maximalwert), optional Stopp und
