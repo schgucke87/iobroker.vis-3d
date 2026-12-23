@@ -518,7 +518,8 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   Zahl der ungelesenen Nachrichten, Verlauf der letzten Nachrichten (Länge einstellbar), Fotos (antippen = groß) und Videos
   (spielen stumm in Endlosschleife, Ton über die Steuerleiste); auf dem Smartphone fast bildschirmfüllend; ein Tipp auf eine
   Push-Benachrichtigung öffnet vis-3d direkt mit der Liste (auch wenn die App schon im Hintergrund läuft, Android sie
-  schlafen gelegt hat oder vis-3d zusätzlich in einem Browser-Tab offen ist),
+  schlafen gelegt hat, vis-3d zusätzlich in einem Browser-Tab offen ist oder erst die Anmeldung des eigenen Webservers
+  kommt; eine Schnellaktion gilt dabei nur innerhalb ihrer `validFor`-Zeit),
   neue Nachrichten werden kurz eingeblendet
 
 ## Eigener Webserver mit Anmeldung (für den Zugriff von außen)

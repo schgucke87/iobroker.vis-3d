@@ -4,7 +4,7 @@
  * ioBroker is briefly unreachable. Live data (socket.io), the ioBroker
  * libraries and project files are never cached.
  */
-const CACHE = 'vis3d-v7';
+const CACHE = 'vis3d-v8';
 /** A mark for the app: "open the notification list" (see notificationclick). */
 const SIGNAL = 'vis3d-signal';
 const scopePath = new URL(self.registration.scope).pathname;
@@ -76,7 +76,8 @@ self.addEventListener('push', event => {
         // an alarm stays until it is swiped away
         requireInteraction: m.level === 'alarm',
         renotify: m.level === 'alarm',
-        data: { url: scopePath + 'index.html#benachrichtigungen', link: m.url, id: m.id },
+        // ?benachrichtigungen survives a login page in between (the server never sees the #)
+        data: { url: scopePath + 'index.html?benachrichtigungen#benachrichtigungen', link: m.url, id: m.id },
     };
     // quick actions ("Haustür öffnen") as buttons – Android and desktop browsers show them
     if (Array.isArray(m.actions) && m.actions.length) options.actions = m.actions.slice(0, 2);

@@ -107,8 +107,21 @@ async function usePushMark(): Promise<boolean> {
 const openedTaps = new Set<number>();
 const doneTaps = new Set<number>();
 
+/** Opened from a push: #benachrichtigungen, or ?benachrichtigungen (kept by a login page in between). */
+const fromPush = () => location.hash === '#benachrichtigungen' || new URLSearchParams(location.search).has('benachrichtigungen');
+/** The address without the push's marks (a reload does not open the list again). */
+function stripPushMarks() {
+    // only this one part; the rest of the address stays as it was (?demo&debug, not ?demo=&debug=)
+    const search = location.search
+        .replace(/^\?/, '')
+        .split('&')
+        .filter(part => part && part.split('=')[0] !== 'benachrichtigungen')
+        .join('&');
+    history.replaceState(history.state, '', location.pathname + (search ? `?${search}` : ''));
+}
+
 /** Opened from a push: noted at once, before the project and the view are there. */
-let pendingOpen = typeof location !== 'undefined' && location.hash === '#benachrichtigungen';
+let pendingOpen = typeof location !== 'undefined' && fromPush();
 
 /** Subscribes the list and pops up new messages; mounted once by the view. */
 export function NotificationMonitor() {
@@ -126,9 +139,9 @@ export function NotificationMonitor() {
             useNotify.setState({ open: bell?.getBoundingClientRect() ?? new DOMRect(12, 12, 0, 36), toast: null });
         };
         const fromHash = () => {
-            if (location.hash !== '#benachrichtigungen' && !pendingOpen) return;
+            if (!fromPush() && !pendingOpen) return;
             pendingOpen = false;
-            if (location.hash === '#benachrichtigungen') history.replaceState(null, '', location.pathname + location.search);
+            if (fromPush()) stripPushMarks();
             // at once: the list does not wait for the 3D house
             requestAnimationFrame(openList);
             void checkMark();
