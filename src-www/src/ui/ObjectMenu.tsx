@@ -6,6 +6,7 @@ import { WeatherTile } from './WeatherStation';
 import { FloorsTile } from './HomeScreen';
 import { EnergyFlowTile, PvTile } from './EnergyTiles';
 import { UnraidTile } from './UnraidTile';
+import { BlindTile, DoorTile } from './DoorBlindTiles';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CameraTile } from './CameraView';
 import { create } from 'zustand';
@@ -272,6 +273,10 @@ export function MenuItemView({ item: i, live }: { item: MenuItem; live: boolean 
             return <PvTile item={i} live={live} />;
         case 'unraid':
             return <UnraidTile item={i} live={live} />;
+        case 'door':
+            return <DoorTile item={i} live={live} />;
+        case 'blind':
+            return <BlindTile item={i} live={live} />;
         case 'group':
             return <GroupTile item={i} live={live} />;
         case 'folder':

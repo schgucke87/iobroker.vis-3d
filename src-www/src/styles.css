@@ -2141,3 +2141,66 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .plan-bend { fill: var(--accent, #3b74e8); stroke: var(--panel, #fff); stroke-width: 2.5; pointer-events: all; }
 .plan-bend.x { cursor: ew-resize; }
 .plan-bend.y { cursor: ns-resize; }
+
+/* Front door widget */
+.mi-door { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; --door: var(--muted, #8a94a6); border-left: 3px solid var(--door); }
+.mi-door.tone-locked { --door: #3bb273; }
+.mi-door.tone-unlocked { --door: #e0a100; }
+.mi-door.tone-open { --door: #d9534f; }
+.mi-door.small { align-items: center; justify-content: center; gap: 2px; border-left: none; box-shadow: inset 0 -3px 0 var(--door); }
+.mi-door.small.armed { box-shadow: inset 0 0 0 2px #e0a100; }
+.mi-door-icon { font-size: 22px; line-height: 1; }
+.mi-door.small .mi-door-icon { font-size: 26px; }
+.mi-door-text { font-size: 12px; font-weight: 600; color: var(--door); }
+.mi-door-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mi-door-title { display: flex; flex-direction: column; min-width: 0; }
+.mi-door-title .mi-label { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi-door.big .mi-door-icon { font-size: 30px; }
+.mi-door.big .mi-door-text { font-size: 14px; }
+.mi-door-buttons { display: flex; gap: 6px; }
+.mi-door.wide { flex-direction: row; align-items: center; justify-content: space-between; }
+.mi-door.wide .mi-door-buttons { flex: none; }
+.mi-door.big .mi-door-buttons { flex: 1; align-items: stretch; }
+.mi-door-btn { flex: 1; min-width: 38px; min-height: 34px; padding: 4px 8px; border-radius: 8px; font-size: 13px; font-weight: 600; white-space: nowrap; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mi-door-btn.on { border-color: var(--door); }
+.mi-door-btn.armed { background: #e0a100; border-color: #e0a100; color: #fff; }
+.mi-door-btn.opener.on { background: #3bb273; border-color: #3bb273; color: #fff; }
+.mi-door.big .mi-door-btn.opener { flex: none; min-height: 44px; font-size: 14px; }
+
+/* Blind widget */
+.mi-blind { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; }
+.mi-blind.small { align-items: center; justify-content: center; gap: 2px; padding: 6px; }
+.mi-blind-head { font-size: 13px; font-weight: 600; }
+.mi-blind-body { flex: 1; min-height: 0; display: flex; gap: 10px; align-items: center; }
+.mi-blind-pic { position: relative; height: 100%; max-height: 100%; aspect-ratio: 60 / 70; flex: none; display: flex; flex-direction: column; align-items: center; touch-action: none; }
+.mi-blind.small .mi-blind-pic { height: 44px; }
+.mi-blind.wide .mi-blind-pic { height: 48px; }
+.mi-blind-pic.draggable { cursor: ns-resize; }
+.mi-blind-pic svg { width: 100%; height: 100%; }
+.mi-blind-pic .frame { fill: var(--panel, #fff); stroke: var(--muted, #8a94a6); stroke-width: 2; }
+.mi-blind-pic .glass { fill: color-mix(in srgb, #9cc3e6 55%, var(--panel, #fff)); }
+.mi-blind-pic .bar { stroke: var(--muted, #8a94a6); stroke-width: 1.5; }
+.mi-blind-pic .shutter { fill: color-mix(in srgb, var(--muted, #8a94a6) 55%, var(--panel, #fff)); }
+.mi-blind-pic .slat { stroke: color-mix(in srgb, var(--muted, #8a94a6) 85%, #000); stroke-width: 0.6; }
+.mi-blind-pct { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 11px; font-weight: 700; white-space: nowrap; background: color-mix(in srgb, var(--panel, #fff) 85%, transparent); border-radius: 6px; padding: 0 4px; }
+.mi-blind.small .mi-blind-pct { position: static; transform: none; background: none; padding: 0; }
+.mi-blind-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.mi-blind-side .mi-label { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mi-blind-buttons { display: flex; gap: 6px; }
+.mi-blind-buttons button { flex: 1; min-height: 34px; min-width: 32px; padding: 2px; border-radius: 8px; font-size: 14px; }
+.mi-blind-tilt { display: flex; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--muted); }
+.mi-blind-tilt input { width: 100%; accent-color: var(--accent-item, var(--accent)); border: none; padding: 0; box-shadow: none; }
+.menu-item.mi-door:not(.small), .menu-item.mi-blind:not(.small) { align-items: stretch; justify-content: flex-start; text-align: left; overflow: hidden; }
+.menu-item.mi-door.wide { align-items: center; justify-content: space-between; }
+.mi-door.big .mi-door-buttons { flex: 0 0 auto; }
+.mi-door-btn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mi-door.big .mi-door-btn { min-height: 40px; }
+.mi-door.big .mi-door-btn.opener { flex: 1 1 auto; width: 100%; }
+.mi-door.big { justify-content: space-between; }
+.mi-blind.wide .mi-blind-body, .mi-blind.big .mi-blind-body { width: 100%; }
+.mi-blind.wide .mi-blind-side { flex-direction: row; align-items: center; justify-content: space-between; }
+.mi-blind.wide .mi-blind-buttons { flex: none; }
+.mi-blind.wide .mi-blind-buttons button { width: 44px; }
+.mi-door.big .mi-door-btn:not(.opener) { font-size: 12px; padding: 4px 5px; }
+.mi-door.big .mi-door-buttons { gap: 5px; }
+.mi-door.big { padding: 8px; }

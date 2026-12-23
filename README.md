@@ -235,6 +235,13 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   - **PV-Anlage**: aktuelle Leistung mit Anteil an der Spitzenleistung (kWp aus den aufs Dach gezeichneten Modulen oder
     im Widget eingetragen), ab 3×2 ein Balken, wohin der Strom gerade fließt (Haus / Akku / Netz), dazu Ertrag heute
     (aus den PV-Zählern) und Autarkie; nachts „keine Erzeugung“. Auch kompakt als 2×1 oder 1×1
+- **Haustür-Widget**: Schloss (ioBroker `switch.lock`: true = entriegelt, umkehrbar), optional Türkontakt und Türöffner.
+  Zustand farbig: grün verriegelt, orange entriegelt, rot offen. 1×1 Zustand – ein Tipp schließt ab bzw. auf; 2×1 mit
+  🔒 🔓 🚪; ab 2 Zeilen mit großem Türöffner. Aufschließen und Öffnen fragen einmal nach („Wirklich?“, abschaltbar),
+  der Türöffner bleibt gedrückt, solange man hält.
+- **Jalousie-/Rollladen-Widget**: Position (0 = zu, 100 = offen, umkehrbar, eigener Maximalwert), optional Stopp und
+  Lamellen. Ein Fenster zeigt, wie weit der Behang unten ist. 1×1 ein Tipp öffnet bzw. schließt; breiter ▲ ■ ▼; ab
+  2 Zeilen das Fenster ziehen, um die Höhe zu setzen, und ein Regler für die Lamellen.
 - **Unraid-Widget** (Adapter [unraid](https://github.com/ingel81/ioBroker.unraid), Instanz wählbar): 1×1 CPU-Last mit
   Statuspunkt, 2×1 CPU/RAM, ab 3×2 zusätzlich Array-Belegung, Platten (Temperatur, 💤 = schläft, rot bei Fehler oder zu
   heiß), Paritätsprüfung, laufende Container/VMs und Updates, ab 3×3 die Container mit Start/Stopp. Antippen öffnet die

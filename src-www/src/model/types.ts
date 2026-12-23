@@ -274,7 +274,7 @@ export interface MenuDef {
     autoCols?: boolean;
 }
 
-export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors' | 'energy' | 'pv' | 'unraid' | 'group' | 'folder' | 'heading';
+export type MenuItemKind = 'button' | 'push' | 'value' | 'slider' | 'text' | 'camera' | 'thermostat' | 'robot' | 'player' | 'health' | 'appliance' | 'weather' | 'floors' | 'energy' | 'pv' | 'unraid' | 'door' | 'blind' | 'group' | 'folder' | 'heading';
 
 /** Where a camera tile gets its picture: the cameras adapter, an MJPEG stream or a picture URL reloaded regularly. */
 export type CameraSource = 'cameras' | 'mjpeg' | 'snapshot';
@@ -379,6 +379,28 @@ export interface MenuItem {
     camUrl?: string;
     /** cameras / snapshot: seconds between pictures (default 2). */
     camInterval?: number;
+    /** door: lock datapoint (ioBroker switch.lock: true = unlocked). */
+    lockId?: string;
+    /** door: the lock datapoint is true when locked. */
+    lockInvert?: boolean;
+    /** door: contact datapoint, truthy = open. */
+    contactId?: string;
+    /** door: the contact reports true when closed. */
+    contactInvert?: boolean;
+    /** door: opener / buzzer, true while pressed. */
+    openerId?: string;
+    /** door: unlocking (and the opener) without asking once more. */
+    lockNoConfirm?: boolean;
+    /** blind: position datapoint (stateId) reports 100 = closed. */
+    blindInvert?: boolean;
+    /** blind: value for fully open (default 100). */
+    blindMax?: number;
+    /** blind: stop datapoint (written true). */
+    blindStopId?: string;
+    /** blind: slats (tilt) datapoint, 0–100. */
+    tiltId?: string;
+    /** blind: the slats report 100 = closed. */
+    tiltInvert?: boolean;
 }
 
 export type BehaviorType = Behavior['type'];

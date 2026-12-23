@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.83.0",
+    "version": "0.84.0",
     "news": {
+      "0.84.0": {
+        "en": "New widgets: front door (lock with confirmation, contact, opener to hold) and blind/roller shutter (draggable window picture, up/stop/down, slats)",
+        "de": "Neue Widgets: Haustür (Schloss mit Rückfrage, Türkontakt, Türöffner zum Halten) und Jalousie/Rollladen (Fensterbild zum Ziehen, Auf/Stopp/Zu, Lamellen)"
+      },
       "0.83.0": {
         "en": "System plan: adjustable lines – automatic as a tree with a shared trunk (no lines through nodes any more), angled or straight, sides at start/end selectable, bend movable by a handle",
         "de": "Systemplan: Linienführung einstellbar – automatisch als Baum mit gemeinsamem Strang (keine Linien mehr durch Knoten), abgewinkelt oder gerade, Anschlussseiten am Start/Ziel wählbar, Knick per Griff verschieben"
@@ -78,10 +82,6 @@
       "0.73.2": {
         "en": "Energy flow: adjustable power from which a line shows moving energy (Design → Energy flow, default 15 W)",
         "de": "Energiefluss: einstellbar, ab wie viel Watt eine Leitung Stromfluss zeigt (Gestaltung → Energiefluss, Standard 15 W)"
-      },
-      "0.73.1": {
-        "en": "Close buttons: dialogs opened from a widget (energy charts, weather history, Unraid, camera, music, big player, system status) sometimes reopened right after closing",
-        "de": "Schließen-Knöpfe: Fenster, die aus einem Widget geöffnet werden (Energie-Auswertung, Wetter-Verlauf, Unraid, Kamera, Musik, großer Player, Systemstatus), öffneten sich beim Schließen manchmal sofort wieder"
       }
     },
     "titleLang": {
