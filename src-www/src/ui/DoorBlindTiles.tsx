@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { MenuItem, Opening } from '../model/types';
-import { doorMenu, openMenuAt } from './ObjectMenu';
+import { blindMenu, doorMenu, openMenuAt } from './ObjectMenu';
 import { setStateValue, useStateValue } from '../iobroker/connect';
 import { blindClosedPct, blindText, blindValueFor, doorLockValues, doorState, tiltClosedPct, tiltValueFor } from '../model/doorBlind';
 import { StateIdField } from './Datapoints';
@@ -210,7 +210,7 @@ export function BlindTile({ item: i, live }: { item: MenuItem; live: boolean }) 
     );
     if (size === 'small') {
         return (
-            <button className="menu-item mi-blind small" onClick={() => closed !== undefined && write(closed > 50 ? 0 : 100)} title={closed !== undefined && closed > 50 ? 'Tippen zum Öffnen' : 'Tippen zum Schließen'}>
+            <button className="menu-item mi-blind small" onClick={e => live && i.stateId && openMenuAt(blindWidgetMenu(i), e.clientX, e.clientY)} title="Tippen für Auf, Stopp, Zu und Position">
                 {picture}
                 <span className="mi-label">{i.label}</span>
             </button>
@@ -256,6 +256,18 @@ export function BlindTile({ item: i, live }: { item: MenuItem; live: boolean }) 
             </div>
         </div>
     );
+}
+
+/** The menu of a 1×1 blind: the shutter menu of the 3D view, with the slats below when there are any. */
+export function blindWidgetMenu(i: MenuItem) {
+    const win = { id: i.id, type: 'window', blindId: i.stateId, blindInvert: i.blindInvert, blindMax: i.blindMax, blindStopId: i.blindStopId } as unknown as Opening;
+    const m = blindMenu(win);
+    const items = [...m.items];
+    if (i.tiltId) {
+        // the datapoint's own values (like the position slider above): 100 = open unless inverted
+        items.push({ id: 'tilt', kind: 'slider', label: i.tiltInvert ? 'Lamellen geschlossen' : 'Lamellen offen', icon: '🎚️', stateId: i.tiltId, min: 0, max: 100, step: 5, unit: '%', decimals: 0, x: 0, y: 2, w: 3, h: 1 });
+    }
+    return { ...m, title: i.label || m.title, icon: i.icon, items };
 }
 
 /** Menu designer: the door's datapoints. */
@@ -316,7 +328,7 @@ export function BlindItemProps({ item: i, onChange }: { item: MenuItem; onChange
                 </label>
             )}
             <div className="hint-small">
-                Position nach ioBroker-Art: 0 = zu, 100 = offen (sonst Haken setzen). 1×1: ein Tipp öffnet bzw. schließt; breiter mit ▲ ■ ▼; ab 2 Zeilen das Fenster
+                Position nach ioBroker-Art: 0 = zu, 100 = offen (sonst Haken setzen). 1×1: ein Tipp öffnet das Rollladen-Menü wie in der 3D-Ansicht; breiter mit ▲ ■ ▼; ab 2 Zeilen das Fenster
                 ziehen, um die Höhe zu setzen, und ein Regler für die Lamellen.
             </div>
         </>

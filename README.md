@@ -241,7 +241,8 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
   🔒 🔓 🚪; ab 2 Zeilen mit großem Türöffner. Aufschließen und Öffnen fragen einmal nach („Wirklich?“, abschaltbar),
   der Türöffner bleibt gedrückt, solange man hält.
 - **Jalousie-/Rollladen-Widget**: Position (0 = zu, 100 = offen, umkehrbar, eigener Maximalwert), optional Stopp und
-  Lamellen. Ein Fenster zeigt, wie weit der Behang unten ist. 1×1 ein Tipp öffnet bzw. schließt; breiter ▲ ■ ▼; ab
+  Lamellen. Ein Fenster zeigt, wie weit der Behang unten ist. 1×1 ein Tipp öffnet das Rollladen-Menü wie in der
+  3D-Ansicht (Auf, Stopp bzw. Halb, Zu, Position, mit Lamellen-Datenpunkt auch die Lamellen); breiter ▲ ■ ▼; ab
   2 Zeilen das Fenster ziehen, um die Höhe zu setzen, und ein Regler für die Lamellen.
 - **Unraid-Widget** (Adapter [unraid](https://github.com/ingel81/ioBroker.unraid), Instanz wählbar): 1×1 CPU-Last mit
   Statuspunkt, 2×1 CPU/RAM, ab 3×2 zusätzlich Array-Belegung, Platten (Temperatur, 💤 = schläft, rot bei Fehler oder zu
