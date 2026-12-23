@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.84.0",
+    "version": "0.84.1",
     "news": {
+      "0.84.1": {
+        "en": "Tapping a push notification now reliably opens the message list – also when vis-3d is already running in the background, Android put it to sleep, or it is open in a browser tab as well",
+        "de": "Tipp auf eine Push-Benachrichtigung öffnet die Nachrichtenliste jetzt zuverlässig – auch wenn vis-3d schon im Hintergrund läuft, Android die App schlafen gelegt hat oder sie zusätzlich in einem Browser-Tab offen ist"
+      },
       "0.84.0": {
         "en": "New widgets: front door (lock with confirmation, contact, opener to hold) and blind/roller shutter (draggable window picture, up/stop/down, slats)",
         "de": "Neue Widgets: Haustür (Schloss mit Rückfrage, Türkontakt, Türöffner zum Halten) und Jalousie/Rollladen (Fensterbild zum Ziehen, Auf/Stopp/Zu, Lamellen)"
@@ -78,10 +82,6 @@
       "0.73.3": {
         "en": "System status: faults of a datapoint entered by hand at a device or host node of the system plan now also appear in the problem list and on the tile",
         "de": "Systemstatus: Störungen eines von Hand eingetragenen Datenpunkts an Geräte- oder Host-Knoten im Systemplan erscheinen jetzt auch in der Fehlerliste und an der Kachel"
-      },
-      "0.73.2": {
-        "en": "Energy flow: adjustable power from which a line shows moving energy (Design → Energy flow, default 15 W)",
-        "de": "Energiefluss: einstellbar, ab wie viel Watt eine Leitung Stromfluss zeigt (Gestaltung → Energiefluss, Standard 15 W)"
       }
     },
     "titleLang": {

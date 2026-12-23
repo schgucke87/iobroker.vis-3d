@@ -4,7 +4,7 @@
  * ioBroker is briefly unreachable. Live data (socket.io), the ioBroker
  * libraries and project files are never cached.
  */
-const CACHE = 'vis3d-v6';
+const CACHE = 'vis3d-v7';
 /** A mark for the app: "open the notification list" (see notificationclick). */
 const SIGNAL = 'vis3d-signal';
 const scopePath = new URL(self.registration.scope).pathname;
@@ -90,25 +90,40 @@ self.addEventListener('notificationclick', event => {
     // a quick action's button: the app runs it (through its connection to ioBroker)
     const action = event.action && event.notification.data?.id ? { id: event.notification.data.id, action: Number(event.action) } : null;
     const target = new URL(event.notification.data?.url || scopePath + 'index.html', self.location.origin).href;
+    const ts = Date.now();
     event.waitUntil(
         (async () => {
-            // the app looks for this mark when it comes to the front: a message to an app
-            // that Android keeps asleep in the background can get lost
+            // Several ways to the app, each enough on its own (Android may keep the app asleep
+            // and drop a message): a mark in the cache, a message, and the address of the window.
             try {
                 const c = await caches.open(SIGNAL);
-                await c.put(scopePath + '__open-notifications', new Response(JSON.stringify({ ts: Date.now(), action })));
+                await c.put(scopePath + '__open-notifications', new Response(JSON.stringify({ ts, action })));
             } catch {
-                /* the message below still tries */
+                /* the other ways still try */
             }
-            const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-            // vis-3d open already: to the front, with the list
-            for (const c of list) {
-                if (new URL(c.url).pathname.startsWith(scopePath) && 'focus' in c) {
-                    c.postMessage({ type: 'vis3d-open-notifications', action });
-                    return c.focus();
+            const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+            const list = all.filter(c => new URL(c.url).pathname.startsWith(scopePath));
+            if (!list.length) return self.clients.openWindow(target);
+            // the window to bring to the front: the one in front already, else the last used
+            const best = list.find(c => c.focused) || list.find(c => c.visibilityState === 'visible') || list[0];
+            // every vis-3d window gets the message (a phone may have the app and a browser tab)
+            for (const c of list) c.postMessage({ type: 'vis3d-open-notifications', action, ts });
+            let focused = best;
+            try {
+                focused = (await best.focus()) || best;
+            } catch {
+                /* not allowed: still try the address below */
+            }
+            // the same page with #benachrichtigungen: only the address changes, no reload
+            try {
+                const u = new URL(focused.url);
+                if (u.hash !== '#benachrichtigungen' && 'navigate' in focused) {
+                    u.hash = 'benachrichtigungen';
+                    await focused.navigate(u.href);
                 }
+            } catch {
+                /* a window this service worker does not control: the mark and the message remain */
             }
-            return self.clients.openWindow(target);
         })(),
     );
 });

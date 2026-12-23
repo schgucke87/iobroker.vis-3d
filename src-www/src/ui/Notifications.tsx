@@ -75,27 +75,40 @@ function useNotifications(): { list: Notification[]; settings: NotificationSetti
     return { list, settings, id, onId, on };
 }
 
-/** Whether a tap on a push left its mark (sw.js) in the last two minutes; the mark is used up. */
-async function takePushMark(): Promise<{ action: { id: string; action: number } | null } | null> {
+type PushMark = { ts: number; action: { id: string; action: number } | null };
+const MARK_KEY = () => new URL('./__open-notifications', document.baseURI).href;
+
+/** The mark of a tap on a push (sw.js) from the last two minutes, without using it up. */
+async function readPushMark(): Promise<PushMark | null> {
     if (typeof caches === 'undefined') return null;
     try {
-        const c = await caches.open('vis3d-signal');
-        const key = new URL('./__open-notifications', document.baseURI).href;
-        const res = await c.match(key);
+        const res = await (await caches.open('vis3d-signal')).match(MARK_KEY());
         if (!res) return null;
-        await c.delete(key);
         const text = await res.text();
-        let mark: { ts?: number; action?: { id: string; action: number } | null };
-        try {
-            mark = text.trim().startsWith('{') ? JSON.parse(text) : { ts: Number(text) };
-        } catch {
-            return null;
-        }
-        return Date.now() - Number(mark.ts) < 2 * 60 * 1000 ? { action: mark.action ?? null } : null;
+        const mark = (text.trim().startsWith('{') ? JSON.parse(text) : { ts: Number(text) }) as Partial<PushMark>;
+        const ts = Number(mark.ts);
+        return Date.now() - ts < 2 * 60 * 1000 ? { ts, action: mark.action ?? null } : null;
     } catch {
         return null;
     }
 }
+
+/** Uses up the mark; true for the one window that got it (so a quick action runs once). */
+async function usePushMark(): Promise<boolean> {
+    if (typeof caches === 'undefined') return false;
+    try {
+        return await (await caches.open('vis3d-signal')).delete(MARK_KEY());
+    } catch {
+        return false;
+    }
+}
+
+/** Taps on a push (by their time) whose list this window opened / whose mark it used up. */
+const openedTaps = new Set<number>();
+const doneTaps = new Set<number>();
+
+/** Opened from a push: noted at once, before the project and the view are there. */
+let pendingOpen = typeof location !== 'undefined' && location.hash === '#benachrichtigungen';
 
 /** Subscribes the list and pops up new messages; mounted once by the view. */
 export function NotificationMonitor() {
@@ -108,41 +121,65 @@ export function NotificationMonitor() {
         if (!enabled) return;
         void refreshPush();
         const openList = () => {
-            const bell = document.querySelector('.notify-bell');
+            // the bell that can be seen (the start page has its own)
+            const bell = [...document.querySelectorAll('.notify-bell')].find(b => b.getBoundingClientRect().width > 0 && getComputedStyle(b).visibility !== 'hidden');
             useNotify.setState({ open: bell?.getBoundingClientRect() ?? new DOMRect(12, 12, 0, 36), toast: null });
         };
-        // opened from a push (sw.js): #benachrichtigungen; vis-3d already open: a message of the service worker
-        if (location.hash === '#benachrichtigungen') {
-            history.replaceState(null, '', location.pathname + location.search);
+        const fromHash = () => {
+            if (location.hash !== '#benachrichtigungen' && !pendingOpen) return;
+            pendingOpen = false;
+            if (location.hash === '#benachrichtigungen') history.replaceState(null, '', location.pathname + location.search);
             // at once: the list does not wait for the 3D house
             requestAnimationFrame(openList);
-        }
+            void checkMark();
+        };
+        /** A tap on a push: the list opens; its quick action runs in the one window that uses up the mark. */
+        const handle = async (mark: PushMark) => {
+            if (!openedTaps.has(mark.ts)) {
+                openedTaps.add(mark.ts);
+                openList();
+            }
+            // a window in the background leaves the mark to the one in front
+            if (document.visibilityState !== 'visible' || doneTaps.has(mark.ts)) return;
+            doneTaps.add(mark.ts);
+            if (await usePushMark()) void runPushAction(mark.action);
+        };
+        const checkMark = async () => {
+            const mark = await readPushMark();
+            if (mark) await handle(mark);
+        };
+        // Android can bring the app to the front a moment before the mark is written: look again
+        let timers: ReturnType<typeof setTimeout>[] = [];
+        const checkSoon = () => {
+            if (document.visibilityState !== 'visible') return;
+            timers.forEach(clearTimeout);
+            timers = [0, 400, 1200, 3000].map(ms => setTimeout(() => void checkMark(), ms));
+        };
         const onMessage = (e: MessageEvent) => {
-            const d = e.data as { type?: string; action?: { id: string; action: number } | null };
+            const d = e.data as { type?: string; ts?: number; action?: { id: string; action: number } | null };
             if (d?.type !== 'vis3d-open-notifications') return;
-            openList();
-            // the mark is meant for the same tap
-            void takePushMark();
-            void runPushAction(d.action);
+            if (typeof d.ts === 'number') void handle({ ts: d.ts, action: d.action ?? null });
+            else {
+                openList();
+                void checkMark();
+            }
         };
         navigator.serviceWorker?.addEventListener('message', onMessage);
         navigator.serviceWorker?.startMessages?.();
-        // the mark of a tap on a push (sw.js): found when the app comes to the front, also if
-        // Android kept it asleep and the message got lost
-        const checkMark = () =>
-            void takePushMark().then(mark => {
-                if (!mark) return;
-                openList();
-                void runPushAction(mark.action);
-            });
-        checkMark();
-        const onVisible = () => document.visibilityState === 'visible' && checkMark();
+        fromHash();
+        checkSoon();
+        const onVisible = () => checkSoon();
         document.addEventListener('visibilitychange', onVisible);
-        window.addEventListener('focus', checkMark);
+        window.addEventListener('focus', checkSoon);
+        window.addEventListener('pageshow', checkSoon);
+        window.addEventListener('hashchange', fromHash);
         return () => {
+            timers.forEach(clearTimeout);
             navigator.serviceWorker?.removeEventListener('message', onMessage);
             document.removeEventListener('visibilitychange', onVisible);
-            window.removeEventListener('focus', checkMark);
+            window.removeEventListener('focus', checkSoon);
+            window.removeEventListener('pageshow', checkSoon);
+            window.removeEventListener('hashchange', fromHash);
         };
     }, [enabled]);
     useEffect(() => {
