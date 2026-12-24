@@ -6,7 +6,8 @@ import { FloorPanel, PropertiesPanel } from './ui/Panels';
 import { LibraryPanel } from './ui/Library';
 import { SuggestionsDialog } from './ui/Suggestions';
 import { StylePanel } from './ui/Style';
-import { exportProject, importProjectFile } from './storage/local';
+import { exportProject, flushPendingSave, importProjectFile } from './storage/local';
+import { flushPlan, goSameWindow } from './ui/planStore';
 import { demoProject } from './model/demo';
 import { useConnection } from './iobroker/connect';
 import { useSaveStatus } from './storage/saveStatus';
@@ -160,7 +161,9 @@ function EditorApp() {
                     <button onClick={() => confirm('Neues, leeres Projekt beginnen?') && s().setProject(emptyProject())}>Neu</button>
                     <button onClick={() => importProjectFile().then(p => s().setProject(p)).catch(e => e && alert(String(e.message ?? e)))}>Öffnen</button>
                     <button onClick={() => void exportProject(s().project)}>Exportieren</button>
-                    <a className="button" href={viewerHref()} target="_blank" rel="noreferrer">Ansicht ↗</a>
+                    <a className="button" href={viewerHref()} onClick={toViewer} title="Zur Ansicht (im selben Fenster; Änderungen werden vorher gespeichert)">
+                        👁 Ansicht
+                    </a>
                 </div>
             </header>
             <aside className="left">
@@ -223,11 +226,30 @@ function EditorApp() {
     );
 }
 
+/** From the editor to the view in the same window: a change still waiting is written first. */
+async function toViewer(e: { preventDefault(): void; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; button?: number }) {
+    // a middle click or Ctrl/Cmd click still opens a tab on purpose
+    if (e.ctrlKey || e.metaKey || e.shiftKey || (e.button ?? 0) !== 0) return;
+    e.preventDefault();
+    try {
+        await Promise.all([flushPendingSave(), flushPlan()]);
+    } catch (err) {
+        if (!confirm(`Die letzte Änderung konnte nicht gespeichert werden (${String((err as Error)?.message ?? err)}).\n\nTrotzdem zur Ansicht wechseln?`)) return;
+    }
+    location.href = viewerHref();
+}
+
+/** Editor URL keeping connection parameters such as ?host= or ?demo. */
+export const editorHref = () => `?edit=1${location.search.replace(/^\?/, '&')}`;
+
 /** Viewer URL keeping connection parameters such as ?host= or ?demo. */
 function viewerHref() {
-    const p = new URLSearchParams(location.search);
-    p.delete('edit');
-    const q = p.toString();
+    // only "edit" goes; the rest stays as it was (?demo&debug, not ?demo=&debug=)
+    const q = location.search
+        .replace(/^\?/, '')
+        .split('&')
+        .filter(part => part && part.split('=')[0] !== 'edit')
+        .join('&');
     return q ? `?${q}` : '?';
 }
 
@@ -466,7 +488,9 @@ function ViewerApp() {
             {/* top left: the quick switches, the favourites below them */}
             <div className="viewer-left">
                 <div className="viewer-top">
-                    <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`}>✎ Bearbeiten</a>
+                    <a className="edit-link" href={editorHref()} onClick={e => void goSameWindow(e, editorHref())}>
+                        ✎ Bearbeiten
+                    </a>
                     <NotificationBell />
                     <ViewerQuick />
                     <InstallButton />

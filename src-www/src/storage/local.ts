@@ -44,6 +44,12 @@ export async function loadProject(): Promise<Project | null> {
     return loadLocal();
 }
 
+/** The editor's save that is still waiting (debounced), written at once on request. */
+let pendingFlush: (() => Promise<void>) | null = null;
+export const setPendingSave = (fn: (() => Promise<void>) | null) => (pendingFlush = fn);
+/** Writes a change that is still waiting (before leaving the editor in the same window). */
+export const flushPendingSave = () => pendingFlush?.() ?? Promise.resolve();
+
 export async function saveProject(p: Project): Promise<void> {
     if (files) await files.writeText(PROJECT_FILE, JSON.stringify(p));
     else saveLocal(p);

@@ -217,6 +217,15 @@ export async function loadStored(alive: () => boolean = () => true) {
 }
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
+/** A link within vis-3d (view ↔ editor) in the same window, after waiting changes are written. */
+export async function goSameWindow(e: { preventDefault(): void; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; button?: number }, href: string) {
+    // a middle click or Ctrl/Cmd click still opens a tab on purpose
+    if (e.ctrlKey || e.metaKey || e.shiftKey || (e.button ?? 0) !== 0) return;
+    e.preventDefault();
+    await flushPlan().catch(() => undefined);
+    location.href = href;
+}
+
 /** Waits until the changes are written (tests, before leaving). */
 export async function flushPlan() {
     if (saveTimer) {

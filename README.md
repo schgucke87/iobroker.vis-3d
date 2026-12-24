@@ -34,6 +34,8 @@ Danach:
 
 - Ansicht: `http://<ioBroker-IP>:8082/vis-3d/index.html`
 - Editor: `http://<ioBroker-IP>:8082/vis-3d/index.html?edit=1`
+- „✎ Bearbeiten“ (Ansicht) und „👁 Ansicht“ (Editor) wechseln im **selben Fenster**; eine noch nicht gespeicherte Änderung
+  wird vorher geschrieben. Ein neues Fenster gibt es nur mit Strg/⌘-Klick oder Mittelklick.
 
 **Unterstützte Browser:** aktuelle Browser sowie ältere Wandtablets ab Safari 15 / iPadOS 15 (z. B. iPad Air 2), Chrome/Edge ab 100, Firefox ab 100. Ältere Geräte mit wenig Speicher (2 GB) können bei großen Projekten mit vielen 3D-Modellen an ihre Grenzen kommen (auf Tablets wählt die Grafikqualität „Automatisch“ bereits die sparsame Stufe).
 

@@ -5,6 +5,7 @@
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { NotificationBell } from './Notifications';
+import { goSameWindow } from './planStore';
 import { LogoutButton } from './LogoutButton';
 import { EmojiInput } from './EmojiPicker';
 import { create } from 'zustand';
@@ -204,7 +205,7 @@ export function HomeDashboard() {
                         <button className="home-dash-3d" onClick={() => enter3D(null)} title="Das Gebäude in 3D zeigen">
                             🧊 3D
                         </button>
-                        <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`}>
+                        <a className="edit-link" href={`?edit=1${location.search.replace(/^\?/, '&')}`} onClick={e => void goSameWindow(e, `?edit=1${location.search.replace(/^\?/, '&')}`)}>
                             ✎ Bearbeiten
                         </a>
                     </div>

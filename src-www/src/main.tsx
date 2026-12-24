@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { CrashBoundary, GraphicsLost } from './ui/CrashScreen';
 import { useEditor } from './model/store';
-import { loadLocal, loadProject, saveProject, useFileStore } from './storage/local';
+import { loadLocal, loadProject, saveProject, setPendingSave, useFileStore } from './storage/local';
 import { demoProject } from './model/demo';
 import * as THREE from 'three';
 import { ConnectError, initBackend, projectStateIds, syncSubscriptions, useConnection } from './iobroker/connect';
@@ -62,18 +62,31 @@ async function start() {
 
     if (edit) {
         let timer: ReturnType<typeof setTimeout> | undefined;
+        let running: Promise<void> = Promise.resolve();
+        const write = async () => {
+            timer = undefined;
+            setPendingSave(null);
+            try {
+                await saveProject(useEditor.getState().project);
+                useSaveStatus.setState({ status: 'saved', error: undefined });
+            } catch (e) {
+                useSaveStatus.setState({ status: 'error', error: String((e as Error)?.message ?? e) });
+                throw e;
+            }
+        };
         useEditor.subscribe((s, prev) => {
             if (s.project === prev.project) return;
             clearTimeout(timer);
             useSaveStatus.setState({ status: 'saving' });
-            timer = setTimeout(async () => {
-                try {
-                    await saveProject(useEditor.getState().project);
-                    useSaveStatus.setState({ status: 'saved', error: undefined });
-                } catch (e) {
-                    useSaveStatus.setState({ status: 'error', error: String((e as Error)?.message ?? e) });
+            timer = setTimeout(() => void (running = write().catch(() => undefined)), backend.files ? 1000 : 400);
+            // leaving the editor (same window): written at once
+            setPendingSave(async () => {
+                if (timer) {
+                    clearTimeout(timer);
+                    running = write();
                 }
-            }, backend.files ? 1000 : 400);
+                await running;
+            });
         });
     } else if (!backend.files) {
         // standalone: keep viewer tabs in sync with the editor tab
