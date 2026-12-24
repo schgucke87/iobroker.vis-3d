@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.84.4",
+    "version": "0.85.0",
     "news": {
+      "0.85.0": {
+        "en": "System plan: changes of two screens are merged (a device with an old version no longer overwrites a new page), earlier versions kept automatically and restorable, system plan in the project export",
+        "de": "Systemplan: Änderungen zweier Bildschirme werden zusammengeführt (ein Gerät mit altem Stand überschreibt keine neue Seite mehr), frühere Stände automatisch gesichert und zurückholbar, Systemplan im Projekt-Export"
+      },
       "0.84.4": {
         "en": "Blind widget 1×1: a tap opens the shutter menu as in the 3D view (with a slats slider) instead of moving at once",
         "de": "Jalousie-Widget 1×1: ein Tipp öffnet das Rollladen-Menü wie in der 3D-Ansicht (mit Lamellen-Regler) statt sofort zu fahren"
@@ -78,10 +82,6 @@
       "0.77.0": {
         "en": "Notifications: can be switched off globally in the bell menu; system status problems are sent as notifications (once per occurrence, optionally also when solved), can be muted per device/adapter/group in the system plan",
         "de": "Benachrichtigungen: global abschaltbar im Glocken-Menü; Systemstatus-Probleme kommen als Benachrichtigung (einmal je Auftreten, optional auch „wieder in Ordnung“), pro Gerät/Adapter/Gruppe im Systemplan abschaltbar"
-      },
-      "0.76.0": {
-        "en": "Own adapter process for notifications: sendTo('vis-3d.0', 'notify', …) from scripts, photos/videos as file, web address, buffer or camera of the cameras adapter; datapoint notifications.send for Blockly/Node-RED. The helper script of 0.75.0 is no longer needed (its messages are taken over)",
-        "de": "Eigener Adapter-Prozess für Benachrichtigungen: sendTo('vis-3d.0', 'notify', …) aus Skripten, Fotos/Videos als Datei, Web-Adresse, Buffer oder Kamera des cameras-Adapters; Datenpunkt notifications.send für Blockly/Node-RED. Das Hilfsskript aus 0.75.0 wird nicht mehr gebraucht (seine Nachrichten werden übernommen)"
       }
     },
     "titleLang": {

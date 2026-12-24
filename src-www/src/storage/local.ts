@@ -3,9 +3,11 @@
  * - With ioBroker: the adapter instance's file storage, vis-3d.0/main/project.json
  *   (models in vis-3d.0/main/assets/), so every browser sees the same project.
  * - Standalone: the browser's localStorage (models in IndexedDB).
- * Plus JSON export/import with the models embedded.
+ * Plus JSON export/import with the models embedded (and the system plan).
  */
 import { canCompress, gunzip, gzip, isGzip } from '../assets/gzip';
+import { parsePlan, type SystemPlan } from '../model/systemPlan';
+import { readPlan, restoreVersion, usePlan } from '../ui/planStore';
 import type { Project } from '../model/types';
 import { normalizeProject } from '../model/store';
 import { base64ToBuffer, bufferToBase64, getAssetData, putAssetData, setAssetFiles } from '../assets/assetStore';
@@ -50,6 +52,8 @@ export async function saveProject(p: Project): Promise<void> {
 /** Project file format: the project plus the imported models embedded as base64 GLB. */
 interface ProjectFile extends Project {
     assetData?: Record<string, string>;
+    /** The system plan (its own file in ioBroker), exported with the project. */
+    systemPlan?: SystemPlan;
 }
 
 const KEY = 'vis3d.project';
@@ -79,7 +83,8 @@ export async function exportProject(p: Project) {
         const data = await getAssetData(id);
         if (data) assetData[id] = bufferToBase64(data);
     }
-    const file: ProjectFile = { ...p, assetData };
+    const plan = usePlan.getState().loaded ? usePlan.getState().plan : await readPlan();
+    const file: ProjectFile = { ...p, assetData, ...(plan?.pages.length ? { systemPlan: plan } : {}) };
     const json = new TextEncoder().encode(JSON.stringify(file));
     // compressed (about a quarter of the size; the models in it compress well); "Öffnen" reads both
     const zipped = canCompress();
@@ -102,8 +107,12 @@ export function importProjectFile(): Promise<Project> {
             try {
                 const buf = await file.arrayBuffer();
                 const text = new TextDecoder().decode(isGzip(buf) ? await gunzip(buf) : buf);
-                const { assetData, ...p } = JSON.parse(text) as ProjectFile;
+                const { assetData, systemPlan, ...p } = JSON.parse(text) as ProjectFile;
                 if (p.version !== 1 || !Array.isArray(p.floors)) throw new Error('Unbekanntes Dateiformat');
+                // the system plan in the file: put back on request (the current one is kept as an earlier version)
+                const plan = systemPlan ? parsePlan(JSON.stringify(systemPlan)) : null;
+                if (plan?.pages.length && confirm(`Die Datei enthält auch den Systemplan (${plan.pages.map(x => x.title).join(', ')}). Den Systemplan ebenfalls zurückspielen?\n\nDer jetzige Systemplan wird vorher gesichert (Systemstatus → Systemplan → Bearbeiten → „Frühere Stände“).`))
+                    await restoreVersion({ ts: Date.now(), reason: 'Import', plan });
                 for (const [id, b64] of Object.entries(assetData ?? {})) await putAssetData(id, base64ToBuffer(b64));
                 resolve(normalizeProject(p));
             } catch (e) {

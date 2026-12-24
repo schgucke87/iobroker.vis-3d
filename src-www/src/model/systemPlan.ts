@@ -592,3 +592,63 @@ export function widgetNodeSize(w: number, h: number, cell: MenuCellSize): { w: n
 export function planMutes(plan: SystemPlan | null, p: Problem): boolean {
     return !!plan?.pages.some(pg => pg.nodes.some(n => n.noNotify && nodeCovers(n, p)));
 }
+
+/**
+ * Three-way merge of two plans that both started from `base` (the version last read):
+ * `mine` (this screen) and `theirs` (what another screen saved meanwhile). What only one
+ * side changed, added or removed is kept from that side; a page or node changed on both
+ * sides is merged by its nodes and lines, and where both changed the same thing, this
+ * screen wins. Keeps another screen's new page from being overwritten unseen.
+ */
+export function mergePlans(base: SystemPlan | null, mine: SystemPlan, theirs: SystemPlan | null): SystemPlan {
+    if (!theirs) return mine;
+    const b = base ?? { version: 1 as const, pages: [] };
+    const pages = mergeById(b.pages, mine.pages, theirs.pages, (bp, mp, tp) => {
+        const nodes = mergeById(bp?.nodes ?? [], mp.nodes, tp.nodes);
+        const ids = new Set(nodes.map(n => n.id));
+        const links = mergeById(bp?.links ?? [], mp.links, tp.links).filter(l => ids.has(l.from) && ids.has(l.to));
+        const title = bp && mp.title === bp.title ? tp.title : mp.title;
+        return { ...mp, title, nodes, links };
+    });
+    return { version: 1, pages };
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Lists of things with an id, merged three ways; `both` merges one changed on both sides (default: mine). */
+function mergeById<T extends { id: string }>(base: T[], mine: T[], theirs: T[], both?: (b: T | undefined, m: T, t: T) => T): T[] {
+    const B = new Map(base.map(x => [x.id, x]));
+    const T = new Map(theirs.map(x => [x.id, x]));
+    const M = new Map(mine.map(x => [x.id, x]));
+    const pick = (id: string): T | null => {
+        const b = B.get(id);
+        const m = M.get(id);
+        const t = T.get(id);
+        if (m && t) {
+            if (same(m, t) || (b && same(t, b))) return m;
+            if (b && same(m, b)) return t;
+            return both ? both(b, m, t) : m;
+        }
+        if (m) return !b ? m : same(m, b) ? null : m; // removed there: gone, unless changed here
+        if (t) return !b ? t : same(t, b) ? null : t; // removed here: gone, unless changed there
+        return null;
+    };
+    const out: T[] = [];
+    const done = new Set<string>();
+    // this screen's order; what only the other has goes after its neighbour there
+    for (const m of mine) {
+        const v = pick(m.id);
+        done.add(m.id);
+        if (v) out.push(v);
+    }
+    theirs.forEach((t, k) => {
+        if (done.has(t.id)) return;
+        done.add(t.id);
+        const v = pick(t.id);
+        if (!v) return;
+        const prev = theirs.slice(0, k).reverse().find(x => out.some(o => o.id === x.id));
+        const at = prev ? out.findIndex(o => o.id === prev.id) + 1 : 0;
+        out.splice(at, 0, v);
+    });
+    return out;
+}

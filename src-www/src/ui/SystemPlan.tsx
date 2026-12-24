@@ -1,7 +1,7 @@
 import { EmojiInput } from './EmojiPicker';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { setExtraSubscriptions, useConnection } from '../iobroker/connect';
-import { deleteNode, setPlan, updateNode, updatePage, usePlan, usePlanLoader, type Selection } from './planStore';
+import { deleteNode, readHistory, reloadPlan, restoreVersion, setPlan, updateNode, updatePage, usePlan, usePlanLoader, type PlanVersion, type Selection } from './planStore';
 import { menuItemIds } from '../model/behaviors';
 import { PROBLEM_GROUPS } from '../model/health';
 import {
@@ -108,6 +108,7 @@ export function SystemPlanView() {
                     </button>
                     <button onClick={() => addPage(false)}>Leere Seite</button>
                 </div>
+                <VersionPicker />
             </div>
         );
 
@@ -134,7 +135,15 @@ export function SystemPlanView() {
                 </div>
                 <span className="spacer" />
                 {editing && page && <EditTools page={page} ctx={ctx} />}
-                <button className={editing ? 'primary' : ''} onClick={() => usePlan.setState({ editing: !editing, selected: null })}>
+                {editing && <VersionPicker />}
+                <button
+                    className={editing ? 'primary' : ''}
+                    onClick={async () => {
+                        // the newest stored plan first: another screen may have changed it
+                        if (!editing) await reloadPlan();
+                        usePlan.setState({ editing: !editing, selected: null });
+                    }}
+                >
                     {editing ? '✓ Fertig' : '✎ Bearbeiten'}
                 </button>
             </div>
@@ -684,6 +693,41 @@ function LinkLineFields({ page, link: l }: { page: PlanPage; link: PlanLink }) {
                 </div>
             )}
         </>
+    );
+}
+
+const fmtTime = (ts: number) =>
+    new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+/** Earlier versions of the plan (kept automatically), one of them back. */
+function VersionPicker() {
+    const [list, setList] = useState<PlanVersion[] | null>(null);
+    useEffect(() => {
+        void readHistory().then(setList);
+    }, []);
+    if (!list?.length) return null;
+    return (
+        <select
+            className="plan-versions"
+            value=""
+            title="Frühere Stände des Systemplans (automatisch gesichert: alle paar Stunden und immer, bevor eine Seite verschwindet)"
+            onFocus={() => void readHistory().then(setList)}
+            onChange={async e => {
+                const v = list[Number(e.target.value)];
+                if (!v) return;
+                const pages = v.plan.pages.map(p => p.title).join(', ');
+                if (!confirm(`Den Systemplan auf den Stand vom ${fmtTime(v.ts)} zurücksetzen?\n\nSeiten: ${pages}\n\nDer jetzige Stand wird vorher gesichert und lässt sich genauso zurückholen.`)) return;
+                await restoreVersion(v);
+                setList(await readHistory());
+            }}
+        >
+            <option value="">🕘 Frühere Stände …</option>
+            {list.map((v, k) => (
+                <option key={v.ts} value={k}>
+                    {fmtTime(v.ts)} · {v.plan.pages.length} {v.plan.pages.length === 1 ? 'Seite' : 'Seiten'} ({v.plan.pages.map(p => p.title).join(', ')}) – {v.reason}
+                </option>
+            ))}
+        </select>
     );
 }
 

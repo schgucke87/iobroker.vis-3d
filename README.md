@@ -498,7 +498,13 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     Gerätegruppe. Linien laufen rechtwinklig (Verteiler unter ioBroker, Strang links an jeder Spalte), damit keine eine
     Kachel kreuzt. Bearbeitet wird **direkt in der Ansicht** (✎ Bearbeiten:
     ziehen, Größe an der Ecke, Verbindung über den Punkt rechts ziehen, Seiten anlegen/umbenennen/löschen). Der Plan liegt
-    in der ioBroker-Dateiablage (`vis-3d.0/system-plan.json`), unabhängig vom Projekt, und gilt für alle Bildschirme
+    in der ioBroker-Dateiablage (`vis-3d.0/system-plan.json`), unabhängig vom Projekt, und gilt für alle Bildschirme.
+    Ändern zwei Bildschirme den Plan, werden die Änderungen beim Speichern **zusammengeführt** – ein Gerät mit einem
+    älteren Stand überschreibt keine Seite, die ein anderes inzwischen angelegt hat. **Frühere Stände** (✎ Bearbeiten →
+    „🕘 Frühere Stände …“): alle paar Stunden und immer, bevor eine Seite verschwindet, wird der Plan gesichert
+    (`vis-3d.0/system-plan-history.json`, die letzten 30); ein früherer Stand lässt sich zurückholen, der jetzige wird
+    vorher ebenfalls gesichert. Der **Projekt-Export** enthält den Systemplan, beim Öffnen der Datei fragt vis-3d, ob er
+    zurückgespielt werden soll
   - **Links an Knoten**: jeder Knoten (auch Widgets und Beschriftungen) kann einen **Link** bekommen, z. B. das
     Webinterface eines Geräts („192.168.1.20“ wird zu http://…; geöffnet werden nur http/https-Adressen). In der Ansicht
     öffnet 🔗 am Knoten bzw. „🔗 … öffnen“ in der Seitenleiste ihn in einem neuen Tab. Bei Adapter-Knoten trägt

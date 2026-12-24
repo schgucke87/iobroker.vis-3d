@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HealthSource, Problem } from './health';
-import { adminInstanceUrl, datapointStatus, widgetCells, widgetNodeSize, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, planMutes, linkRoute, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
+import { adminInstanceUrl, datapointStatus, widgetCells, widgetNodeSize, planLinkUrl, ALL_ADAPTERS, edgePoint, nodeCovers, planCovers, planMutes, linkRoute, mergePlans, problemDeviceId, uncoveredProblems, linkPath, linkStatus, nodeState, pageStates, parsePlan, suggestPage, type PlanContext, type PlanPage } from './systemPlan';
 
 const sources: HealthSource[] = [
     { id: 'zigbee.0.a.available', kind: 'reachable', title: 'A', deviceId: 'zigbee.0.a' },
@@ -268,5 +268,44 @@ describe('line routes', () => {
         // straight from border to border
         expect(linkRoute(server, bad, 1, { route: 'straight' }).points).toHaveLength(2);
         expect(linkRoute(server, bad, 1, { route: 'straight', fromSide: 'right', toSide: 'top' }).points).toEqual([{ x: 11, y: 2.5 }, { x: 16, y: 6 }]);
+    });
+});
+
+describe('merging plans of two screens', () => {
+    const page = (id: string, nodes: string[] = [], title = id) => ({ id, title, nodes: nodes.map(n => ({ id: n, kind: 'device' as const, label: n, x: 0, y: 0, w: 4, h: 2 })), links: [] as { id: string; from: string; to: string }[] });
+    const plan = (...pages: ReturnType<typeof page>[]) => ({ version: 1 as const, pages });
+    it('keeps a page another screen added meanwhile (the lost "EDV" tab)', () => {
+        const base = plan(page('system', ['a']));
+        const theirs = plan(page('system', ['a']), page('edv', ['x']));
+        // this screen still had the old plan and moved a node
+        const mine = plan({ ...page('system', ['a']), nodes: [{ ...page('system', ['a']).nodes[0], x: 5 }] });
+        const r = mergePlans(base, mine, theirs);
+        expect(r.pages.map(p => p.id)).toEqual(['system', 'edv']);
+        expect(r.pages[0].nodes[0].x).toBe(5);
+    });
+    it('a page removed on one side stays removed, unless the other changed it', () => {
+        const base = plan(page('system'), page('edv', ['x']));
+        expect(mergePlans(base, plan(page('system')), base).pages.map(p => p.id)).toEqual(['system']);
+        expect(mergePlans(base, base, plan(page('system'))).pages.map(p => p.id)).toEqual(['system']);
+        // removed there, but changed here: kept
+        expect(mergePlans(base, plan(page('system'), page('edv', ['x', 'y'])), plan(page('system'))).pages.map(p => p.id)).toEqual(['system', 'edv']);
+    });
+    it('the same page changed on both screens: both nodes, the title of this screen', () => {
+        const base = plan(page('system', ['a']));
+        const mine = plan(page('system', ['a', 'b'], 'Haus'));
+        const theirs = plan(page('system', ['a', 'c']));
+        const r = mergePlans(base, mine, theirs);
+        expect(r.pages[0].nodes.map(n => n.id).sort()).toEqual(['a', 'b', 'c']);
+        expect(r.pages[0].title).toBe('Haus');
+        // a line to a node removed on the other screen goes with it
+        const withLink = { ...page('system', ['a', 'b']), links: [{ id: 'l', from: 'a', to: 'b' }] };
+        const r2 = mergePlans(plan(page('system', ['a', 'b'])), plan(withLink), plan(page('system', ['a'])));
+        expect(r2.pages[0].links).toEqual([]);
+    });
+    it('nothing changed elsewhere: this screen as it is; no file yet: this screen', () => {
+        const base = plan(page('system', ['a']));
+        const mine = plan(page('system', ['a', 'b']), page('neu'));
+        expect(mergePlans(base, mine, base)).toEqual(mine);
+        expect(mergePlans(null, mine, null)).toEqual(mine);
     });
 });

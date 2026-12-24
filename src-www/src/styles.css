@@ -2204,3 +2204,4 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .mi-door.big .mi-door-btn:not(.opener) { font-size: 12px; padding: 4px 5px; }
 .mi-door.big .mi-door-buttons { gap: 5px; }
 .mi-door.big { padding: 8px; }
+.plan-versions { width: auto; max-width: 170px; flex: 0 1 auto; text-overflow: ellipsis; }

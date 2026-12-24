@@ -1,0 +1,77 @@
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import type { SystemPlan } from '../model/systemPlan';
+
+// ioBroker's file storage, shared by all screens
+const files = new Map<string, string>();
+vi.mock('../iobroker/connect', () => ({
+    getBackend: () => ({
+        files: {
+            readText: async (f: string) => files.get(f) ?? null,
+            writeText: async (f: string, t: string) => void files.set(f, t),
+        },
+    }),
+    useConnection: () => null,
+}));
+
+/** A screen: its own copy of the store (as another phone or browser would have). */
+const screen = async () => {
+    vi.resetModules();
+    return import('./planStore');
+};
+const node = (id: string, x = 0) => ({ id, kind: 'device' as const, label: id, x, y: 0, w: 4, h: 2 });
+const page = (id: string, title: string, nodes = [node(id + '-n')]) => ({ id, title, nodes, links: [] });
+const stored = () => JSON.parse(files.get('system-plan.json') ?? 'null') as SystemPlan | null;
+const titles = (p: SystemPlan | null) => p?.pages.map(x => x.title);
+
+describe('system plan of two screens', () => {
+    beforeEach(() => {
+        files.clear();
+        files.set('system-plan.json', JSON.stringify({ version: 1, pages: [page('sys', 'System')] }));
+    });
+
+    it('a screen with an old plan does not remove the page another screen added (the lost "EDV" tab)', async () => {
+        const phone = await screen();
+        await phone.loadStored();
+        phone.usePlan.setState({ editing: true }); // left open in edit mode, asleep in the background
+        const pc = await screen();
+        await pc.loadStored();
+        pc.setPlan(p => ({ ...p, pages: [...p.pages, page('edv', 'EDV')] }));
+        await pc.flushPlan();
+        expect(titles(stored())).toEqual(['System', 'EDV']);
+        // the phone, still with the plan without EDV, moves a node
+        phone.updateNode('sys', 'sys-n', { x: 7 });
+        await phone.flushPlan();
+        expect(titles(stored())).toEqual(['System', 'EDV']);
+        expect(stored()!.pages[0].nodes[0].x).toBe(7);
+        // and shows EDV now
+        expect(titles(phone.usePlan.getState().plan)).toEqual(['System', 'EDV']);
+    });
+
+    it('a page removed on purpose stays removed, and is kept as an earlier version', async () => {
+        const s = await screen();
+        files.set('system-plan.json', JSON.stringify({ version: 1, pages: [page('sys', 'System'), page('edv', 'EDV')] }));
+        await s.loadStored();
+        s.setPlan(p => ({ ...p, pages: p.pages.filter(x => x.id !== 'edv') }));
+        await s.flushPlan();
+        expect(titles(stored())).toEqual(['System']);
+        const h = await s.readHistory();
+        expect(h[0].reason).toContain('EDV');
+        expect(titles(h[0].plan)).toEqual(['System', 'EDV']);
+        // and comes back from there
+        await s.restoreVersion(h[0]);
+        expect(titles(stored())).toEqual(['System', 'EDV']);
+        expect(titles(s.usePlan.getState().plan)).toEqual(['System', 'EDV']);
+        // the version before restoring is kept too
+        expect(titles((await s.readHistory())[0].plan)).toEqual(['System']);
+    });
+
+    it('nothing read for a moment (no connection): the plan shown stays', async () => {
+        const s = await screen();
+        await s.loadStored();
+        const keep = files.get('system-plan.json')!;
+        files.delete('system-plan.json');
+        await s.loadStored();
+        expect(titles(s.usePlan.getState().plan)).toEqual(['System']);
+        files.set('system-plan.json', keep);
+    });
+});
