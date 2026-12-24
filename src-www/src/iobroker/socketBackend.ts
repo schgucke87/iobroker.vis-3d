@@ -246,16 +246,42 @@ interface AllObjects {
     functions: Record<string, ioBroker.EnumObject>;
 }
 
+/** ioBroker's answer for a file that is not there ("Not exists"), as opposed to any other error. */
+export function isNotFound(e: unknown): boolean {
+    const msg = typeof e === 'string' ? e : e instanceof Error ? e.message : (e as { message?: string } | null)?.message ?? '';
+    return /not exist|not found|enoent/i.test(msg);
+}
+
+/** A file's content as text, also when it comes as binary (Buffer, ArrayBuffer, bytes). */
+export function fileText(f: unknown): string | null {
+    if (typeof f === 'string') return f;
+    if (f instanceof ArrayBuffer) return new TextDecoder().decode(f);
+    if (ArrayBuffer.isView(f)) return new TextDecoder().decode(f as Uint8Array);
+    const b = f as { type?: string; data?: number[] } | null;
+    if (b && b.type === 'Buffer' && Array.isArray(b.data)) return new TextDecoder().decode(new Uint8Array(b.data));
+    return null;
+}
+
 class IoBrokerFiles implements FileStore {
     constructor(private conn: Connection) {}
 
     async readText(path: string) {
         try {
-            const res = await this.conn.readFile(FILE_NAMESPACE, path);
-            return typeof res.file === 'string' ? res.file : null;
+            return await this.readTextStrict(path);
         } catch {
-            return null; // not found
+            return null; // not found, or not readable just now
         }
+    }
+
+    async readTextStrict(path: string) {
+        let res: { file: unknown };
+        try {
+            res = await this.conn.readFile(FILE_NAMESPACE, path);
+        } catch (e) {
+            if (isNotFound(e)) return null;
+            throw e instanceof Error ? e : new Error(String(e));
+        }
+        return fileText(res.file);
     }
 
     writeText(path: string, text: string) {

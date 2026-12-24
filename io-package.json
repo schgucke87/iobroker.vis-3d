@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.85.0",
+    "version": "0.85.1",
     "news": {
+      "0.85.1": {
+        "en": "System plan: a read error never shows 'no plan yet' and overwrites nothing (cause of the lost tab); take a plan from a file (system-plan.json from a backup or a vis-3d export)",
+        "de": "Systemplan: ein Lesefehler zeigt nie mehr „noch kein Plan“ und überschreibt nichts (Ursache des verlorenen Tabs); Plan aus Datei übernehmen (system-plan.json aus einem Backup oder vis-3d-Export)"
+      },
       "0.85.0": {
         "en": "System plan: changes of two screens are merged (a device with an old version no longer overwrites a new page), earlier versions kept automatically and restorable, system plan in the project export",
         "de": "Systemplan: Änderungen zweier Bildschirme werden zusammengeführt (ein Gerät mit altem Stand überschreibt keine neue Seite mehr), frühere Stände automatisch gesichert und zurückholbar, Systemplan im Projekt-Export"
@@ -78,10 +82,6 @@
       "0.78.0": {
         "en": "System status in the adapter: the vis-3d instance watches the system status itself (same rules as the display) and reports problems also when no screen is open",
         "de": "Systemstatus im Adapter: die vis-3d-Instanz überwacht den Systemstatus selbst (gleiche Regeln wie die Anzeige) und meldet Probleme auch, wenn kein Bildschirm offen ist"
-      },
-      "0.77.0": {
-        "en": "Notifications: can be switched off globally in the bell menu; system status problems are sent as notifications (once per occurrence, optionally also when solved), can be muted per device/adapter/group in the system plan",
-        "de": "Benachrichtigungen: global abschaltbar im Glocken-Menü; Systemstatus-Probleme kommen als Benachrichtigung (einmal je Auftreten, optional auch „wieder in Ordnung“), pro Gerät/Adapter/Gruppe im Systemplan abschaltbar"
       }
     },
     "titleLang": {

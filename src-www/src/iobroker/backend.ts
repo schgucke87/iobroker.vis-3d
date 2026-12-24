@@ -56,6 +56,8 @@ export interface EnumInfo {
 /** Project and asset files (ioBroker file storage of the adapter instance). */
 export interface FileStore {
     readText(path: string): Promise<string | null>;
+    /** Like readText, but only a missing file gives null; any other error (timeout, no connection) throws. */
+    readTextStrict?(path: string): Promise<string | null>;
     writeText(path: string, text: string): Promise<void>;
     readBinary(path: string): Promise<ArrayBuffer | null>;
     writeBinary(path: string, data: ArrayBuffer): Promise<void>;

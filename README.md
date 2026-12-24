@@ -504,7 +504,10 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     „🕘 Frühere Stände …“): alle paar Stunden und immer, bevor eine Seite verschwindet, wird der Plan gesichert
     (`vis-3d.0/system-plan-history.json`, die letzten 30); ein früherer Stand lässt sich zurückholen, der jetzige wird
     vorher ebenfalls gesichert. Der **Projekt-Export** enthält den Systemplan, beim Öffnen der Datei fragt vis-3d, ob er
-    zurückgespielt werden soll
+    zurückgespielt werden soll. **„📂 Aus Datei …“** übernimmt einen Plan aus einer `system-plan.json` (z. B. aus einem
+    ioBroker-/BackItUp-Backup) oder einem vis-3d-Export. Kann der Plan gerade nicht gelesen werden (Adapter startet neu,
+    Verbindung hakt), zeigt vis-3d das an und versucht es erneut – nie „noch kein Plan“, und es wird nichts geschrieben,
+    solange der gespeicherte Stand nicht gelesen werden kann
   - **Links an Knoten**: jeder Knoten (auch Widgets und Beschriftungen) kann einen **Link** bekommen, z. B. das
     Webinterface eines Geräts („192.168.1.20“ wird zu http://…; geöffnet werden nur http/https-Adressen). In der Ansicht
     öffnet 🔗 am Knoten bzw. „🔗 … öffnen“ in der Seitenleiste ihn in einem neuen Tab. Bei Adapter-Knoten trägt

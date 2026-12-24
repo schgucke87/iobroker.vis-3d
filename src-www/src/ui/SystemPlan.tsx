@@ -1,4 +1,5 @@
 import { EmojiInput } from './EmojiPicker';
+import { gunzip, isGzip } from '../assets/gzip';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { setExtraSubscriptions, useConnection } from '../iobroker/connect';
 import { deleteNode, readHistory, reloadPlan, restoreVersion, setPlan, updateNode, updatePage, usePlan, usePlanLoader, type PlanVersion, type Selection } from './planStore';
@@ -34,6 +35,7 @@ import {
     type LinkRoute,
     type LinkSide,
     type PlanLink,
+    parsePlan,
 } from '../model/systemPlan';
 import type { MenuItem } from '../model/types';
 import { StateIdField } from './Datapoints';
@@ -69,6 +71,7 @@ export function SystemPlanView() {
     usePlanLoader();
     const plan = usePlan(s => s.plan);
     const loaded = usePlan(s => s.loaded);
+    const readError = usePlan(s => s.readError);
     const pageId = usePlan(s => s.pageId);
     const editing = usePlan(s => s.editing);
     const selected = usePlan(s => s.selected);
@@ -87,7 +90,20 @@ export function SystemPlanView() {
         return () => setExtraSubscriptions([], 'plan');
     }, [planIds]);
 
-    if (!loaded) return <div className="plan-empty">Lade Systemplan …</div>;
+    if (!loaded)
+        return (
+            <div className="plan-empty">
+                {readError ? (
+                    <>
+                        <div className="plan-empty-mark">⏳</div>
+                        <p>Der Systemplan kann gerade nicht gelesen werden.</p>
+                        <p className="muted">vis-3d versucht es alle paar Sekunden erneut (z. B. während der Adapter neu startet). Der gespeicherte Plan bleibt dabei unverändert.</p>
+                    </>
+                ) : (
+                    'Lade Systemplan …'
+                )}
+            </div>
+        );
 
     const addPage = (suggest: boolean) => {
         const n = (plan?.pages.length ?? 0) + 1;
@@ -108,7 +124,10 @@ export function SystemPlanView() {
                     </button>
                     <button onClick={() => addPage(false)}>Leere Seite</button>
                 </div>
-                <VersionPicker />
+                <div className="row">
+                    <VersionPicker />
+                    <PlanFromFile />
+                </div>
             </div>
         );
 
@@ -136,6 +155,7 @@ export function SystemPlanView() {
                 <span className="spacer" />
                 {editing && page && <EditTools page={page} ctx={ctx} />}
                 {editing && <VersionPicker />}
+                {editing && <PlanFromFile compact />}
                 <button
                     className={editing ? 'primary' : ''}
                     onClick={async () => {
@@ -698,6 +718,37 @@ function LinkLineFields({ page, link: l }: { page: PlanPage; link: PlanLink }) {
 
 const fmtTime = (ts: number) =>
     new Date(ts).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+/** A plan from a file: system-plan.json (e.g. from an ioBroker backup) or a vis-3d export. */
+function PlanFromFile({ compact = false }: { compact?: boolean }) {
+    const pick = () => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.json,.gz,application/json,application/gzip';
+        input.onchange = async () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            try {
+                const buf = await file.arrayBuffer();
+                const text = new TextDecoder().decode(isGzip(buf) ? await gunzip(buf) : buf);
+                // the plan itself, or a project export with the plan in it
+                const plan = parsePlan(text) ?? parsePlan(JSON.stringify((JSON.parse(text) as { systemPlan?: unknown }).systemPlan ?? null));
+                if (!plan?.pages.length) return alert('In der Datei steht kein Systemplan.');
+                const pages = plan.pages.map(p => `${p.title} (${p.nodes.length} Knoten)`).join(', ');
+                if (!confirm(`Systemplan aus „${file.name}“ übernehmen?\n\nSeiten: ${pages}\n\nDer jetzige Plan wird ersetzt und vorher gesichert („Frühere Stände“).`)) return;
+                await restoreVersion({ ts: Date.now(), reason: 'Import', plan });
+            } catch (e) {
+                alert(`Datei nicht lesbar: ${String((e as Error).message ?? e)}`);
+            }
+        };
+        input.click();
+    };
+    return (
+        <button onClick={pick} title="Systemplan aus einer Datei übernehmen: system-plan.json (z. B. aus einem ioBroker-Backup) oder ein vis-3d-Export">
+            📂{compact ? '' : ' Aus Datei …'}
+        </button>
+    );
+}
 
 /** Earlier versions of the plan (kept automatically), one of them back. */
 function VersionPicker() {
