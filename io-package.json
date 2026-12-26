@@ -1,0 +1,337 @@
+{
+  "common": {
+    "name": "vis-3d",
+    "version": "0.86.0",
+    "news": {
+      "0.86.0": {
+        "en": "System plan: the Unraid widget stands for its server – covers its problems (also with 'only report what the plan covers'), yellow/red ring, what hangs on it goes grey when it is down",
+        "de": "Systemplan: das Unraid-Widget steht für seinen Server – deckt dessen Probleme ab (auch bei „Nur melden, was der Plan abdeckt“), gelber/roter Ring, bei Ausfall wird grau, was daran hängt"
+      },
+      "0.85.2": {
+        "en": "Editor and view switch in the same window (no new window for 'Ansicht' any more); a waiting change is saved first",
+        "de": "Editor und Ansicht wechseln im selben Fenster (kein neues Fenster mehr bei „Ansicht“); eine wartende Änderung wird vorher gespeichert"
+      },
+      "0.85.1": {
+        "en": "System plan: a read error never shows 'no plan yet' and overwrites nothing (cause of the lost tab); take a plan from a file (system-plan.json from a backup or a vis-3d export)",
+        "de": "Systemplan: ein Lesefehler zeigt nie mehr „noch kein Plan“ und überschreibt nichts (Ursache des verlorenen Tabs); Plan aus Datei übernehmen (system-plan.json aus einem Backup oder vis-3d-Export)"
+      },
+      "0.85.0": {
+        "en": "System plan: changes of two screens are merged (a device with an old version no longer overwrites a new page), earlier versions kept automatically and restorable, system plan in the project export",
+        "de": "Systemplan: Änderungen zweier Bildschirme werden zusammengeführt (ein Gerät mit altem Stand überschreibt keine neue Seite mehr), frühere Stände automatisch gesichert und zurückholbar, Systemplan im Projekt-Export"
+      },
+      "0.84.4": {
+        "en": "Blind widget 1×1: a tap opens the shutter menu as in the 3D view (with a slats slider) instead of moving at once",
+        "de": "Jalousie-Widget 1×1: ein Tipp öffnet das Rollladen-Menü wie in der 3D-Ansicht (mit Lamellen-Regler) statt sofort zu fahren"
+      },
+      "0.84.3": {
+        "en": "Front door widget 1×1: a tap opens the door menu as in the 3D view instead of locking at once; door menu with full rows (nothing cut off)",
+        "de": "Haustür-Widget 1×1: ein Tipp öffnet das Tür-Menü wie in der 3D-Ansicht statt sofort abzuschließen; Tür-Menü mit vollen Zeilen (nichts mehr abgeschnitten)"
+      },
+      "0.84.2": {
+        "en": "Tapping a push opens the message list also when the own web server's login comes first (e.g. tapped hours later)",
+        "de": "Push-Tipp öffnet die Nachrichtenliste auch dann, wenn vorher die Anmeldung des eigenen Webservers kommt (z. B. Tipp erst Stunden später)"
+      },
+      "0.84.1": {
+        "en": "Tapping a push notification now reliably opens the message list – also when vis-3d is already running in the background, Android put it to sleep, or it is open in a browser tab as well",
+        "de": "Tipp auf eine Push-Benachrichtigung öffnet die Nachrichtenliste jetzt zuverlässig – auch wenn vis-3d schon im Hintergrund läuft, Android die App schlafen gelegt hat oder sie zusätzlich in einem Browser-Tab offen ist"
+      },
+      "0.84.0": {
+        "en": "New widgets: front door (lock with confirmation, contact, opener to hold) and blind/roller shutter (draggable window picture, up/stop/down, slats)",
+        "de": "Neue Widgets: Haustür (Schloss mit Rückfrage, Türkontakt, Türöffner zum Halten) und Jalousie/Rollladen (Fensterbild zum Ziehen, Auf/Stopp/Zu, Lamellen)"
+      },
+      "0.83.0": {
+        "en": "System plan: adjustable lines – automatic as a tree with a shared trunk (no lines through nodes any more), angled or straight, sides at start/end selectable, bend movable by a handle",
+        "de": "Systemplan: Linienführung einstellbar – automatisch als Baum mit gemeinsamem Strang (keine Linien mehr durch Knoten), abgewinkelt oder gerade, Anschlussseiten am Start/Ziel wählbar, Knick per Griff verschieben"
+      },
+      "0.82.2": {
+        "en": "Own web server: frame protection – other sites may no longer embed vis-3d (clickjacking protection)",
+        "de": "Eigener Webserver: Rahmenschutz – fremde Seiten dürfen vis-3d nicht mehr einbetten (Schutz vor Clickjacking)"
+      },
+      "0.82.1": {
+        "en": "Own web server behind a reverse proxy: X-Forwarded-For/-Proto/-Host take the last entry (the own proxy's) – addresses made up by the visitor no longer get around the lockout",
+        "de": "Eigener Webserver hinter Reverse-Proxy: X-Forwarded-For/-Proto/-Host nehmen den letzten Eintrag (den des eigenen Proxys) – erfundene Adressen vom Besucher umgehen die Sperre nach Fehlversuchen nicht mehr"
+      },
+      "0.82.0": {
+        "en": "Setting “serve vis-3d through”: web adapter, own web server only or both; with “own web server only” vis-3d is removed from the web adapter (only once the own server runs) and put back when switching back",
+        "de": "Einstellung „vis-3d ausliefern über“: Web-Adapter, nur eigener Webserver oder beide; bei „nur eigener Webserver“ wird vis-3d aus dem Web-Adapter entfernt (erst wenn der eigene Server läuft) und beim Zurückschalten wieder angelegt"
+      },
+      "0.81.0": {
+        "en": "Own web server (optional): vis-3d on its own port with its own login (user/password, validity in days, lockout on failed attempts), optional HTTPS, for a reverse proxy without its login; settings page in the admin; logout in the view",
+        "de": "Eigener Webserver (optional): vis-3d auf eigenem Port mit eigener Anmeldung (Benutzer/Passwort, Gültigkeit in Tagen, Sperre bei Fehlversuchen), optional HTTPS, für Reverse-Proxy ohne dessen Login; Einstellungsseite im Admin; Abmelden in der Ansicht"
+      },
+      "0.80.0": {
+        "en": "Quick actions in notifications: e.g. “open front door” as a button in push, list and pop-up; the adapter sets the datapoint given in the script (once, with a validity and optional confirmation), every action also in notifications.action",
+        "de": "Schnellaktionen in Benachrichtigungen: z. B. „Haustür öffnen“ als Knopf in Push, Liste und Hinweis; der Adapter schaltet den im Skript angegebenen Datenpunkt (einmal, mit Gültigkeitsdauer und optionaler Rückfrage), jede Aktion auch in notifications.action"
+      },
+      "0.79.5": {
+        "en": "Push: own small notification icon for Android (status bar, always-on display) instead of a white square; tapping the notification opens the list also when vis-3d was asleep in the background",
+        "de": "Push: eigenes kleines Benachrichtigungssymbol für Android (Statusleiste, Always-on-Display) statt weißem Quadrat; ein Tipp auf die Benachrichtigung öffnet die Liste auch, wenn vis-3d im Hintergrund schlief"
+      },
+      "0.79.4": {
+        "en": "Notifications nearly full screen on phones; tapping a push notification opens the list right at start",
+        "de": "Benachrichtigungen auf dem Smartphone fast bildschirmfüllend; ein Tipp auf die Push-Benachrichtigung öffnet die Liste sofort beim Start"
+      },
+      "0.79.3": {
+        "en": "Videos in the notification list play automatically in a loop (muted, sound via the controls; only while visible)",
+        "de": "Videos in der Benachrichtigungsliste spielen automatisch in Endlosschleife (stumm, Ton über die Steuerleiste; nur solange sichtbar)"
+      },
+      "0.79.2": {
+        "en": "App icon: Android and browsers pick up the new logo (icon addresses with a fingerprint instead of an old cached copy)",
+        "de": "App-Icon: Android und Browser übernehmen das neue Logo (Icon-Adressen mit Fingerabdruck statt altem Zwischenspeicher)"
+      },
+      "0.79.1": {
+        "en": "New app logo: the house fills the icon better (wider, more compact), also at small sizes",
+        "de": "Neues App-Logo: das Haus füllt das Icon besser aus (breiter, kompakter), auch in kleinen Größen"
+      }
+    },
+    "titleLang": {
+      "en": "3D visualization",
+      "de": "3D-Visualisierung"
+    },
+    "desc": {
+      "en": "3D visualization with wall editor, model import and state-driven objects",
+      "de": "3D-Visualisierung mit Wand-Editor, Modell-Import und datenpunktgesteuerten Objekten"
+    },
+    "authors": [
+      "schgucke87"
+    ],
+    "keywords": [
+      "visualization",
+      "3d",
+      "floorplan",
+      "vis"
+    ],
+    "licenseInformation": {
+      "license": "MIT",
+      "type": "free"
+    },
+    "platform": "Javascript/Node.js",
+    "icon": "vis-3d.svg",
+    "extIcon": "https://raw.githubusercontent.com/schgucke87/iobroker.vis-3d/main/admin/vis-3d.svg",
+    "type": "visualization",
+    "tier": 3,
+    "onlyWWW": false,
+    "mode": "daemon",
+    "messagebox": true,
+    "noConfig": false,
+    "singleton": true,
+    "enabled": true,
+    "compact": true,
+    "connectionType": "local",
+    "dataSource": "push",
+    "readme": "https://github.com/schgucke87/iobroker.vis-3d/blob/main/README.md",
+    "localLinks": {
+      "_default": "%web_protocol%://%ip%:%web_port%/vis-3d/index.html",
+      "Editor": "%web_protocol%://%ip%:%web_port%/vis-3d/index.html?edit=1"
+    },
+    "dependencies": [
+      {
+        "js-controller": ">=5.0.0"
+      }
+    ],
+    "globalDependencies": [
+      {
+        "web": ">=6.0.0"
+      }
+    ],
+    "adminUI": {
+      "config": "json"
+    }
+  },
+  "native": {
+    "serve": "web",
+    "bind": "0.0.0.0",
+    "port": 8099,
+    "secure": false,
+    "certPublic": "",
+    "certPrivate": "",
+    "certChained": "",
+    "auth": true,
+    "username": "",
+    "password": "",
+    "loginDays": 30,
+    "defaultUser": "admin",
+    "trustProxy": false
+  },
+  "encryptedNative": [
+    "password"
+  ],
+  "protectedNative": [
+    "password"
+  ],
+  "objects": [],
+  "instanceObjects": [
+    {
+      "_id": "",
+      "type": "meta",
+      "common": {
+        "name": {
+          "en": "Project files",
+          "de": "Projektdateien"
+        },
+        "type": "meta.user"
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Notifications",
+          "de": "Benachrichtigungen"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.list",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Notifications (newest first)",
+          "de": "Benachrichtigungen (neueste zuerst)"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": true,
+        "def": "[]"
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.send",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Send a notification (text or JSON)",
+          "de": "Benachrichtigung senden (Text oder JSON)"
+        },
+        "type": "string",
+        "role": "text",
+        "read": true,
+        "write": true,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.clear",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Delete all notifications",
+          "de": "Alle Benachrichtigungen löschen"
+        },
+        "type": "boolean",
+        "role": "button",
+        "read": false,
+        "write": true
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.enabled",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Notifications on",
+          "de": "Benachrichtigungen an"
+        },
+        "type": "boolean",
+        "role": "switch.enable",
+        "read": true,
+        "write": true,
+        "def": true
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.sent",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Keys of notifications sent once",
+          "de": "Schlüssel einmalig gesendeter Benachrichtigungen"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "push",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Push to devices",
+          "de": "Push an Geräte"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "push.devices",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Devices with push",
+          "de": "Geräte mit Push"
+        },
+        "type": "number",
+        "role": "value",
+        "read": true,
+        "write": false,
+        "def": 0
+      },
+      "native": {}
+    },
+    {
+      "_id": "notifications.action",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Last quick action used (JSON)",
+          "de": "Zuletzt benutzte Schnellaktion (JSON)"
+        },
+        "type": "string",
+        "role": "json",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    },
+    {
+      "_id": "info",
+      "type": "channel",
+      "common": {
+        "name": {
+          "en": "Information",
+          "de": "Information"
+        }
+      },
+      "native": {}
+    },
+    {
+      "_id": "info.connected",
+      "type": "state",
+      "common": {
+        "name": {
+          "en": "Browsers connected to the own web server",
+          "de": "Mit dem eigenen Webserver verbundene Browser"
+        },
+        "type": "string",
+        "role": "info.clients",
+        "read": true,
+        "write": false,
+        "def": ""
+      },
+      "native": {}
+    }
+  ]
+}
