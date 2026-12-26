@@ -2205,3 +2205,7 @@ body.robot-picking canvas { cursor: crosshair !important; }
 .mi-door.big .mi-door-buttons { gap: 5px; }
 .mi-door.big { padding: 8px; }
 .plan-versions { width: auto; max-width: 170px; flex: 0 1 auto; text-overflow: ellipsis; }
+/* an Unraid widget in the plan stands for its server: a ring in its state */
+.plan-node.kind-widget.st-warn, .plan-node.kind-widget.st-error { outline: 3px solid #b8860b; outline-offset: 3px; border-radius: 12px; }
+.plan-node.kind-widget.st-error { outline-color: var(--danger, #c43d3d); }
+.plan-node.kind-widget.st-blocked { opacity: 0.55; filter: grayscale(0.6); }

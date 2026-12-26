@@ -1,8 +1,12 @@
 {
   "common": {
     "name": "vis-3d",
-    "version": "0.85.2",
+    "version": "0.86.0",
     "news": {
+      "0.86.0": {
+        "en": "System plan: the Unraid widget stands for its server – covers its problems (also with 'only report what the plan covers'), yellow/red ring, what hangs on it goes grey when it is down",
+        "de": "Systemplan: das Unraid-Widget steht für seinen Server – deckt dessen Probleme ab (auch bei „Nur melden, was der Plan abdeckt“), gelber/roter Ring, bei Ausfall wird grau, was daran hängt"
+      },
       "0.85.2": {
         "en": "Editor and view switch in the same window (no new window for 'Ansicht' any more); a waiting change is saved first",
         "de": "Editor und Ansicht wechseln im selben Fenster (kein neues Fenster mehr bei „Ansicht“); eine wartende Änderung wird vorher gespeichert"
@@ -78,10 +82,6 @@
       "0.79.1": {
         "en": "New app logo: the house fills the icon better (wider, more compact), also at small sizes",
         "de": "Neues App-Logo: das Haus füllt das Icon besser aus (breiter, kompakter), auch in kleinen Größen"
-      },
-      "0.79.0": {
-        "en": "Push to phones: notifications as real Web Push (also with the app closed), switched on per device in the bell menu with level (all / warnings / alarms only) and test; needs HTTPS, on iPhone/iPad the installed app from iOS 16.4",
-        "de": "Push aufs Handy: Benachrichtigungen als echtes Web-Push (auch bei geschlossener App), pro Gerät im Glocken-Menü einschaltbar mit Stufe (alle / Warnungen / nur Alarme) und Test; braucht HTTPS, auf iPhone/iPad die installierte App ab iOS 16.4"
       }
     },
     "titleLang": {

@@ -22,7 +22,8 @@ import {
     widgetNodeSize,
     problemDeviceId,
     uncoveredProblems,
-    REPORTING_KINDS,
+    reportsProblems,
+    unraidWidgetInstance,
     suggestPage,
     type NodeState,
     type PlanContext,
@@ -836,6 +837,16 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
                     Wird wie ein {widgetCells(n, MENU_CELL).w}×{widgetCells(n, MENU_CELL).h}-Widget im Menü gezeigt – die Größe folgt dem Knoten (Ecke ziehen).
                 </div>
                 <LinkField node={n} onChange={set} />
+                {reportsProblems(n) && (
+                    <>
+                        <div className="hint-small">
+                            Das Unraid-Widget steht im Plan für seinen Server: Probleme von {unraidWidgetInstance(n)} (Array, Platten, Paritätsprüfung, Warnungen,
+                            Verbindung, Adapter) gehören zu diesem Knoten – er wird gelb bzw. rot, was an ihm hängt grau.
+                        </div>
+                        <ReportField node={n} onChange={set} />
+                        <NotifyField node={n} onChange={set} />
+                    </>
+                )}
                 <ItemProps
                     item={n.item}
                     onChange={(patch: Partial<MenuItem>) => {
@@ -878,8 +889,8 @@ function PlanProps({ page, selected, ctx }: { page: PlanPage; selected: NonNulla
             {n.kind === 'group' && <GroupField node={n} ctx={ctx} onChange={set} />}
             {n.kind === 'device' && <DeviceField node={n} ctx={ctx} datapoints={datapoints} onChange={set} />}
             <LinkField node={n} onChange={set} />
-            {REPORTING_KINDS.has(n.kind) && <ReportField node={n} onChange={set} />}
-            {(REPORTING_KINDS.has(n.kind) || (n.kind === 'host' && n.stateId)) && <NotifyField node={n} onChange={set} />}
+            {reportsProblems(n) && <ReportField node={n} onChange={set} />}
+            {(reportsProblems(n) || (n.kind === 'host' && n.stateId)) && <NotifyField node={n} onChange={set} />}
             <div className="row">
                 <button onClick={duplicate}>Duplizieren</button>
                 <button className="danger" onClick={() => deleteNode(page.id, n.id)}>

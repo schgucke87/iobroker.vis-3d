@@ -17,7 +17,7 @@ import {
     hiddenLabel,
 } from '../model/health';
 import { useEditor } from '../model/store';
-import { planCovers, planMutes, REPORTING_KINDS } from '../model/systemPlan';
+import { planCovers, planMutes, reportsProblems } from '../model/systemPlan';
 import { usePlan, usePlanLoader } from './planStore';
 import type { HealthSettings, Project } from '../model/types';
 import { saveProjectChange } from '../storage/projectEdit';
@@ -612,11 +612,11 @@ const KIND_HINTS: Record<ProblemKind, string> = {
 function PlanOnlyHint() {
     const plan = usePlan(s => s.plan);
     const loaded = usePlan(s => s.loaded);
-    const nodes = (plan?.pages ?? []).flatMap(p => p.nodes).filter(n => REPORTING_KINDS.has(n.kind));
+    const nodes = (plan?.pages ?? []).flatMap(p => p.nodes).filter(reportsProblems);
     const reporting = nodes.filter(n => !n.noReport).length;
     return (
         <div className="hint-small">
-            Gemeldet werden nur Probleme von Adapter-, Geräte- und Gruppen-Knoten im Systemplan, bei denen „Im Systemstatus melden“ angehakt
+            Gemeldet werden nur Probleme von Adapter-, Geräte- und Gruppen-Knoten sowie Unraid-Widgets im Systemplan, bei denen „Im Systemstatus melden“ angehakt
             ist. {loaded ? (nodes.length ? `Zurzeit ${reporting} von ${nodes.length} Knoten.` : '⚠ Der Systemplan hat noch keine solchen Knoten – es wird nichts gemeldet.') : ''}
         </div>
     );

@@ -488,6 +488,11 @@ sonst von Wänden verdeckten; in der Gebäude- und Explosionsansicht und beim Ru
     `zigbee.0`: „42 Geräte · 2 offline“), jedes normale **Widget** aus dem Menü-Designer (dargestellt wie im Menü in der Größe des Knotens – ein großer Knoten
     zeigt z. B. das Thermostat mit Ring oder die volle Unraid-/Systemstatus-Kachel; beim Wechsel der Art bekommt der Knoten
     deren übliche Größe) und **Beschriftungen**.
+    Ein **Unraid-Widget** steht im Plan für seinen Server: Probleme seiner Instanz (Array, Platten, Paritätsprüfung,
+    Unraid-Warnungen, Verbindung, Adapter) gehören zu diesem Knoten – auch bei „Nur melden, was der Plan abdeckt“, und mit
+    „Im Systemstatus melden“/„Benachrichtigen“ wie andere Knoten. Gelber Ring bei Platten-Problemen, Parität oder
+    Warnungen; roter Ring, wenn der Server weg ist (nicht erreichbar, Adapter aus, Array gestoppt) – dann wird grau, was
+    an ihm hängt.
     Linienführung: automatisch (Knoten eingerückt unter oder rechts neben dem Ausgangsknoten hängen wie ein Baum an
     einem gemeinsamen Strang und werden von der Seite angefahren), abgewinkelt oder gerade; Anschluss am Start und
     am Ziel wählbar (oben, unten, links, rechts); den Knick am runden Griff verschieben – beim Baum zieht der ganze

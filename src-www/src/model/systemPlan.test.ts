@@ -309,3 +309,42 @@ describe('merging plans of two screens', () => {
         expect(mergePlans(null, mine, null)).toEqual(mine);
     });
 });
+
+describe('Unraid widget in the plan', () => {
+    const tower = node('tower', { kind: 'widget', item: { id: 'u', kind: 'unraid', label: 'Tower', x: 0, y: 0, w: 4, h: 3 } });
+    const other = node('nas', { kind: 'widget', item: { id: 'u2', kind: 'unraid', label: 'NAS', unraidInstance: 'unraid.1', x: 0, y: 0, w: 4, h: 3 } });
+    const thermo = node('th', { kind: 'widget', item: { id: 't', kind: 'thermostat', label: 'Bad', x: 0, y: 0, w: 2, h: 2 } });
+    const hot: Problem = { key: 'unraid:unraid.0.array.disks.disk2:temp', kind: 'error', title: 'Tower: Disk 2', detail: 'Zu heiß: 58 °C', sourceId: 'unraid.0.array.disks.disk2.temp' };
+    const stopped: Problem = { key: 'unraid:unraid.0:array', kind: 'error', title: 'Tower: Array', detail: 'Array gestoppt', sourceId: 'unraid.0.array.state' };
+    const adapterDown: Problem = { key: 'adapter:unraid.0', kind: 'adapter', title: 'Unraid', detail: 'Adapter läuft nicht', sourceId: 'system.adapter.unraid.0.alive' };
+    const plan = (...nodes: PlanPage['nodes']) => ({ version: 1 as const, pages: [{ id: 'p', title: 'EDV', nodes, links: [] }] });
+
+    it('covers its own server and adapter (default unraid.0), not another instance; other widgets cover nothing', () => {
+        expect(nodeCovers(tower, hot)).toBe(true);
+        expect(nodeCovers(tower, stopped)).toBe(true);
+        expect(nodeCovers(tower, adapterDown)).toBe(true);
+        expect(nodeCovers(other, hot)).toBe(false);
+        expect(nodeCovers(tower, hueDown)).toBe(false);
+        expect(nodeCovers(thermo, hot)).toBe(false);
+    });
+    it('"only what the plan covers": Unraid problems are reported with the widget alone; not with "do not report"', () => {
+        expect(planCovers(plan(tower), hot)).toBe(true);
+        expect(uncoveredProblems(plan(tower), [hot, hueDown])).toEqual([hueDown]);
+        expect(planCovers(plan(thermo), hot)).toBe(false);
+        expect(planCovers(plan({ ...tower, noReport: true }), hot)).toBe(false);
+        expect(planMutes(plan({ ...tower, noNotify: true }), hot)).toBe(true);
+    });
+    it('yellow for a disk or an alert, red when the server is gone; only red greys what hangs on it', () => {
+        expect(nodeState(tower, ctx([])).status).toBe('ok');
+        expect(nodeState(tower, ctx([hot]))).toMatchObject({ status: 'warn', text: '1 Problem' });
+        expect(nodeState(tower, ctx([hot, stopped])).status).toBe('error');
+        expect(nodeState(tower, ctx([adapterDown])).status).toBe('error');
+        expect(nodeState(thermo, ctx([hot])).status).toBe('none');
+        const tv = node('tv', { kind: 'device', label: 'TV Server', stateId: 'ping.0.tv' });
+        const page: PlanPage = { id: 'p', title: 'EDV', nodes: [tower, tv], links: [{ id: 'l', from: 'tower', to: 'tv' }] };
+        const c = (problems: Problem[]) => ({ ...ctx(problems), values: { ...ctx(problems).values, 'ping.0.tv': alive(true) } });
+        expect(pageStates(page, c([hot])).tv.status).toBe('ok');
+        expect(pageStates(page, c([adapterDown])).tv).toMatchObject({ status: 'blocked', cause: 'Tower' });
+        expect(pageStates(page, { ...c([adapterDown]), values: { ...c([]).values, 'ping.0.tv': alive(true), 'unraid.0.server.name': { val: 'Schuppen', ack: true, ts: 0 } } }).tv.cause).toBe('Schuppen');
+    });
+});

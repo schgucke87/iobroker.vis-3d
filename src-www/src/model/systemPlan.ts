@@ -149,6 +149,19 @@ const worst = (ps: Problem[]): NodeStatus => (ps.some(p => p.kind !== 'battery')
 /** Node kinds whose problems come from the system status. */
 export const REPORTING_KINDS: ReadonlySet<PlanNodeKind> = new Set(['adapter', 'device', 'group']);
 
+/** The unraid instance an Unraid widget in the plan watches (null for other nodes). */
+export function unraidWidgetInstance(n: PlanNode): string | null {
+    return n.kind === 'widget' && n.item?.kind === 'unraid' ? n.item.unraidInstance || 'unraid.0' : null;
+}
+
+/**
+ * Nodes whose problems are reported and counted: adapter, device and group nodes, and
+ * Unraid widgets (their server's problems, like a group node of the instance).
+ */
+export function reportsProblems(n: PlanNode): boolean {
+    return REPORTING_KINDS.has(n.kind) || !!unraidWidgetInstance(n);
+}
+
 /** Whether a problem belongs to a node (the problems the node shows). */
 export function nodeCovers(n: PlanNode, p: Problem): boolean {
     switch (n.kind) {
@@ -162,6 +175,13 @@ export function nodeCovers(n: PlanNode, p: Problem): boolean {
             return (!!n.stateId && p.sourceId === n.stateId) || (!!n.deviceId && (p.deviceId === n.deviceId || under(p.sourceId, n.deviceId)));
         case 'group':
             return !!n.prefix && p.kind !== 'adapter' && (under(p.deviceId, n.prefix) || under(p.sourceId, n.prefix));
+        case 'widget': {
+            // an Unraid widget: its server (array, disks, parity, alerts, connection) and its adapter
+            const inst = unraidWidgetInstance(n);
+            if (!inst) return false;
+            if (p.kind === 'adapter') return p.key.split(':')[1] === inst;
+            return under(p.deviceId, inst) || under(p.sourceId, inst);
+        }
         default:
             return false;
     }
@@ -172,7 +192,7 @@ export function nodeCovers(n: PlanNode, p: Problem): boolean {
  * a node on any page that has reporting on.
  */
 export function planCovers(plan: SystemPlan | null, p: Problem): boolean {
-    return !!plan?.pages.some(pg => pg.nodes.some(n => (REPORTING_KINDS.has(n.kind) || n.kind === 'host') && !n.noReport && nodeCovers(n, p)));
+    return !!plan?.pages.some(pg => pg.nodes.some(n => (reportsProblems(n) || n.kind === 'host') && !n.noReport && nodeCovers(n, p)));
 }
 
 /** The node's own state, without its dependencies. */
@@ -235,6 +255,15 @@ export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
             if (errors) parts.push(`${errors} Fehler`);
             return { status: worst(problems), text: parts.join(' · '), problems };
         }
+        case 'widget': {
+            if (!unraidWidgetInstance(n)) return { status: 'none', text: '', problems: [] };
+            const problems = ctx.problems.filter(p => nodeCovers(n, p));
+            // red (what hangs on it goes grey) only when the server itself is gone: not reachable,
+            // its adapter not running, the array stopped; a hot disk or an alert is yellow
+            const down = problems.some(p => !p.key.startsWith('unraid:') || p.key.endsWith(':array'));
+            const status = !problems.length ? 'ok' : down ? 'error' : 'warn';
+            return { status, text: problems.length ? `${problems.length} ${problems.length === 1 ? 'Problem' : 'Probleme'}` : 'ok', problems };
+        }
         default:
             return { status: 'none', text: '', problems: [] };
     }
@@ -242,7 +271,7 @@ export function nodeState(n: PlanNode, ctx: PlanContext): NodeState {
 
 /** Open problems no node of the plan shows (they would go unnoticed in the plan). */
 export function uncoveredProblems(plan: SystemPlan | null, problems: Problem[]): Problem[] {
-    const nodes = (plan?.pages ?? []).flatMap(pg => pg.nodes).filter(n => REPORTING_KINDS.has(n.kind));
+    const nodes = (plan?.pages ?? []).flatMap(pg => pg.nodes).filter(reportsProblems);
     return problems.filter(p => !nodes.some(n => nodeCovers(n, p)));
 }
 
@@ -256,6 +285,16 @@ export function problemDeviceId(p: Problem): string | undefined {
 }
 
 /** States of all nodes of a page; nodes behind a failed node are "blocked". */
+/** A node's name for "hangs on …": its label; an Unraid widget: the server's name ("Tower"). */
+function nodeName(n: PlanNode, ctx: PlanContext): string {
+    if (n.label) return n.label;
+    const inst = unraidWidgetInstance(n);
+    const server = inst ? ctx.values[`${inst}.server.name`]?.val : undefined;
+    if (typeof server === 'string' && server) return server;
+    if (n.item?.label && n.item.label !== 'Wert') return n.item.label;
+    return inst ? 'Unraid' : NODE_KINDS[n.kind].label;
+}
+
 export function pageStates(page: PlanPage, ctx: PlanContext): Record<string, NodeState> {
     const states: Record<string, NodeState> = {};
     for (const n of page.nodes) states[n.id] = nodeState(n, ctx);
@@ -264,7 +303,7 @@ export function pageStates(page: PlanPage, ctx: PlanContext): Record<string, Nod
     for (const l of page.links) if (byId.has(l.from) && byId.has(l.to)) down.set(l.from, [...(down.get(l.from) ?? []), l.to]);
     for (const n of page.nodes) {
         if (states[n.id].status !== 'error') continue;
-        const cause = n.label || NODE_KINDS[n.kind].label;
+        const cause = nodeName(n, ctx);
         const queue = [...(down.get(n.id) ?? [])];
         const seen = new Set([n.id]);
         while (queue.length) {
